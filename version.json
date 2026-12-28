@@ -1,12 +1,12 @@
 {
   "appId": "com.xiaofanqie.obfuscator",
-  "versionCode": 71,
-  "versionName": "5.9.11",
+  "versionCode": 72,
+  "versionName": "5.10.0",
   "changelog": "1. 全新界面与配色：靛蓝主色 + 浅色/深色/跟随系统三套主题\n2. 处理页重排为「① 图片与预览」「② 算法与参数」，结果切换、保存格式与保存/分享集中在一张卡片\n3. 「我的」页改为渐变版本卡 + 彩色磁贴入口，设置项合并为分组列表\n4. 顶部栏毛玻璃吸顶，底部导航 5 种动效适配新样式\n5. 视频页与批量页标题层级、提示卡样式统一",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.9.11.apk",
-  "size": 552943,
-  "apkSha256": "b744c4e3a4731ac62128b1e0455daaf5dc164c9b8535d7ec5cbfd9049c955e5e",
-  "pageVersion": 71,
+  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.0.apk",
+  "size": 557039,
+  "apkSha256": "a84e890509bf886653d94510400a25696852465500281ec96b8268bd4fb3105d",
+  "pageVersion": 72,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "eb2bae6872aac28b0896daf05f70cff8"
+  "pageMd5": "d33a4ccbbe0912b954c75df904eb8c7f"
 }
