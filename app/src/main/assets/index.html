@@ -2228,6 +2228,23 @@
   .recSum .ract .optBtn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:0;padding:6px 6px;min-height:38px;font-size:12px;font-weight:700;white-space:nowrap;line-height:1.2;overflow:hidden}
   .recSum .ract .optBtn .icx{width:14px;height:14px;flex:0 0 auto}
   @media (max-width:340px){.recSum .ract{gap:6px}.recSum .ract .optBtn{font-size:11px;gap:3px;padding:6px 4px}}
+  /* v81：二级页（云端水印墙/图夹）点赞按钮缩小——去掉胶囊底色/边框，心形图标 28px 内直接嵌入点赞数（0 不显示、>99 显示 99+ 并自动缩小字号），
+     点击区域 32×32（窄屏 30×30），右侧操作区比原来少占约 20~25px，给码和 meta 行多让出宽度；收藏与查看按钮保持原位 */
+  .wrow .wlike{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;width:32px;height:32px;padding:0;margin-right:0;border-color:transparent;background:transparent;box-shadow:none;border-radius:10px;color:#f0607a;cursor:default;overflow:visible}
+  html.dark .wrow .wlike,html.glass .wrow .wlike{background:transparent;border-color:transparent;box-shadow:none;color:#f0607a}
+  html.dark .wrow .wlike{color:#ff7b93}
+  .wrow .wlike svg{width:28px;height:28px;stroke-width:1.9}
+  .wrow .wlike .lknum{position:absolute;top:50%;left:50%;transform:translate(-50%,-42%);display:inline-block;min-width:0;height:auto;padding:0;margin:0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;color:inherit;font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.2px;pointer-events:none;white-space:nowrap}
+  .wrow .wlike .lknum.long{font-size:8px;letter-spacing:-.5px}
+  .wrow .wlike .lknum[hidden]{display:none}
+  @media (max-width:379px){
+    .wrow .wact{gap:4px}
+    .wrow .wlike{width:30px;height:30px}
+    .wrow .wlike svg{width:26px;height:26px}
+    .wrow .wlike .lknum{font-size:9px}
+    .wrow .wlike .lknum.long{font-size:7.5px}
+  }
 </style>
 <script>
 (function(){
@@ -5263,8 +5280,11 @@ $('bsave').addEventListener('click',()=>{
   }
   function bqLikeSave(){ try{ localStorage.setItem(BQC_LIKES,JSON.stringify(BQC.likes)); }catch(e){} }
   function bqLikeN(code){ const r=BQC.likes[code]; return r?Math.max(0,Number(r.n)||0):0; }
+  function likeNumTxt(n){ n=Math.max(0,Number(n)||0); return n>99?'99+':String(n); } // v81：超过 99 显示 99+
+  function likeNumSpan(n){ const t=likeNumTxt(n); return '<span class="lknum'+(t.length>2?' long':'')+'"'+(n?'':' hidden')+'>'+t+'</span>'; }
   function bqLikeHtml(code){
-    return '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>'+bqLikeN(code)+'</span>';
+    const n=bqLikeN(code);
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>'+likeNumSpan(n); // v81：数字直接嵌在心形图案内部
   }
   /* ---------- 新增标记（每次同步新增的条目，看过后自动消除；仅本机记录） ---------- */
   function bqSeenLoad(){ try{ const o=JSON.parse(localStorage.getItem(BQC_SEEN)||'null'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
@@ -5754,7 +5774,8 @@ $('bsave').addEventListener('click',()=>{
   function tjLikeSave(){ try{ localStorage.setItem(TJ_LIKES,JSON.stringify(TJ.likes)); }catch(e){} }
   function tjLikeN(code){ const r=TJ.likes[String(code||'').toUpperCase()]; return r?Math.max(0,Number(r.n)||0):0; }
   function tjLikeHtml(code){
-    return '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>'+tjLikeN(code)+'</span>';
+    const n=tjLikeN(code);
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>'+likeNumSpan(n); // v81：数字直接嵌在心形图案内部
   }
   /* ---------- 图夹墙：新增标记（每次同步新增的条目，看过后自动消除；仅本机记录） ---------- */
   function tjSeenLoad(){ try{ const o=JSON.parse(localStorage.getItem(TJ_SEEN)||'null'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
