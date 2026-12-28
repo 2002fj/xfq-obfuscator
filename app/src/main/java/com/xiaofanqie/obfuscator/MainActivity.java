@@ -13,6 +13,7 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -527,17 +528,111 @@ public class MainActivity extends Activity {
     // 避免超大原图经字符串传入 WebView 时超出单次传参上限导致"读取图片失败"。
     private String uriToDataUrl(Uri uri) { return uriToDataUrl(uri, 3200); }
 
+    /* ===== 相机照片 EXIF 方向：BitmapFactory 不会自动应用 EXIF Orientation =====
+       竖拍照片多为「横向编码像素 + EXIF Orientation=6/8」，若不按 EXIF 旋转，竖图会以横向
+       （宽高颠倒）进入页面，混淆/还原后方向与比例都不对。这里解析 JPEG APP1 的 Orientation（1..8），
+       解码缩放后按方向旋转/翻转，输出不再带 EXIF 的直立位图（宽高即显示方向的宽高）。 */
+    private static int exifOrientationOf(InputStream is) {
+        try {
+            if (is == null) return 1;
+            ByteArrayOutputStream bos = new ByteArrayOutputStream(65536);
+            byte[] buf = new byte[16384];
+            int total = 0, n;
+            while (total < 262144 && (n = is.read(buf)) > 0) { bos.write(buf, 0, n); total += n; }
+            return exifOrientationOf(bos.toByteArray());
+        } catch (Throwable e) { return 1; }
+    }
+
+    private static int exifOrientationOf(byte[] b) {
+        try {
+            int len = b == null ? 0 : b.length;
+            if (len < 4 || (b[0] & 0xff) != 0xFF || (b[1] & 0xff) != 0xD8) return 1;
+            int i = 2;
+            while (i + 4 <= len) {
+                if ((b[i] & 0xff) != 0xFF) return 1;
+                int marker = b[i + 1] & 0xff;
+                if (marker == 0xFF) { i++; continue; }
+                if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { i += 2; continue; }
+                if (marker == 0xDA || marker == 0xD9) return 1; // 到图像数据/结束，后面不会再有 APP1
+                int segLen = ((b[i + 2] & 0xff) << 8) | (b[i + 3] & 0xff);
+                if (segLen < 2 || i + 2 + segLen > len) return 1;
+                if (marker == 0xE1 && segLen > 8 && b[i + 4] == 'E' && b[i + 5] == 'x' && b[i + 6] == 'i' && b[i + 7] == 'f'
+                        && b[i + 8] == 0 && b[i + 9] == 0) {
+                    int tiff = i + 10, end = i + 2 + segLen;
+                    if (tiff + 8 > end) return 1;
+                    boolean le = b[tiff] == 'I' && b[tiff + 1] == 'I';
+                    boolean be = b[tiff] == 'M' && b[tiff + 1] == 'M';
+                    if (!le && !be) return 1;
+                    int ifd = le
+                            ? ((b[tiff + 4] & 0xff) | ((b[tiff + 5] & 0xff) << 8) | ((b[tiff + 6] & 0xff) << 16) | ((b[tiff + 7] & 0xff) << 24))
+                            : (((b[tiff + 4] & 0xff) << 24) | ((b[tiff + 5] & 0xff) << 16) | ((b[tiff + 6] & 0xff) << 8) | (b[tiff + 7] & 0xff));
+                    int p = tiff + ifd;
+                    if (ifd <= 0 || p + 2 > end) return 1;
+                    int count = le ? ((b[p] & 0xff) | ((b[p + 1] & 0xff) << 8)) : (((b[p] & 0xff) << 8) | (b[p + 1] & 0xff));
+                    p += 2;
+                    for (int k = 0; k < count && p + 12 <= end; k++, p += 12) {
+                        int tag = le ? ((b[p] & 0xff) | ((b[p + 1] & 0xff) << 8)) : (((b[p] & 0xff) << 8) | (b[p + 1] & 0xff));
+                        if (tag == 0x0112) {
+                            int val = le ? ((b[p + 8] & 0xff) | ((b[p + 9] & 0xff) << 8)) : (((b[p + 8] & 0xff) << 8) | (b[p + 9] & 0xff));
+                            return (val >= 1 && val <= 8) ? val : 1;
+                        }
+                    }
+                    return 1;
+                }
+                i += 2 + segLen;
+            }
+        } catch (Throwable ignore) {}
+        return 1;
+    }
+
+    /* 按 EXIF Orientation 旋转/翻转位图；返回新位图（旧位图已回收）或原位图 */
+    static Bitmap applyExifOrientation(Bitmap src, int orientation) {
+        if (src == null || orientation <= 1 || orientation > 8) return src;
+        try {
+            Matrix m = new Matrix();
+            switch (orientation) {
+                case 2: m.setScale(-1f, 1f); break;
+                case 3: m.setRotate(180f); break;
+                case 4: m.setScale(1f, -1f); break;
+                case 5: m.setRotate(90f); m.postScale(-1f, 1f); break;
+                case 6: m.setRotate(90f); break;
+                case 7: m.setRotate(-90f); m.postScale(-1f, 1f); break;
+                case 8: m.setRotate(-90f); break;
+                default: return src;
+            }
+            Bitmap r = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), m, true);
+            if (r != null && r != src) { src.recycle(); return r; }
+        } catch (Throwable ignore) {}
+        return src;
+    }
+
+    private int exifOrientationOfUri(Uri uri) {
+        InputStream ex = null;
+        try {
+            ex = getContentResolver().openInputStream(uri);
+            return exifOrientationOf(ex);
+        } catch (Throwable e) {
+            return 1;
+        } finally {
+            if (ex != null) try { ex.close(); } catch (Exception ignored) {}
+        }
+    }
+
     private String uriToDataUrl(Uri uri, int max) {
         InputStream is = null;
         try {
+            int orient = exifOrientationOfUri(uri);
             is = getContentResolver().openInputStream(uri);
             Bitmap bmp = BitmapFactory.decodeStream(is);
             if (bmp == null) return null;
             int w = bmp.getWidth(), h = bmp.getHeight();
             if (w > max || h > max) {
                 float sc = Math.min((float) max / w, (float) max / h);
-                bmp = Bitmap.createScaledBitmap(bmp, Math.round(w * sc), Math.round(h * sc), true);
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.round(w * sc), Math.round(h * sc), true);
+                if (scaled != bmp) bmp.recycle();
+                bmp = scaled;
             }
+            bmp = applyExifOrientation(bmp, orient);
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             String mime;
             if (!bmp.hasAlpha() && bmp.compress(Bitmap.CompressFormat.JPEG, 95, bos)) {
@@ -587,6 +682,8 @@ public class MainActivity extends Activity {
     private JSONObject decodeUriToCache(Uri uri, int idx) {
         InputStream is = null;
         try {
+            // 与单图一致：先按 EXIF 取方向，解码缩放后旋转成直立位图（缓存、缩略图与回传宽高都用直立后的尺寸）
+            int orient = exifOrientationOfUri(uri);
             is = getContentResolver().openInputStream(uri);
             if (is == null) return null;
             Bitmap bmp = BitmapFactory.decodeStream(is);
@@ -599,10 +696,11 @@ public class MainActivity extends Activity {
             if (w > MAXP || h > MAXP) {
                 float sc = Math.min((float) MAXP / w, (float) MAXP / h);
                 Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc)), true);
-                bmp.recycle();
+                if (scaled != bmp) bmp.recycle();
                 work = scaled;
-                w = work.getWidth(); h = work.getHeight();
             }
+            work = applyExifOrientation(work, orient);
+            w = work.getWidth(); h = work.getHeight();
 
             // 缩略图（160px）供网格显示
             float ts = Math.min(1f, 160f / Math.max(w, h));

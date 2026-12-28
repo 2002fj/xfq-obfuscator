@@ -1019,6 +1019,12 @@ public class ExtBridge {
                 } catch (Throwable ignore) {}
             }
             if (bmp == null) return "";
+            // v5.10.2：相机照片带 EXIF 方向时，缩略图与 tjRaw 原图（WebView 会应用 EXIF）方向不一致；按 EXIF 转正
+            try {
+                int orient = new android.media.ExifInterface(f.getAbsolutePath())
+                        .getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL);
+                bmp = MainActivity.applyExifOrientation(bmp, orient);
+            } catch (Throwable ignore) {}
             float scale = Math.min(1f, (float) px / Math.max(bmp.getWidth(), bmp.getHeight()));
             Bitmap small = scale < 1f ? Bitmap.createScaledBitmap(bmp, Math.max(1, (int) (bmp.getWidth() * scale)), Math.max(1, (int) (bmp.getHeight() * scale)), true) : bmp;
             ByteArrayOutputStream bos = new ByteArrayOutputStream();

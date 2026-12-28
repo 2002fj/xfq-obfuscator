@@ -494,13 +494,19 @@
   .wrow .wseen.un{background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line)}
   .wrow .wnew{font-size:9px;font-weight:800;letter-spacing:0;padding:1px 5px;border-radius:6px;background:#e8f8ef;color:#16a35a;line-height:1.55;flex:0 0 auto;margin-right:3px}
   /* 图夹：多选批量查看 */
-  .tjbatchbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px 8px;padding:8px 10px;
-    background:#fff;border:1px solid var(--line);border-radius:11px;font-size:12px;font-weight:800;color:var(--ink)}
+  /* v76：批量条吸顶（滚动勾选时计数/操作始终可见）+ 窄屏换行不溢出；批量模式下隐藏行尾操作避免误触 */
+  .tjbatchbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:6px;margin:0 12px 8px;padding:8px 10px;
+    background:#fff;border:1px solid var(--line);border-radius:11px;font-size:12px;font-weight:800;color:var(--ink);
+    position:sticky;top:0;z-index:6;box-shadow:0 4px 14px rgba(20,28,52,.08)}
   .tjbatchbar[hidden]{display:none}
-  .tjbatchbtns{display:flex;align-items:center;gap:6px}
+  .tjbatchbtns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:1 1 auto;min-width:0}
   .tjbatchbtns button{border:1px solid var(--line);background:#fff;color:var(--ink);font-size:11.5px;font-weight:700;border-radius:7px;padding:5px 9px;cursor:pointer;white-space:nowrap}
   .tjbatchbtns button.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
   .tjbatchbtns button:disabled{opacity:.45}
+  .wrow.selmode .wact{display:none}
+  html.dark .tjbatchbar,html.dark .tjbatchbtns button{background:#141b2e;border-color:var(--line);color:var(--ink);box-shadow:none}
+  html.dark .tjbatchbtns button.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
+  html.dark .tjbatchpos{background:rgba(var(--ac-rgb,99,102,241),.16);color:var(--ac-ink,var(--b1))}
   .wrow .tjck{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;
     font-size:12px;font-weight:800;color:#fff;margin-right:2px}
   .wrow.sel{background:#fff8ee;border-color:var(--b1)}
@@ -533,7 +539,8 @@
   .mwbar{height:5px;border-radius:5px;background:#eef1f7;overflow:hidden}
   .mwbar[hidden]{display:none}
   .mwbar i{display:block;height:100%;width:2%;border-radius:5px;background:linear-gradient(90deg,var(--b1),var(--b2));transition:width .2s}
-  .mwmsg{font-size:11.5px;color:var(--muted);line-height:1.5}
+  /* v76：多窗口进度文案固定最多两行，数字变化换行不再顶动下方预览（同图夹查看页的防抖处理） */
+  .mwmsg{font-size:11.5px;color:var(--muted);line-height:1.5;min-height:1.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .mwmsg[hidden]{display:none}
   .mwmedia{display:flex;flex-direction:column;gap:8px;min-height:0}
   .mwmedia img,.mwmedia video{width:100%;min-height:190px;max-height:46vh;border-radius:10px;background:#eef1f7;object-fit:contain;display:block}
@@ -655,13 +662,13 @@
   .clCustom button:active,.clPresets button:active{opacity:.75}
 
   /* ===== 通用图片放大查看器（捏合 / 双击 / 拖动 / 按钮缩放） ===== */
-  #bqLightbox{position:fixed;inset:0;background:rgba(10,12,18,.96);z-index:300;display:none;flex-direction:column}
+  #bqLightbox{position:fixed;inset:0;background:rgba(10,12,18,.96);z-index:300;display:none;flex-direction:column;padding-top:var(--sbh,0px)}
   #bqLightbox.on{display:flex}
   #bqLightbox .lbstage{flex:1 1 auto;position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
   #bqLightbox .lbimg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;
     border-radius:4px;will-change:transform;cursor:zoom-in;-webkit-user-drag:none;user-drag:none;box-shadow:0 10px 36px rgba(0,0,0,.45)}
   #bqLightbox .lbimg.grabbing{cursor:grabbing}
-  #bqLightbox .lbhint{position:absolute;left:0;right:0;top:calc(10px + var(--sbh,0px));text-align:center;
+  #bqLightbox .lbhint{position:absolute;left:0;right:0;top:10px;text-align:center;
     color:rgba(255,255,255,.46);font-size:11px;font-weight:600;pointer-events:none;letter-spacing:.3px}
   #bqLightbox .lbhint[hidden]{display:none}
   #bqLightbox .lbbar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;
@@ -706,7 +713,8 @@
   .tjread .lkbd{align-items:stretch;padding:8px 16px 0;gap:9px}
   .tjread .rdcd{font-size:23px;font-weight:800;letter-spacing:2.4px;color:var(--ink);text-align:center;margin-top:2px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-  .tjread .lkst{text-align:center;font-weight:700}
+  /* v76：状态文字固定单行高度，进度文案变化（数字变长换行）不再挤动下方视频区，避免边下边播时画面抖动/频闪 */
+  .tjread .lkst{text-align:center;font-weight:700;flex:0 0 auto;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
   .tjread .rdbar{height:6px;border-radius:8px;background:#e6eaf4;overflow:hidden;flex:0 0 auto}
   .tjread .rdbar[hidden]{display:none}
   .tjread .rdbar i{display:block;height:100%;width:2%;border-radius:8px;background:linear-gradient(90deg,var(--b1),var(--b2));transition:width .18s}
@@ -745,8 +753,9 @@
   .tjread .rdpwd input:focus{border-color:var(--b1)}
   .tjread .rdpwd button{flex:0 0 auto;height:46px;padding:0 20px;border:0;border-radius:14px;
     background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
-  .tjread .lkft{gap:8px;padding-left:14px;padding-right:14px}
-  .tjread .lkft .lkbtn{height:48px;font-size:13.5px;padding:0 6px;border-radius:14px}
+  /* v76：批量查看时底部有 5 个按钮（上一条/自动连播/复制口令/保存/下一条），窄屏改为可换行不挤压 */
+  .tjread .lkft{gap:8px;padding-left:14px;padding-right:14px;flex-wrap:wrap}
+  .tjread .lkft .lkbtn{height:48px;font-size:13.5px;padding:0 6px;border-radius:14px;min-width:max-content}
   .tjread .lkft .lkbtn[hidden]{display:none}
   .tjread .rdcell.rdpend .rdth{cursor:default;background:linear-gradient(100deg,#eef1f8 25%,#f7f9fd 37%,#eef1f8 63%);background-size:400% 100%;animation:tjShim 1.4s linear infinite}
   @keyframes tjShim{0%{background-position:100% 0}100%{background-position:0 0}}
@@ -1513,6 +1522,10 @@
   #vSlot #vresultCard .grid{margin-top:0;flex:none}
   #vSlot #vresultCard .grid .btn{padding:11px 8px;font-size:13.5px}
   #vSlot #vresultCard .bstat{flex:none;margin-top:5px;min-height:15px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* v76：视频结果卡按视频真实比例自适应高度（原先固定槽位+flex:1 会把竖屏视频压成中间一条细缝） */
+  #vSlot.hasRes{height:auto;min-height:clamp(250px,34vh,292px)}
+  #vSlot.hasRes #vresultCard{height:auto}
+  #vSlot.hasRes #vresultCard .vplayer{flex:none;width:100%;height:auto;aspect-ratio:var(--v-ar,16/9);max-height:min(56vh,460px);min-height:0}
   /* 顶部重做（仅玻璃主题）：通透品牌栏，橙色只做点睛 */
   html.glass header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:calc(5px + var(--sbh,0px)) 10px 0;
     padding:9px 12px;border-radius:22px;overflow:visible;color:#1d2333;
@@ -2737,7 +2750,7 @@
       <span id="tjBatchCnt">已选 0 项</span>
       <div class="tjbatchbtns">
         <button type="button" id="tjBatchAll">全选当前</button>
-        <button type="button" id="tjBatchCancel">取消</button>
+        <button type="button" id="tjBatchCancel">退出批量</button>
         <button type="button" id="tjBatchWin" disabled>多窗口</button>
         <button type="button" id="tjBatchGo" class="on" disabled>批量查看</button>
       </div>
@@ -3166,7 +3179,13 @@ document.querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>{
 }));
 
 /* ===== 视频混淆（四叶草） ===== */
-let vPath='', vName='', vBusy=false, vPicking=false, vOut='';
+// v76：同一时刻只允许一路视频在播（避免多解码/双声叠加，也减少播放器互相抢占导致的闪动）
+function pauseOtherVideos(except){
+  try{ document.querySelectorAll('video').forEach(v=>{ if(v===except) return; try{ if(!v.paused) v.pause(); }catch(e){} }); }catch(e){}
+}
+let vPath='', vName='', vBusy=false, vPicking=false, vOut='', vRot=0;
+// 视频真实显示尺寸：MP4 的 rotation=90/270 时编码宽高是横向的，展示给用户要交换
+function vDispDim(w,h,rot){ w=Number(w)||0; h=Number(h)||0; if(((Number(rot)||0)%180+180)%180===90){ const t=w; w=h; h=t; } return [w,h]; }
 function hasVNative(){ return !!(window.Android && window.Android.pickVideo); }
 function refreshVideoAvailability(){
   const has=hasVNative();
@@ -3200,18 +3219,21 @@ window.onVideoPicked=function(json){
   let d; try{ d=typeof json==='string'?JSON.parse(json):json; }catch(e){ d={ok:false,error:'结果解析失败'}; }
   vPicking=false;
   if(!d||!d.ok){ vUpdateBtns(); vStatus('未选择视频或读取失败'+(d&&d.error?'：'+d.error:'')); return; }
-  vPath=d.path||''; vName=d.name||'视频';
+  vPath=d.path||''; vName=d.name||'视频'; vRot=Number(d.rotation)||0;
+  const vd0=vDispDim(d.w,d.h,vRot);
   $('vname').textContent=vName;
-  $('vinf').textContent=(d.w||'?')+'×'+(d.h||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0);
+  $('vinf').textContent=(vd0[0]||'?')+'×'+(vd0[1]||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0);
   const vd=$('vdrop'); if(vd) vd.hidden=true;
   const vc=$('vChg'); if(vc) vc.hidden=false;
   const vt=$('vTitle'); if(vt) vt.textContent='① 视频与预览';
+  const vslot=$('vSlot'); if(vslot) vslot.classList.add('hasRes');
   // 选好即预览原视频，处理完成后同一位置换成结果
   vOut='';
-  $('vrinfo').textContent='原视频 · '+(d.w||'?')+'×'+(d.h||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0)+'\n点「混淆视频」或「还原视频」开始处理';
+  const vp0=$('vplayer'); try{ vp0.style.removeProperty('--v-ar'); }catch(e){}
+  $('vrinfo').textContent='原视频 · '+(vd0[0]||'?')+'×'+(vd0[1]||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0)+'\n点「混淆视频」或「还原视频」开始处理';
   $('vsavestat').textContent='';
   $('vresBtns').hidden=true;
-  const vp0=$('vplayer'); try{ vp0.src='file://'+vPath; vp0.load(); }catch(e){}
+  try{ vp0.src='file://'+vPath; vp0.load(); }catch(e){}
   $('vresultCard').hidden=false;
   vUpdateBtns();
   vStatus('视频已载入，可开始处理',true);
@@ -3232,8 +3254,9 @@ window.onVideoDone=function(json){
   vOut=r.path||'';
   $('vbar').style.width='100%';
   const kind=r.dec?'已还原':'已混淆';
+  const rd=vDispDim(r.w,r.h,vRot);
   const audioTag=r.audioKept?' · 含音频':(r.audioError?' · 音频提示：'+r.audioError:'');
-  const lines=[kind+'完成 · '+(r.w||'?')+'×'+(r.h||'?')+' · '+vFmtDur(r.durationMs||0)+' · '+vFmtSize(r.size||0)+audioTag,
+  const lines=[kind+'完成 · '+(rd[0]||'?')+'×'+(rd[1]||'?')+' · '+vFmtDur(r.durationMs||0)+' · '+vFmtSize(r.size||0)+audioTag,
                '耗时 '+(Math.max(0,(r.elapsedMs||0))/1000).toFixed(1)+'s · 共 '+(r.frames||0)+' 帧 · 块大小 '+(r.mode||8)];
   $('vrinfo').textContent=lines.join('\n');
   $('vsavestat').textContent='';
@@ -3272,6 +3295,13 @@ $('vplay').addEventListener('click',()=>{
   try{ window.Android.playVideo(vOut); }catch(e){ $('vsavestat').textContent='无法播放：'+e.message; }
 });
 $('vplayer').addEventListener('dblclick',()=>{ if(vOut&&window.vfOpen) window.vfOpen('file://'+vOut,'视频处理结果',()=>{ try{ window.Android.playVideo(vOut); }catch(e){} }); });
+// v76：按视频真实宽高设置预览区比例（竖屏 3:4 / 9:16 不再被固定槽位压成细条）
+$('vplayer').addEventListener('loadedmetadata',function(){
+  try{
+    const vw=this.videoWidth||0, vh=this.videoHeight||0;
+    if(vw>0&&vh>0) this.style.setProperty('--v-ar', vw+' / '+vh);
+  }catch(e){}
+});
 $('vplayer').addEventListener('error',()=>{ $('vsavestat').textContent= vOut ? '页内播放失败，可点「全屏播放」' : '此视频无法页内预览，可直接点「混淆视频」处理'; });
 refreshVideoAvailability();
 
@@ -4678,7 +4708,7 @@ $('bsave').addEventListener('click',()=>{
   })();
   cachePaint();
   /* ---------- 通用图片放大查看器（捏合 / 双击 / 拖动 / 按钮缩放） ---------- */
-  const LB={open:false,src:'',s:1,tx:0,ty:0,ox:0,oy:0,bw:0,bh:0,fit:1,touching:false,pinch:null,single:null,lastTap:0,touchDoubleAt:0};
+  const LB={open:false,src:'',s:1,tx:0,ty:0,ox:0,oy:0,bw:0,bh:0,fit:1,touching:false,pinch:null,single:null,tap:null,lastTap:0,touchDoubleAt:0};
   const lbClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function lbStageSize(){
     const st=$('lbStage');
@@ -4711,6 +4741,7 @@ $('bsave').addEventListener('click',()=>{
   function lbZoomTo(ns, ax, ay, baseS, baseTx, baseTy){
     const sz=lbStageSize();
     ns=lbClamp(ns,1,10);
+    if(!(LB.bw>0)||!(LB.bh>0)){ return; }
     ax=(ax===undefined)?sz.w/2:ax; ay=(ay===undefined)?sz.h/2:ay;
     const s0=(baseS===undefined)?LB.s:baseS;
     const tx0=(baseTx===undefined)?LB.tx:baseTx;
@@ -4726,7 +4757,7 @@ $('bsave').addEventListener('click',()=>{
   function lbOpen(src, alt){
     if(!src) return;
     const ov=$('bqLightbox'), im=$('lbImg'); if(!ov||!im) return;
-    LB.open=true; LB.src=src; LB.s=1; LB.tx=0; LB.ty=0; LB.pinch=null; LB.single=null;
+    LB.open=true; LB.src=src; LB.s=1; LB.tx=0; LB.ty=0; LB.pinch=null; LB.single=null; LB.tap=null; LB.lastTap=0; LB.touching=false; LB.bw=0; LB.bh=0;
     try{ if(window.Android&&window.Android.setLbOpen) window.Android.setLbOpen(true); }catch(e){}
     ov.classList.add('on'); ov.setAttribute('aria-hidden','false');
     im.alt=alt||'图片'; im.onerror=null;
@@ -4781,13 +4812,15 @@ $('bsave').addEventListener('click',()=>{
     LB.touching=true;
     const t=e.touches;
     if(t.length>=2){
-      LB.pinch={dist:lbDist(t)||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null;
+      LB.pinch={dist:lbDist(t)||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null; LB.tap=null;
     } else if(t.length===1){
       const now=Date.now(), x=t[0].clientX, y=t[0].clientY;
       if(now-LB.lastTap<300 && LB.lastX!=null && Math.hypot(x-LB.lastX,y-LB.lastY)<28){
-        LB.lastTap=0; LB.touchDoubleAt=now; lbZoomTo(LB.s<1.5?2.5:1, x, y); LB.single=null;
+        LB.lastTap=0; LB.touchDoubleAt=now; LB.tap=null; lbZoomTo(LB.s<1.5?2.5:1, x, y); LB.single=null;
       } else {
         LB.lastTap=now; LB.lastX=x; LB.lastY=y; LB.single={x:x,y:y};
+        // 记录本次单击：松手时若没移动且点在空白处（非图片），关闭查看器（touchstart 的 preventDefault 会屏蔽 click）
+        LB.tap={x:x,y:y,t:now,blank:!(e.target && e.target.id==='lbImg')};
       }
     }
     if(e.cancelable) e.preventDefault();
@@ -4802,13 +4835,20 @@ $('bsave').addEventListener('click',()=>{
     } else if(t.length===1 && LB.single && LB.s>1){
       lbPan(t[0].clientX-LB.single.x, t[0].clientY-LB.single.y);
       LB.single.x=t[0].clientX; LB.single.y=t[0].clientY;
+      if(LB.tap && Math.hypot(t[0].clientX-LB.tap.x, t[0].clientY-LB.tap.y)>12) LB.tap=null;
     }
+    if(t.length>=2) LB.tap=null;
     if(e.cancelable) e.preventDefault();
   },{passive:false});
   const lbTouchEnd=e=>{
     if(!LB.open) return;
     if(e.touches.length<2) LB.pinch=null;
-    if(e.touches.length===0){ LB.single=null; setTimeout(()=>{ LB.touching=false; },60); }
+    if(e.touches.length===0){
+      LB.single=null;
+      const tap=LB.tap; LB.tap=null;
+      if(tap && e.type!=='touchcancel' && tap.blank && Date.now()-tap.t<450){ lbClose(); return; }
+      setTimeout(()=>{ LB.touching=false; },60);
+    }
   };
   lbStageEl.addEventListener('touchend',lbTouchEnd);
   lbStageEl.addEventListener('touchcancel',lbTouchEnd);
@@ -4828,6 +4868,14 @@ $('bsave').addEventListener('click',()=>{
   };
   window.lbClose=function(){ const r=lbClose(); if(lbBlobUrl){ try{ URL.revokeObjectURL(lbBlobUrl); }catch(e){} lbBlobUrl=null; } return r; };
 
+  function anySubOverlayOn(){
+    try{
+      if(document.querySelector('.subpage.on')) return true;
+      const ovs=document.querySelectorAll('.bqov');
+      for(let i=0;i<ovs.length;i++){ if(!ovs[i].hidden) return true; }
+    }catch(e){}
+    return false;
+  }
   /* ---------- 全屏影院视频播放器（所有视频统一入口） ---------- */
   const VF={src:'',open:false,sys:null};
   function vfOpen(src,title,sysFn){
@@ -4840,7 +4888,8 @@ $('bsave').addEventListener('click',()=>{
     ov.classList.add('on'); ov.setAttribute('aria-hidden','false');
     try{ window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(true); }catch(e){}
     try{
-      vp.pause(); vp.src=src; vp.load();
+      pauseOtherVideos(vp);
+      vp.pause(); vp.src=src; // 赋值 src 即触发加载，无需再 load()（重复 load 会打断加载、闪一下黑屏）
       const p=vp.play(); if(p&&p.catch) p.catch(()=>{ try{ vp.muted=true; const p2=vp.play(); if(p2&&p2.catch) p2.catch(()=>{}); }catch(e){} });
     }catch(e){}
   }
@@ -4850,6 +4899,8 @@ $('bsave').addEventListener('click',()=>{
     const ov=$('vidFull'), vp=$('vfPlayer'); if(!ov) return was;
     ov.classList.remove('on'); ov.setAttribute('aria-hidden','true');
     if(vp){ try{ vp.pause(); vp.removeAttribute('src'); vp.load(); }catch(e){} }
+    // v76：还原系统返回键层级——若底下没有二级页/全屏浮层，就不再拦截返回键
+    try{ window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(anySubOverlayOn()); }catch(e){}
     return was;
   }
   window.vfOpen=vfOpen; window.vfClose=vfClose;
@@ -5694,7 +5745,7 @@ $('bsave').addEventListener('click',()=>{
     const seen=tjViewedHas(it.code);
     const sel=TJ.selCodes.indexOf(it.code)>=0;
     const row=document.createElement('div');
-    row.className='wrow'+(sel?' sel':'')+(TJ.code && String(TJ.code).toLowerCase()===String(it.code||'').toLowerCase()?' last':'')+(seen?' viewed':'')+(tjIsNew(it.code)?' isnew':'');
+    row.className='wrow'+(sel?' sel':'')+(TJ.selMode?' selmode':'')+(TJ.code && String(TJ.code).toLowerCase()===String(it.code||'').toLowerCase()?' last':'')+(seen?' viewed':'')+(tjIsNew(it.code)?' isnew':'');
     row.dataset.code=it.code; row.dataset.likeCode=it.code;
     if(TJ.selMode){
       const ck=document.createElement('span'); ck.className='tjck'; ck.innerHTML=sel?__ic('check'):'';
@@ -5763,9 +5814,16 @@ $('bsave').addEventListener('click',()=>{
     tjBatchPaint();
     if(tjOpen) tjWallRender();
   }
+  // 把已勾选项按当前列表显示顺序排好（先看上面的）；不在当前筛选里的排在最后
+  function tjSelOrdered(){
+    let order=[]; try{ order=tjWallSorted().map(x=>x.code); }catch(e){}
+    const out=TJ.selCodes.slice();
+    out.sort((a,b)=>{ const ia=order.indexOf(a), ib=order.indexOf(b); return (ia<0?1e9:ia)-(ib<0?1e9:ib); });
+    return out;
+  }
   function tjBatchStart(){
     if(!TJ.selCodes.length){ tip('先勾选要查看的图夹'); return; }
-    TJ.batchCodes=TJ.selCodes.slice();
+    TJ.batchCodes=tjSelOrdered();
     TJ.batchPos=0;
     TJ.autoNext=false;
     clearTimeout(TJ.autoTimer);
@@ -6130,6 +6188,7 @@ $('bsave').addEventListener('click',()=>{
   function tjWallRender(){
     const box=$('tjCloudList'); if(!box) return;
     tjWallCatPaint(); tjWallSortPaint(); tjWallViewPaint(); tjMetaPaint();
+    tjBatchPaint();
     const arr=tjWallSorted();
     box.innerHTML='';
     if(!arr.length){
@@ -6225,6 +6284,7 @@ $('bsave').addEventListener('click',()=>{
     TJ.cur={id:id,name:TJ.liveName||'视频'}; TJ.curId=id; TJ.curName=TJ.liveName||'视频';
     TJ.livePlaying=true; TJ.liveCur=id;
     if(v){
+      pauseOtherVideos(v);
       v.hidden=false; v.controls=true; v.muted=false;
       v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
       v.onerror=()=>{
@@ -6234,7 +6294,7 @@ $('bsave').addEventListener('click',()=>{
         if(info && info.live && info.failed) return;
         TJ.liveRetry[id]=(TJ.liveRetry[id]||0)+1;
         if(TJ.liveRetry[id]<=4){
-          setTimeout(()=>{ if(!TJ.readOpen) return; try{ v.src=lv0.url+'?r='+TJ.liveRetry[id]; v.load(); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }, 400*TJ.liveRetry[id]);
+          setTimeout(()=>{ if(!TJ.readOpen) return; try{ v.src=lv0.url+'?r='+TJ.liveRetry[id]; const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }, 400*TJ.liveRetry[id]);
           return;
         }
         tjShowMsg('视频缓冲中断，下载完成后可再点播放', true);
@@ -6430,6 +6490,7 @@ $('bsave').addEventListener('click',()=>{
       };
       if(u){
         tjShowMsg('', false);
+        pauseOtherVideos(v);
         v.hidden=false; v.src=u; v.controls=true; v.muted=false;
         v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
         v.ondblclick=()=>{ if(window.vfOpen) window.vfOpen(u,nm,()=>{ try{ window.Android.tjOpenVideo(id); }catch(e){} }); };
@@ -6999,7 +7060,7 @@ $('bsave').addEventListener('click',()=>{
     tjBatchPaint(); if(tjOpen) tjWallRender();
   });
   $('tjBatchGo').addEventListener('click',tjBatchStart);
-  $('tjBatchWin').addEventListener('click',()=>mwOpen(TJ.selCodes.slice()));
+  $('tjBatchWin').addEventListener('click',()=>mwOpen(tjSelOrdered()));
   $('mwBack').addEventListener('click',mwClose);
   let _mwCloseArm=0,_mwCloseTimer=0;
   $('mwCloseAll').addEventListener('click',()=>{
