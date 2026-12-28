@@ -797,9 +797,25 @@ public class MainActivity extends Activity {
     // ==================== 在线更新：网络 / 下载 / 安装 ====================
 
     // 读取更新源地址（用户可在设置里填 GitHub Releases 或 通用 JSON 直链）
-    // 默认走 jsDelivr CDN 镜像，避免直连 raw.githubusercontent.com 在国内网络被阻断/连接失败
-    private static final String DEFAULT_UPDATE_URL =
-            "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/version.json";
+    // 默认走"多镜像自动选择"：并发请求全部可用镜像，取版本号最新的一份，再把下载地址改写为同一镜像；
+    // 避免国内网络下单一域名（raw.githubusercontent / cdn.jsdelivr）被阻断导致检查更新失败
+    private static final String REPO_SLUG = "2002fj/xfq-obfuscator";
+    private static final String REPO_BRANCH = "main";
+    private static final String UPDATE_MANIFEST = "version.json";
+    private static final String[] MIRROR_BASES = {
+            "https://ghproxy.net/https://raw.githubusercontent.com/" + REPO_SLUG + "/" + REPO_BRANCH + "/",
+            "https://gh-proxy.com/https://raw.githubusercontent.com/" + REPO_SLUG + "/" + REPO_BRANCH + "/",
+            "https://cdn.jsdelivr.net/gh/" + REPO_SLUG + "@" + REPO_BRANCH + "/",
+            "https://fastly.jsdelivr.net/gh/" + REPO_SLUG + "@" + REPO_BRANCH + "/",
+            "https://gcore.jsdelivr.net/gh/" + REPO_SLUG + "@" + REPO_BRANCH + "/",
+            "https://testingcf.jsdelivr.net/gh/" + REPO_SLUG + "@" + REPO_BRANCH + "/",
+            "https://raw.githubusercontent.com/" + REPO_SLUG + "/" + REPO_BRANCH + "/"
+    };
+    private static final String DEFAULT_UPDATE_URL = MIRROR_BASES[2] + UPDATE_MANIFEST;
+    private static final String LEGACY_UPDATE_URL =
+            "https://raw.githubusercontent.com/" + REPO_SLUG + "/" + REPO_BRANCH + "/" + UPDATE_MANIFEST;
+    private static final String KEY_UPDATE_MIRROR = "update_mirror"; // 上次成功的镜像基址
+    private volatile String activeMirrorBase = null; // 本次检查更新命中的镜像
 
     private String getUpdateUrl() {
         return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_URL, DEFAULT_UPDATE_URL);
@@ -809,13 +825,108 @@ public class MainActivity extends Activity {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_UPDATE_URL, url == null ? "" : url).apply();
     }
 
+    // 是否为"默认自动更新源"：未自定义，或填的就是内置默认/旧的 raw 地址
+    private boolean isAutoUpdateSource(String url) {
+        if (url == null) return true;
+        String u = url.trim();
+        return u.isEmpty() || DEFAULT_UPDATE_URL.equals(u) || LEGACY_UPDATE_URL.equals(u);
+    }
+
+    // 把仓库内相对路径的下载地址（jsDelivr / raw / 代理镜像等任意前缀）还原成相对路径，无法识别返回 null
+    private static String repoRelativePath(String url) {
+        if (url == null) return null;
+        for (String base : MIRROR_BASES) {
+            if (url.startsWith(base)) return url.substring(base.length());
+        }
+        return null;
+    }
+
+    // 将下载地址改写为指定镜像基址；非本仓库地址原样返回
+    private static String rewriteToMirror(String url, String base) {
+        String rel = repoRelativePath(url);
+        if (rel == null || base == null) return url;
+        return base + rel;
+    }
+
+    // 实时回源的镜像（不经过长期 CDN 缓存），命中即可直接采信
+    private static boolean isLiveMirror(String base) {
+        return base != null && (base.startsWith("https://ghproxy.net/")
+                || base.startsWith("https://gh-proxy.com/")
+                || base.startsWith("https://raw.githubusercontent.com/"));
+    }
+
+    // 并行请求所有镜像抓取 version.json，返回 {info, base}；取 versionCode 最大的那份（规避 CDN 缓存滞后）
+    private Object[] fetchManifestAuto() throws Exception {
+        final String prefer = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_MIRROR, "");
+        final List<String> order = new ArrayList<>();
+        if (prefer != null && !prefer.isEmpty() && Arrays.asList(MIRROR_BASES).contains(prefer)) order.add(prefer);
+        for (String b : MIRROR_BASES) if (!order.contains(b)) order.add(b);
+
+        ExecutorService pool = Executors.newFixedThreadPool(order.size());
+        java.util.concurrent.ExecutorCompletionService<Object[]> ecs =
+                new java.util.concurrent.ExecutorCompletionService<>(pool);
+        for (final String base : order) {
+            ecs.submit(new java.util.concurrent.Callable<Object[]>() {
+                @Override public Object[] call() {
+                    try {
+                        String body = httpGet(base + UPDATE_MANIFEST, 5000, 6000);
+                        JSONObject info = parseUpdateInfo(body, base + UPDATE_MANIFEST);
+                        return new Object[]{info, base};
+                    } catch (Throwable e) {
+                        return null;
+                    }
+                }
+            });
+        }
+        JSONObject best = null;
+        String bestBase = null;
+        Exception lastErr = null;
+        int pending = order.size();
+        long deadline = System.currentTimeMillis() + 9000;
+        try {
+            while (pending > 0) {
+                long left = deadline - System.currentTimeMillis();
+                if (left <= 0) break;
+                java.util.concurrent.Future<Object[]> f = ecs.poll(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (f == null) break;
+                pending--;
+                Object[] r;
+                try { r = f.get(); } catch (Exception e) { lastErr = e; continue; }
+                if (r == null) continue;
+                JSONObject info = (JSONObject) r[0];
+                String base = (String) r[1];
+                if (best == null || info.optInt("versionCode", 0) > best.optInt("versionCode", 0)) {
+                    best = info; bestBase = base;
+                }
+                // 代理/直连类镜像是实时回源的，结果必然最新：采用后不再空等其它慢镜像
+                if (isLiveMirror(base)) break;
+                if (pending <= 0) break;
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        if (best == null) {
+            throw new Exception(lastErr != null && lastErr.getMessage() != null
+                    ? ("全部更新源不可达（" + lastErr.getMessage() + "）") : "全部更新源不可达，请检查网络");
+        }
+        activeMirrorBase = bestBase;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_UPDATE_MIRROR, bestBase).apply();
+        best.put("apkUrl", rewriteToMirror(best.optString("apkUrl", ""), bestBase));
+        best.put("pageUrl", rewriteToMirror(best.optString("pageUrl", ""), bestBase));
+        return new Object[]{best, bestBase};
+    }
+
     // 简易 HTTP GET，返回字符串；非 2xx 抛异常
     private static String httpGet(String urlStr) throws Exception {
+        return httpGet(urlStr, 12000, 12000);
+    }
+
+    private static String httpGet(String urlStr, int connectTimeoutMs, int readTimeoutMs) throws Exception {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(12000);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
             int code = conn.getResponseCode();
@@ -839,9 +950,18 @@ public class MainActivity extends Activity {
        安全校验：通用 JSON 必须带 appId == com.xiaofanqie.obfuscator，防止误指向别人的更新源。
     */
     private JSONObject fetchUpdateInfo(String src) throws Exception {
-        String url = src.trim();
+        String url = src == null ? "" : src.trim();
+        // 默认源走多镜像并发兜底；用户自定义源（GitHub Releases / 其他 JSON 直链）按原地址直连
+        if (isAutoUpdateSource(url)) {
+            return (JSONObject) fetchManifestAuto()[0];
+        }
         if (url.isEmpty()) throw new Exception("尚未配置更新源地址");
         String body = httpGet(url);
+        return parseUpdateInfo(body, url);
+    }
+
+    // 解析更新清单：支持 GitHub Releases API 与通用 JSON 直链两种格式
+    private static JSONObject parseUpdateInfo(String body, String url) throws Exception {
         JSONObject o = new JSONObject(body);
 
         // GitHub Releases API 格式
@@ -1184,6 +1304,7 @@ public class MainActivity extends Activity {
     }
 
     // 下载 APK：流式写文件，回传进度；完成后回传本地路径
+    // 候选地址：识别到本仓库地址时按"上次命中镜像优先 → 其余镜像依次回退"逐个尝试，单个镜像被阻断也能下载成功
     private void downloadApk(final String apkUrl) {
         if (downloading) {
             callJs("window.onUpdateError && window.onUpdateError('正在下载中，请稍候')");
@@ -1192,82 +1313,117 @@ public class MainActivity extends Activity {
         downloading = true;
         netExec.execute(new Runnable() {
             @Override public void run() {
-                HttpURLConnection conn = null;
-                InputStream is = null;
-                FileOutputStream fos = null;
+                String lastMsg = "下载失败，请稍后重试";
                 try {
-                    conn = (HttpURLConnection) new URL(apkUrl).openConnection();
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(20000);
-                    conn.setRequestMethod("GET");
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
-                    int code = conn.getResponseCode();
-                    if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
-                    long total = conn.getContentLength();
-                    File dir = getExternalFilesDir("update");
-                    if (dir == null) dir = getCacheDir();
-                    dir.mkdirs();
-                    File dst = new File(dir, "xfq-update.apk");
-                    if (dst.exists()) dst.delete();
-                    is = conn.getInputStream();
-                    fos = new FileOutputStream(dst);
-                    byte[] buf = new byte[64 * 1024];
-                    int n;
-                    long done = 0;
-                    int lastPct = -1;
-                    while ((n = is.read(buf)) > 0) {
-                        fos.write(buf, 0, n);
-                        done += n;
-                        if (total > 0) {
-                            int pct = (int) (done * 100 / total);
-                            if (pct != lastPct) {
-                                lastPct = pct;
-                                final int p = pct;
-                                runOnUiThread(new Runnable() {
-                                    @Override public void run() {
-                                        callJs("window.onDownloadProgress && window.onDownloadProgress(" + p + ")");
-                                    }
-                                });
-                            }
+                    List<String> candidates = new ArrayList<>();
+                    String rel = repoRelativePath(apkUrl);
+                    if (rel != null) {
+                        String prefer = activeMirrorBase;
+                        if (prefer == null || !Arrays.asList(MIRROR_BASES).contains(prefer)) {
+                            prefer = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_MIRROR, "");
+                        }
+                        if (prefer != null && Arrays.asList(MIRROR_BASES).contains(prefer)) candidates.add(prefer + rel);
+                        for (String b : MIRROR_BASES) {
+                            String u = b + rel;
+                            if (!candidates.contains(u)) candidates.add(u);
+                        }
+                    } else if (apkUrl != null && !apkUrl.isEmpty()) {
+                        candidates.add(apkUrl);
+                    }
+                    for (String url : candidates) {
+                        try {
+                            downloadApkOnce(url);
+                            return; // 已在 downloadApkOnce 内回调 onDownloadDone
+                        } catch (Throwable e) {
+                            Log.e(TAG, "downloadApk mirror failed: " + url, e);
+                            lastMsg = safe(e.getMessage());
                         }
                     }
-                    fos.flush();
-                    if (dst.length() < 1024) throw new Exception("下载文件过小");
-                    // 大小 / 摘要校验：更新源未提供期望字段时跳过该项，但签名校验在安装前仍会执行
-                    long expectSize = lastUpdateInfo != null ? lastUpdateInfo.optLong("size", 0) : 0;
-                    String expectSha = lastUpdateInfo != null
-                            ? lastUpdateInfo.optString("apkSha256", lastUpdateInfo.optString("sha256", "")) : "";
-                    if (expectSize > 0 && dst.length() != expectSize) throw new Exception("安装包大小校验失败");
-                    if (!expectSha.isEmpty()) {
-                        String actual = sha256Hex(dst);
-                        if (!actual.equalsIgnoreCase(expectSha)) {
-                            dst.delete();
-                            throw new Exception("安装包摘要校验失败");
-                        }
-                    }
-                    final String path = dst.getAbsolutePath();
-                    final long sz = dst.length();
-                    runOnUiThread(new Runnable() {
-                        @Override public void run() {
-                            callJs("window.onDownloadDone && window.onDownloadDone(" + jsString(path) + "," + sz + ")");
-                        }
-                    });
-                } catch (final Throwable e) {
+                } catch (Throwable e) {
                     Log.e(TAG, "downloadApk", e);
-                    runOnUiThread(new Runnable() {
-                        @Override public void run() {
-                            callJs("window.onUpdateError && window.onUpdateError(" + jsString(safe(e.getMessage())) + ")");
-                        }
-                    });
+                    lastMsg = safe(e.getMessage());
                 } finally {
                     downloading = false;
-                    try { if (fos != null) fos.close(); } catch (Exception ignore) {}
-                    try { if (is != null) is.close(); } catch (Exception ignore) {}
-                    if (conn != null) conn.disconnect();
                 }
+                final String msg = lastMsg;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        callJs("window.onUpdateError && window.onUpdateError(" + jsString(msg) + ")");
+                    }
+                });
             }
         });
     }
+
+    // 单镜像下载尝试：成功后回调 onDownloadDone，失败抛异常由上层切换下一个镜像
+    private void downloadApkOnce(String apkUrl) throws Exception {
+        HttpURLConnection conn = null;
+        InputStream is = null;
+        FileOutputStream fos = null;
+        try {
+            conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(20000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+            long total = conn.getContentLength();
+            File dir = getExternalFilesDir("update");
+            if (dir == null) dir = getCacheDir();
+            dir.mkdirs();
+            File dst = new File(dir, "xfq-update.apk");
+            if (dst.exists()) dst.delete();
+            is = conn.getInputStream();
+            fos = new FileOutputStream(dst);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            long done = 0;
+            int lastPct = -1;
+            while ((n = is.read(buf)) > 0) {
+                fos.write(buf, 0, n);
+                done += n;
+                if (total > 0) {
+                    int pct = (int) (done * 100 / total);
+                    if (pct != lastPct) {
+                        lastPct = pct;
+                        final int p = pct;
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                callJs("window.onDownloadProgress && window.onDownloadProgress(" + p + ")");
+                            }
+                        });
+                    }
+                }
+            }
+            fos.flush();
+            if (dst.length() < 1024) throw new Exception("下载文件过小");
+            // 大小 / 摘要校验：更新源未提供期望字段时跳过该项，但签名校验在安装前仍会执行
+            long expectSize = lastUpdateInfo != null ? lastUpdateInfo.optLong("size", 0) : 0;
+            String expectSha = lastUpdateInfo != null
+                    ? lastUpdateInfo.optString("apkSha256", lastUpdateInfo.optString("sha256", "")) : "";
+            if (expectSize > 0 && dst.length() != expectSize) throw new Exception("安装包大小校验失败");
+            if (!expectSha.isEmpty()) {
+                String actual = sha256Hex(dst);
+                if (!actual.equalsIgnoreCase(expectSha)) {
+                    dst.delete();
+                    throw new Exception("安装包摘要校验失败");
+                }
+            }
+            final String path = dst.getAbsolutePath();
+            final long sz = dst.length();
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    callJs("window.onDownloadDone && window.onDownloadDone(" + jsString(path) + "," + sz + ")");
+                }
+            });
+        } finally {
+            try { if (fos != null) fos.close(); } catch (Exception ignore) {}
+            try { if (is != null) is.close(); } catch (Exception ignore) {}
+            if (conn != null) conn.disconnect();
+        }
+    }
+
 
     // 安装 APK：Android 8+ 需要"安装未知应用"权限，未授权则跳设置页
     private void installApk(final String path) {

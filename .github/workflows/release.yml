@@ -152,7 +152,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f -A
+          # 只提交发布产物，避免把构建缓存/中间目录带进仓库
+          git add -f -A -- version.json xfq-page.html 'xfq-v*.apk'
           if git diff --cached --quiet; then
             echo "无变化，跳过提交"
           else
