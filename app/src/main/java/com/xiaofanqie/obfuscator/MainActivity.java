@@ -797,8 +797,9 @@ public class MainActivity extends Activity {
     // ==================== 在线更新：网络 / 下载 / 安装 ====================
 
     // 读取更新源地址（用户可在设置里填 GitHub Releases 或 通用 JSON 直链）
+    // 默认走 jsDelivr CDN 镜像，避免直连 raw.githubusercontent.com 在国内网络被阻断/连接失败
     private static final String DEFAULT_UPDATE_URL =
-            "https://raw.githubusercontent.com/2002fj/xfq-obfuscator/main/version.json";
+            "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/version.json";
 
     private String getUpdateUrl() {
         return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_URL, DEFAULT_UPDATE_URL);

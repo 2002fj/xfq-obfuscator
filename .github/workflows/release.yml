@@ -100,7 +100,6 @@ jobs:
           import json, hashlib, glob, os, re, shutil, sys
 
           repo = '2002fj/xfq-obfuscator'
-          raw  = f'https://raw.githubusercontent.com/{repo}/main/'
           cdn  = f'https://cdn.jsdelivr.net/gh/{repo}@main/'
 
           # 从 build.gradle 读取版本号
@@ -141,7 +140,7 @@ jobs:
               'size': size,
               'apkSha256': sha256,
               'pageVersion': pv,
-              'pageUrl': raw + 'xfq-page.html',
+              'pageUrl': cdn + 'xfq-page.html',
               'pageMd5': page_md5,
           }
           json.dump(d, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
