@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- getExternalFilesDir("update")/xfq-update.apk -->
+    <external-files-path name="update" path="update/" />
+    <!-- 兜底：getCacheDir()/xfq-update.apk -->
+    <cache-path name="update_cache" path="." />
+    <!-- 分享临时文件：getCacheDir()/share -->
+    <cache-path name="share" path="share/" />
+    <!-- 图夹缓存：getFilesDir()/tj 与 getFilesDir()/tjkeep（私有数据目录，不被管家清理） -->
+    <files-path name="tj_files" path="tj/" />
+    <files-path name="tj_keep" path="tjkeep/" />
+    <!-- 历史记录导出：公共下载目录（Android 9 及以下分享用） -->
+    <external-path name="download_export" path="Download/小番茄图片混淆/" />
+</paths>

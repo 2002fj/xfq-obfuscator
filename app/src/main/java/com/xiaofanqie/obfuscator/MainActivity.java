@@ -1,0 +1,2421 @@
+package com.xiaofanqie.obfuscator;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.MediaController;
+import android.widget.VideoView;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.util.Log;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.zip.ZipFile;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONObject;
+import org.json.JSONArray;
+
+public class MainActivity extends Activity {
+
+    private static final String TAG = "XFQ";
+    private static final int REQ_PICK_IMAGE = 1001;
+    private static final int REQ_PICK_MULTI = 1002;
+    private static final int REQ_PICK_VIDEO = 1003;
+    private static final int REQ_PICK_IMPORT_ZIP = 1004;
+    static final int REQ_PICK_BQB = 1006;
+    private static final int REQ_PERM_SAVE_VIDEO = 2002;
+
+    private WebView web;
+    private ExtBridge ext;
+    private volatile boolean extOpen = false;
+    private ValueCallback<Uri[]> filePathCallback;
+    private boolean fromNativePick = false;
+    private boolean fromNativeMultiPick = false;
+
+    // ===== WebView 视频原生全屏（响应 <video controls> 的全屏按钮） =====
+    private FrameLayout videoFullWrap = null;
+    private View videoFullView = null;
+    private WebChromeClient.CustomViewCallback videoFullCb = null;
+    private int baseUiFlags = 0;
+
+    // 批量原图缓存：只保留文件引用，不把大图常驻内存
+    private File batchDir;
+    private int batchSeq = 0;
+    private final Map<Integer, int[]> batchMeta = new HashMap<>(); // idx -> {w, h, hasOut}
+
+    // ===== 视频混淆 =====
+    private final ExecutorService videoExec = Executors.newSingleThreadExecutor();
+    private volatile boolean videoBusy = false;
+    private final AtomicBoolean videoCancel = new AtomicBoolean(false);
+    private volatile String videoInputPath = null;
+    private volatile String videoInputName = "";
+    private String pendingSaveVideoPath = null;
+
+    // ===== 在线更新 =====
+    private static final String PREFS_NAME = "xfq_update_prefs";
+    private static final String KEY_UPDATE_URL = "update_url";
+    private static final int REQ_INSTALL_UNKNOWN = 2001;
+    private final ExecutorService netExec = Executors.newSingleThreadExecutor();
+    private volatile boolean downloading = false; // 防止重复下载
+    private File pendingInstallApk = null; // 等待"安装未知应用"授权后安装的 APK
+    private volatile boolean histOpen = false; // 历史记录二级页是否打开
+    private volatile boolean lbOpen = false;   // 通用图片放大查看器是否打开
+
+    // ===== 历史记录导入（读取 ZIP 备份）=====
+    private ZipFile importZipFile = null;
+    private InputStream importEntryStream = null;
+    private String importEntryName = null;
+    private long importEntryOffset = 0;
+
+    // ===== 页面热更新（无需重装 APK）=====
+    // 用 loadDataWithBaseURL 加载缓存页面，baseUrl 固定为 file:///android_asset/index.html，
+    // 使页面的 origin 与内置页一致，IndexedDB 历史数据安全；原生桥接正常注入，脚本正常执行。
+    private static final String PAGE_BASE_URL = "file:///android_asset/";
+    private static final String PREF_PAGE_VERSION = "page_version"; // 本地已应用的页面版本
+    private static final String PREF_PAGE_CHANGELOG = "page_changelog"; // 最近一次界面更新内容
+    private static final String PAGE_FILE = "index_cached.html";     // 本地缓存页面文件名
+    private static final int BUILTIN_PAGE_VERSION = 70;              // 内置页面版本（v5.9.8 内置 v70：顶部留出通知栏、固定槽位等）
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        setContentView(web);
+
+        // 沉浸式状态栏：让橙色 header 延伸到状态栏后面，前端再按状态栏高度预留顶部空间
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            View decor = getWindow().getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility()
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+            baseUiFlags = decor.getSystemUiVisibility();
+        }
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setDomStorageEnabled(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+            s.setAllowFileAccessFromFileURLs(true);
+            s.setAllowUniversalAccessFromFileURLs(true);
+        }
+
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = cb;
+                fromNativePick = false;
+                fromNativeMultiPick = false;
+                // 兼容图夹的多选与任意类型文件选择
+                boolean multi = params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                String type = "*/*";
+                if (params != null) {
+                    String[] acc = params.getAcceptTypes();
+                    if (acc != null && acc.length > 0 && acc[0] != null) {
+                        String a = acc[0].trim().toLowerCase();
+                        if (a.startsWith("image/")) type = "image/*";
+                        else if (a.startsWith("video/")) type = "video/*";
+                    }
+                }
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType(type);
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_PICK_IMAGE);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+                return true;
+            }
+
+            // 接通 HTML5 <video controls> 自带的全屏按钮：点右下角全屏图标即进入真全屏
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                showVideoFull(view, callback);
+            }
+
+            @Override
+            public void onShowCustomView(View view, int requestedOrientation, CustomViewCallback callback) {
+                showVideoFull(view, callback);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                hideVideoFull();
+            }
+        });
+        ext = new ExtBridge(this, web);
+        web.addJavascriptInterface(new JsBridge(), "Android");
+        loadPage();
+    }
+
+    // ===== WebView 原生视频全屏（HTML5 <video> 右下角全屏按钮触发） =====
+    private void showVideoFull(View view, WebChromeClient.CustomViewCallback cb) {
+        try {
+            if (videoFullView != null) {
+                // 已有全屏视图时，直接忽略新的请求并告知隐藏，避免叠加
+                if (cb != null) cb.onCustomViewHidden();
+                return;
+            }
+            videoFullView = view;
+            videoFullCb = cb;
+            if (videoFullWrap == null) {
+                videoFullWrap = new FrameLayout(this);
+                videoFullWrap.setBackgroundColor(Color.BLACK);
+                ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+                decor.addView(videoFullWrap, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            }
+            videoFullWrap.addView(view, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            videoFullWrap.setVisibility(View.VISIBLE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                getWindow().getDecorView().setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
+            callJs("window.__onNativeVideoFull && window.__onNativeVideoFull(true)");
+        } catch (Throwable e) {
+            Log.e(TAG, "showVideoFull", e);
+        }
+    }
+
+    private void hideVideoFull() {
+        View view = videoFullView;
+        WebChromeClient.CustomViewCallback cb = videoFullCb;
+        videoFullView = null;
+        videoFullCb = null;
+        try {
+            if (view != null && videoFullWrap != null) videoFullWrap.removeView(view);
+            if (videoFullWrap != null) videoFullWrap.setVisibility(View.GONE);
+        } catch (Throwable e) {
+            Log.e(TAG, "hideVideoFull remove", e);
+        }
+        if (cb != null) {
+            try { cb.onCustomViewHidden(); } catch (Throwable ignore) {}
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().getDecorView().setSystemUiVisibility(baseUiFlags);
+        }
+        callJs("window.__onNativeVideoFull && window.__onNativeVideoFull(false)");
+    }
+
+    // 启动/重启时选择加载源：有热更新缓存则加载缓存页，否则用内置页
+    private void loadPage() {
+        try {
+            File cached = new File(getFilesDir(), PAGE_FILE);
+            if (cached.exists() && cached.length() > 100) {
+                String html = readFileAsString(cached);
+                if (html != null && html.length() > 100) {
+                    web.loadDataWithBaseURL(PAGE_BASE_URL + "index.html", html, "text/html", "UTF-8", null);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "loadPage cached", e);
+        }
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    // 打开表情包/图夹扩展页（基于四叶草 clover-app 前端，注入入口模式）
+    // 注意：@JavascriptInterface 方法运行在 JavaBridge 后台线程，WebView 的操作必须切回 UI 线程，
+    // 否则会抛 "A WebView method was called on thread 'JavaBridge'"，表现为点击后提示扩展页加载失败。
+    void openExtPage(final String mode) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    InputStream is = getAssets().open("ext.html");
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16384]; int n;
+                    while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                    is.close();
+                    String html = new String(bos.toByteArray(), "UTF-8").replace("__EXT_MODE__", mode == null ? "bq" : mode);
+                    // 写入私有目录后用 file:// 加载（与四叶草原版一致，避免大页面 loadData 的 origin/缓存问题）
+                    File out = new File(getFilesDir(), "ext_page.html");
+                    FileOutputStream fos = new FileOutputStream(out);
+                    try { fos.write(html.getBytes("UTF-8")); } finally { fos.close(); }
+                    extOpen = true;
+                    web.loadUrl("file://" + out.getAbsolutePath());
+                } catch (Exception e) {
+                    Log.e(TAG, "openExtPage", e);
+                    extOpen = false;
+                    Toast.makeText(MainActivity.this, "扩展页加载失败：" + errMsg(e), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    // 从扩展页返回小番茄主页面
+    void loadMainPage() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                extOpen = false;
+                loadPage();
+            }
+        });
+    }
+
+    private static String readFileAsString(File f) {
+        FileInputStream fis = null;
+        try {
+            fis = new FileInputStream(f);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) > 0) bos.write(buf, 0, n);
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (fis != null) try { fis.close(); } catch (Exception ignore) {}
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        // ===== 表情包/图夹：选择图片或视频 =====
+        if (requestCode == REQ_PICK_BQB) {
+            Uri u = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (ext != null) ext.onBqbPicked(u);
+            return;
+        }
+
+        // ===== 在线更新：从"安装未知应用"设置页返回 =====
+        if (requestCode == REQ_INSTALL_UNKNOWN) {
+            boolean canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                    || getPackageManager().canRequestPackageInstalls();
+            if (canInstall && pendingInstallApk != null) {
+                doInstall(pendingInstallApk);
+            } else if (!canInstall) {
+                Toast.makeText(this, "未授权安装，无法更新", Toast.LENGTH_LONG).show();
+            }
+            pendingInstallApk = null;
+            return;
+        }
+
+        // ===== 视频：选择视频后复制到缓存并读取元数据 =====
+        if (requestCode == REQ_PICK_VIDEO) {
+            Uri pickedVideo = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (pickedVideo == null) {
+                callJs("window.onVideoPicked && window.onVideoPicked("
+                        + jsString("{\"ok\":false,\"error\":\"未选择视频\"}") + ")");
+                return;
+            }
+            handlePickedVideo(pickedVideo);
+            return;
+        }
+
+        // ===== 批量多选：原图原样缓存为文件，JS 只收缩略图 =====
+        if (requestCode == REQ_PICK_MULTI) {
+            fromNativeMultiPick = false;
+            if (resultCode != RESULT_OK || data == null) {
+                web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)", null);
+                return;
+            }
+            List<Uri> uris = new ArrayList<>();
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            if (batchDir == null) {
+                batchDir = new File(getCacheDir(), "batch");
+                batchDir.mkdirs();
+            }
+            final int total = uris.size();
+            int ok = 0, fail = 0;
+            for (Uri u : uris) {
+                int idx = batchSeq++;
+                // 用与单图一致的 decodeStream 路径读取，避免解码失败
+                JSONObject info = decodeUriToCache(u, idx);
+                if (info == null) {
+                    // 失败了就把这个序号回退，避免缓存文件空洞/序号错乱
+                    batchSeq--;
+                    fail++;
+                    Log.w(TAG, "批量导入一张失败: " + u);
+                    continue;
+                }
+                try {
+                    int w = info.getInt("w"), h = info.getInt("h");
+                    String thumb = info.getString("thumb");
+                    batchMeta.put(idx, new int[]{w, h, 0});
+                    web.evaluateJavascript("window.onNativePickMultiOne && window.onNativePickMultiOne("
+                            + idx + "," + jsString(thumb) + "," + w + "," + h + ")", null);
+                    ok++;
+                } catch (Exception je) {
+                    batchSeq--;
+                    fail++;
+                    Log.e(TAG, "批量导入回传失败", je);
+                }
+            }
+            // 把失败数一并回传，便于前端提示具体原因
+            web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(" + total + "," + ok + "," + fail + ")", null);
+            return;
+        }
+
+        // ===== 历史记录导入：选择 ZIP 备份文件，解析清单与条目列表回传 JS =====
+        if (requestCode == REQ_PICK_IMPORT_ZIP) {
+            Uri uri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (uri == null) {
+                callJs("window.onImportPicked && window.onImportPicked(" + jsString("{\"ok\":false,\"msg\":\"未选择文件\"}") + ")");
+                return;
+            }
+            netExec.execute(new Runnable() {
+                @Override public void run() {
+                    JSONObject res = new JSONObject();
+                    try {
+                        closeImportZip();
+                        File tmp = new File(getCacheDir(), "xfq_import.zip");
+                        InputStream in = getContentResolver().openInputStream(uri);
+                        if (in == null) throw new Exception("无法读取所选文件");
+                        FileOutputStream fos = new FileOutputStream(tmp);
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                        fos.close();
+                        in.close();
+                        importZipFile = new ZipFile(tmp);
+                        JSONArray files = new JSONArray();
+                        String manifest = null;
+                        Enumeration<? extends java.util.zip.ZipEntry> en = importZipFile.entries();
+                        while (en.hasMoreElements()) {
+                            java.util.zip.ZipEntry e = en.nextElement();
+                            if (e.isDirectory()) continue;
+                            String nm = e.getName();
+                            if (nm.equals("manifest.json")) {
+                                InputStream mis = importZipFile.getInputStream(e);
+                                ByteArrayOutputStream mb = new ByteArrayOutputStream();
+                                while ((n = mis.read(buf)) > 0) mb.write(buf, 0, n);
+                                mis.close();
+                                manifest = new String(mb.toByteArray(), StandardCharsets.UTF_8);
+                            } else {
+                                JSONObject fo = new JSONObject();
+                                fo.put("name", nm);
+                                fo.put("size", e.getSize());
+                                files.put(fo);
+                            }
+                        }
+                        res.put("ok", true);
+                        res.put("files", files);
+                        if (manifest != null) res.put("manifest", manifest);
+                    } catch (Exception e) {
+                        Log.e(TAG, "import zip", e);
+                        closeImportZip();
+                        try {
+                            res.put("ok", false);
+                            res.put("msg", safe(e.getMessage()));
+                        } catch (Exception ignore) {}
+                    }
+                    final String json = res.toString();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            callJs("window.onImportPicked && window.onImportPicked(" + jsString(json) + ")");
+                        }
+                    });
+                }
+            });
+            return;
+        }
+
+        if (requestCode != REQ_PICK_IMAGE) return;
+        Uri picked = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+
+        if (fromNativePick) {
+            fromNativePick = false;
+            if (picked != null) {
+                String dataUrl = uriToDataUrl(picked);
+                if (dataUrl != null) {
+                    web.evaluateJavascript("window.onNativePick && window.onNativePick(" + jsString(dataUrl) + ")", null);
+                } else {
+                    Toast.makeText(this, "读取图片失败", Toast.LENGTH_SHORT).show();
+                }
+            }
+            return;
+        }
+
+        if (filePathCallback == null) return;
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null && clip.getItemCount() > 0) {
+                results = new Uri[clip.getItemCount()];
+                for (int i = 0; i < results.length; i++) results[i] = clip.getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                results = new Uri[]{data.getData()};
+            }
+        }
+        filePathCallback.onReceiveValue(results);
+        filePathCallback = null;
+    }
+
+    // 单图：长边上限 3200px + JPEG 高质量（有透明通道用无损 PNG）。
+    // 3200px 比旧版 2000px 清晰约 60%，且 dataURL 体积远小于原图 PNG，
+    // 避免超大原图经字符串传入 WebView 时超出单次传参上限导致"读取图片失败"。
+    private String uriToDataUrl(Uri uri) { return uriToDataUrl(uri, 3200); }
+
+    private String uriToDataUrl(Uri uri, int max) {
+        InputStream is = null;
+        try {
+            is = getContentResolver().openInputStream(uri);
+            Bitmap bmp = BitmapFactory.decodeStream(is);
+            if (bmp == null) return null;
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            if (w > max || h > max) {
+                float sc = Math.min((float) max / w, (float) max / h);
+                bmp = Bitmap.createScaledBitmap(bmp, Math.round(w * sc), Math.round(h * sc), true);
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            String mime;
+            if (!bmp.hasAlpha() && bmp.compress(Bitmap.CompressFormat.JPEG, 95, bos)) {
+                mime = "jpeg";
+            } else {
+                bos.reset();
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
+                mime = "png";
+            }
+            byte[] data = bos.toByteArray();
+            bmp.recycle();
+            return "data:image/" + mime + ";base64," + Base64.encodeToString(data, Base64.NO_WRAP);
+        } catch (Exception e) {
+            Log.e(TAG, "uriToDataUrl", e);
+            return null;
+        } finally {
+            if (is != null) try { is.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    // ===== 批量原图缓存工具 =====
+    private boolean copyUriToFile(Uri uri, File dst) {
+        InputStream is = null;
+        FileOutputStream os = null;
+        try {
+            is = getContentResolver().openInputStream(uri);
+            if (is == null) return false;
+            os = new FileOutputStream(dst);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+            os.flush();
+            return dst.length() > 0;
+        } catch (Exception e) {
+            Log.e(TAG, "copyUriToFile", e);
+            return false;
+        } finally {
+            if (is != null) try { is.close(); } catch (Exception ignored) {}
+            if (os != null) try { os.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    // 批量选图：用与单图完全一致的 decodeStream 读取 content Uri，
+    // 彻底规避 decodeFile(原始字节文件) 对某些格式/文件头解码失败导致"读取失败"。
+    // 缩放到与单图相同的安全上限 3200px，编码成标准 JPEG/PNG 存缓存，
+    // 保证 processBatchNative 里的 decodeFile 一定能读。返回 {w,h,thumb}，失败返回 null。
+    private JSONObject decodeUriToCache(Uri uri, int idx) {
+        InputStream is = null;
+        try {
+            is = getContentResolver().openInputStream(uri);
+            if (is == null) return null;
+            Bitmap bmp = BitmapFactory.decodeStream(is);
+            if (bmp == null) return null;
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            if (w <= 0 || h <= 0) { bmp.recycle(); return null; }
+
+            final int MAXP = 3200; // 与单图一致：比旧版 2000px 清晰约 60%，又不至于原图过大 OOM
+            Bitmap work = bmp;
+            if (w > MAXP || h > MAXP) {
+                float sc = Math.min((float) MAXP / w, (float) MAXP / h);
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc)), true);
+                bmp.recycle();
+                work = scaled;
+                w = work.getWidth(); h = work.getHeight();
+            }
+
+            // 缩略图（160px）供网格显示
+            float ts = Math.min(1f, 160f / Math.max(w, h));
+            Bitmap tb = Bitmap.createScaledBitmap(work, Math.max(1, Math.round(w * ts)), Math.max(1, Math.round(h * ts)), true);
+            ByteArrayOutputStream tbo = new ByteArrayOutputStream();
+            tb.compress(Bitmap.CompressFormat.JPEG, 65, tbo);
+            tb.recycle();
+            String thumb = "data:image/jpeg;base64," + Base64.encodeToString(tbo.toByteArray(), Base64.NO_WRAP);
+
+            // 原图缓存：统一 PNG 无损编码。置乱对像素精确，绝不能用 JPEG 有损重编码，
+            // 否则导入的混淆图被压缩后像素改变会导致还原失真。PNG 也保证 decodeFile 必定能读。
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            work.compress(Bitmap.CompressFormat.PNG, 100, bos);
+            writeAll(new File(batchDir, idx + ".img"), bos.toByteArray());
+            work.recycle();
+
+            JSONObject o = new JSONObject();
+            o.put("w", w); o.put("h", h); o.put("thumb", thumb);
+            return o;
+        } catch (Throwable e) {
+            Log.e(TAG, "decodeUriToCache", e);
+            return null;
+        } finally {
+            if (is != null) try { is.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private byte[] readAll(File f) throws Exception {
+        FileInputStream in = new FileInputStream(f);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[64 * 1024];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        in.close();
+        return bos.toByteArray();
+    }
+
+    private void writeAll(File f, byte[] bytes) throws Exception {
+        FileOutputStream os = new FileOutputStream(f);
+        os.write(bytes);
+        os.flush();
+        os.close();
+    }
+
+    // 文件字节直接转 dataURL，零解码零重编码（原图无损、内存省）
+    private String fileToDataUrl(File f) {
+        try {
+            byte[] b = readAll(f);
+            if (b.length < 2) return null;
+            String mime;
+            if ((b[0] & 0xff) == 0xFF && (b[1] & 0xff) == 0xD8) mime = "image/jpeg";
+            else if ((b[0] & 0xff) == 0x89 && (b[1] & 0xff) == 0x50) mime = "image/png";
+            else if (b[0] == 'G' && b[1] == 'I') mime = "image/gif";
+            else if (b.length > 11 && b[0] == 'R' && b[1] == 'I' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') mime = "image/webp";
+            else mime = "image/jpeg";
+            return "data:" + mime + ";base64," + Base64.encodeToString(b, Base64.NO_WRAP);
+        } catch (Exception e) {
+            Log.e(TAG, "fileToDataUrl", e);
+            return null;
+        }
+    }
+
+    // 用 inSampleSize 高效解码缩略图，避免整张原图进内存
+    private String thumbOf(File f, int max) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            if (o.outWidth <= 0 || o.outHeight <= 0) return "";
+            int sample = 1;
+            while (sample < 64 && Math.max(o.outWidth, o.outHeight) / sample / 2 >= max) sample *= 2;
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = sample;
+            Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
+            if (b == null) return "";
+            float sc = (float) max / Math.max(b.getWidth(), b.getHeight());
+            if (sc < 1) {
+                Bitmap r = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * sc)), Math.max(1, Math.round(b.getHeight() * sc)), true);
+                b.recycle();
+                b = r;
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, 65, bos);
+            b.recycle();
+            return "data:image/jpeg;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            Log.e(TAG, "thumbOf", e);
+            return "";
+        }
+    }
+
+    private void clearBatch() {
+        batchSeq = 0;
+        batchMeta.clear();
+        if (batchDir != null && batchDir.exists()) {
+            File[] fs = batchDir.listFiles();
+            if (fs != null) for (File f : fs) f.delete();
+        }
+    }
+
+    // ===== 置乱算法（与前端 JS 逐字节一致，保证单图/批量、混淆/还原互通） =====
+    private static int gcd(int a,int b){while(b!=0){int t=a%b;a=b;b=t;}return a;}
+    private static int sign(int v){return v>0?1:(v<0?-1:0);}
+
+    // Gilbert2d 曲线：返回 int[N]，每项是像素线性下标 x + y*w
+    private static int[] gilbertCurve(int w,int h){
+        int N=w*h;int[] c=new int[N];int[] cnt=new int[1];
+        if(w>=h) gen(0,0,w,0,0,h,c,cnt); else gen(0,0,0,h,w,0,c,cnt);
+        return c;
+    }
+    private static void gen(int x,int y,int ax,int ay,int bx,int by,int[] c,int[] cnt){
+        int w=Math.abs(ax+ay),h=Math.abs(bx+by);
+        int dax=sign(ax),day=sign(ay),dbx=sign(bx),dby=sign(by);
+        if(h==1){for(int i=0;i<w;i++){c[cnt[0]++]=x+y*cW;x+=dax;y+=day;}return;}
+        if(w==1){for(int i=0;i<h;i++){c[cnt[0]++]=x+y*cW;x+=dbx;y+=dby;}return;}
+        int ax2=Math.floorDiv(ax,2),ay2=Math.floorDiv(ay,2),bx2=Math.floorDiv(bx,2),by2=Math.floorDiv(by,2);
+        int w2=Math.abs(ax2+ay2),h2=Math.abs(bx2+by2);
+        if(2*w>3*h){
+            if((Math.floorMod(w2,2)==1)&&w>2){ax2+=dax;ay2+=day;}
+            gen(x,y,ax2,ay2,bx,by,c,cnt);
+            gen(x+ax2,y+ay2,ax-ax2,ay-ay2,bx,by,c,cnt);
+        }else{
+            if((Math.floorMod(h2,2)==1)&&h>2){bx2+=dbx;by2+=dby;}
+            gen(x,y,bx2,by2,ax2,ay2,c,cnt);
+            gen(x+bx2,y+by2,ax,ay,bx-bx2,by-by2,c,cnt);
+            gen(x+(ax-dax)+(bx2-dbx),y+(ay-day)+(by2-dby),-bx2,-by2,-(ax-ax2),-(ay-ay2),c,cnt);
+        }
+    }
+    private static int cW; // gen 递归里访问的图像宽度
+
+    private static int arnoldK(int N,int w){int k=w+1;while(gcd(k,N)!=1)k++;return k;}
+    private static int hashSeed(String s){
+        int h=0x811C9DC5; // FNV offset basis = 2166136261
+        for(int i=0;i<s.length();i++){h^=s.charAt(i);h*=16777619;}
+        return h;
+    }
+    private static int[] permFor(int N,String seedStr){
+        int a=hashSeed(seedStr);
+        int[] p=new int[N];for(int i=0;i<N;i++)p[i]=i;
+        for(int i=N-1;i>0;i--){
+            // mulberry32
+            a=a+0x6D2B79F5;
+            int t=(a^(a>>>15))*(1|a);
+            t=(t+((t^(t>>>7))*(61|t)))^t;
+            double r=((t^(t>>>14)) & 0xFFFFFFFFL)/4294967296.0;
+            int j=(int)Math.floor(r*(i+1));
+            int tmp=p[i];p[i]=p[j];p[j]=tmp;
+        }
+        return p;
+    }
+
+    /* 对 ARGB int[] 像素做置乱：src→out。dec=false 混淆，dec=true 还原。
+       每个像素是一个 int，整体搬运即可（等价于 JS 里每 4 字节一组搬运）。 */
+    private static void scramble(int[] src,int[] out,int w,int h,boolean dec,String algo,String seed){
+        int N=w*h;
+        if("hilbert".equals(algo)){
+            cW=w;int[] curve=gilbertCurve(w,h);
+            int off=(int)Math.round(((Math.sqrt(5)-1)/2.0)*N);
+            for(int i=0;i<N;i++){
+                int op=curve[i],np=curve[(i+off)%N];
+                if(!dec)out[np]=src[op];else out[op]=src[np];
+            }
+        }else if("arnold".equals(algo)){
+            int k=arnoldK(N,w);
+            for(int i=0;i<N;i++){
+                long j=((long)k*i)%N;
+                if(!dec)out[(int)j]=src[i];else out[i]=src[(int)j];
+            }
+        }else if("gilbert".equals(algo)){
+            // Gilbert：与 Hilbert 同一条曲线，但逆序遍历 + 1/3 偏移，图案不同且严格可逆
+            cW=w;int[] curve=gilbertCurve(w,h);
+            int off=Math.max(1,N/3);
+            for(int i=0;i<N;i++){
+                int op=curve[N-1-i],np=curve[N-1-((i+off)%N)];
+                if(!dec)out[np]=src[op];else out[op]=src[np];
+            }
+        }else if("random".equals(algo)){
+            int[] p=permFor(N,seed);
+            for(int i=0;i<N;i++){
+                if(!dec)out[p[i]]=src[i];else out[i]=src[p[i]];
+            }
+        }else{
+            System.arraycopy(src,0,out,0,src.length);
+        }
+    }
+
+    private String jsString(String s) {
+        if (s == null) return "null";
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "") + "\"";
+    }
+
+    // ==================== 在线更新：网络 / 下载 / 安装 ====================
+
+    // 读取更新源地址（用户可在设置里填 GitHub Releases 或 通用 JSON 直链）
+    private static final String DEFAULT_UPDATE_URL =
+            "https://raw.githubusercontent.com/2002fj/xfq-obfuscator/main/version.json";
+
+    private String getUpdateUrl() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_URL, DEFAULT_UPDATE_URL);
+    }
+
+    private void setUpdateUrl(String url) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_UPDATE_URL, url == null ? "" : url).apply();
+    }
+
+    // 简易 HTTP GET，返回字符串；非 2xx 抛异常
+    private static String httpGet(String urlStr) throws Exception {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(12000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            br.close();
+            return sb.toString();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    /* 从更新源拉取并解析成标准 JSON：
+       {ok, versionCode, versionName, changelog, apkUrl, size}
+       支持两种源：
+       1) GitHub Releases API：URL 含 "/releases/latest"，取 tag_name / body / assets[].browser_download_url
+       2) 通用 JSON 直链：直接返回上面这些字段
+       安全校验：通用 JSON 必须带 appId == com.xiaofanqie.obfuscator，防止误指向别人的更新源。
+    */
+    private JSONObject fetchUpdateInfo(String src) throws Exception {
+        String url = src.trim();
+        if (url.isEmpty()) throw new Exception("尚未配置更新源地址");
+        String body = httpGet(url);
+        JSONObject o = new JSONObject(body);
+
+        // GitHub Releases API 格式
+        if (url.contains("/releases/latest") || o.has("tag_name")) {
+            String tag = o.optString("tag_name", "");
+            String name = tag.replaceFirst("^[vV]", "").trim();
+            int code = parseVersionCode(name);
+            String changelog = o.optString("body", "");
+            String apkUrl = "";
+            long size = 0;
+            JSONArray assets = o.optJSONArray("assets");
+            if (assets != null) {
+                // 优先选 .apk 且体积最大的
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    String dn = a.optString("name", "");
+                    String dl = a.optString("browser_download_url", "");
+                    long sz = a.optLong("size", 0);
+                    if (dn.toLowerCase().endsWith(".apk") || dl.toLowerCase().endsWith(".apk")) {
+                        if (sz >= size) { apkUrl = dl; size = sz; }
+                    }
+                }
+            }
+            if (apkUrl.isEmpty()) throw new Exception("发布版本里没有 APK 附件");
+            JSONObject r = new JSONObject();
+            r.put("ok", true);
+            r.put("versionCode", code);
+            r.put("versionName", name);
+            r.put("changelog", changelog);
+            r.put("apkUrl", apkUrl);
+            r.put("size", size);
+            return r;
+        }
+
+        // 通用 JSON 直链格式
+        String appId = o.optString("appId", "");
+        if (!appId.isEmpty() && !"com.xiaofanqie.obfuscator".equals(appId)) {
+            throw new Exception("更新源不匹配（appId 错误）");
+        }
+        String apkUrl = o.optString("apkUrl", "");
+        if (apkUrl.isEmpty()) throw new Exception("更新信息缺少 apkUrl");
+        String name = o.optString("versionName", "");
+        int code = o.optInt("versionCode", parseVersionCode(name));
+        JSONObject r = new JSONObject();
+        r.put("ok", true);
+        r.put("versionCode", code);
+        r.put("versionName", name);
+        r.put("changelog", o.optString("changelog", ""));
+        r.put("apkUrl", apkUrl);
+        r.put("size", o.optLong("size", 0));
+        // 页面热更新字段（可选，缺省为 0/空，不影响纯 APK 更新）
+        r.put("pageVersion", o.optInt("pageVersion", 0));
+        r.put("pageUrl", o.optString("pageUrl", ""));
+        r.put("pageMd5", o.optString("pageMd5", ""));
+        return r;
+    }
+
+    private static int parseVersionCode(String name) {
+        try {
+            String[] parts = name.replaceAll("[^0-9.]", "").split("\\.");
+            int major = parts.length > 0 ? Integer.parseInt(parts[0]) : 0;
+            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+            return major * 10000 + minor * 100 + patch;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private int currentVersionCode() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // 从安装包读取真实版本名，避免各处硬编码导致显示不一致
+    private String currentVersionName() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi.versionName != null && pi.versionName.length() > 0) return pi.versionName;
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    private void callJs(String js) {
+        web.evaluateJavascript(js, null);
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s.replace("\\", "").replace("'", "").replace("\n", " ");
+    }
+
+    // 关闭导入 ZIP 与当前条目流，删除临时文件
+    private void closeImportZip() {
+        try { if (importEntryStream != null) importEntryStream.close(); } catch (Exception ignore) {}
+        importEntryStream = null;
+        importEntryName = null;
+        importEntryOffset = 0;
+        try { if (importZipFile != null) importZipFile.close(); } catch (Exception ignore) {}
+        importZipFile = null;
+        File tmp = new File(getCacheDir(), "xfq_import.zip");
+        if (tmp.exists()) tmp.delete();
+    }
+
+    // 读取导入 ZIP 中某个条目从 offset 起的 len 字节，返回 base64；读完返回空串
+    private String readImportChunk(String name, int offset, int len) {
+        try {
+            if (importZipFile == null) return "";
+            if (!name.equals(importEntryName) || offset < importEntryOffset) {
+                if (importEntryStream != null) importEntryStream.close();
+                java.util.zip.ZipEntry e = importZipFile.getEntry(name);
+                if (e == null) return "";
+                importEntryStream = new BufferedInputStream(importZipFile.getInputStream(e));
+                importEntryName = name;
+                importEntryOffset = 0;
+            }
+            while (importEntryOffset < offset) {
+                long skipped = importEntryStream.skip(offset - importEntryOffset);
+                if (skipped <= 0) {
+                    if (importEntryStream.read() < 0) return "";
+                    importEntryOffset++;
+                } else {
+                    importEntryOffset += skipped;
+                }
+            }
+            byte[] buf = new byte[len];
+            int got = 0;
+            while (got < len) {
+                int n = importEntryStream.read(buf, got, len - got);
+                if (n < 0) break;
+                got += n;
+            }
+            if (got <= 0) return "";
+            importEntryOffset += got;
+            byte[] out = (got == len) ? buf : Arrays.copyOf(buf, got);
+            return Base64.encodeToString(out, Base64.NO_WRAP);
+        } catch (Exception e) {
+            Log.e(TAG, "readImportChunk", e);
+            return "";
+        }
+    }
+
+    // ==================== 页面热更新（无需重装 APK）====================
+
+    private int getPageVersion() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(PREF_PAGE_VERSION, BUILTIN_PAGE_VERSION);
+    }
+
+    private void setPageVersion(int v) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt(PREF_PAGE_VERSION, v).apply();
+    }
+
+    private String getPageChangelog() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(PREF_PAGE_CHANGELOG, "");
+    }
+
+    private void setPageChangelog(String s) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(PREF_PAGE_CHANGELOG, s == null ? "" : s).apply();
+    }
+
+    /* 用本地缓存的 HTML 正常导航加载（立即生效，无需重启）：
+       使用 loadDataWithBaseURL，baseUrl 固定，页面 origin 与内置页一致，
+       IndexedDB 历史数据安全，原生桥接正常注入，脚本正常执行。 */
+    private void applyCachedPage() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                loadPage();
+            }
+        });
+    }
+
+    // 恢复官方内置页面：删除缓存并重置页面版本，重新加载 assets 内置页
+    private void restoreBuiltinPage() {
+        try {
+            File cached = new File(getFilesDir(), PAGE_FILE);
+            if (cached.exists()) cached.delete();
+            setPageVersion(BUILTIN_PAGE_VERSION);
+            setPageChangelog("");
+        } catch (Exception e) {
+            Log.e(TAG, "restoreBuiltinPage", e);
+        }
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                web.loadUrl("file:///android_asset/index.html");
+            }
+        });
+    }
+
+    // 检查并下载页面更新：比对 pageVersion，下载新 HTML→MD5 校验→原子替换→保存版本
+    private void checkPageUpdate() {
+        netExec.execute(new Runnable() {
+            @Override public void run() {
+                JSONObject res = new JSONObject();
+                try {
+                    JSONObject info = fetchUpdateInfo(getUpdateUrl());
+                    int remotePage = info.optInt("pageVersion", 0);
+                    int localPage = getPageVersion();
+                    String pageUrl = info.optString("pageUrl", "");
+                    String pageMd5 = info.optString("pageMd5", "");
+                    String changelog = info.optString("changelog", "");
+                    res.put("ok", true);
+                    res.put("changelog", changelog);
+                    res.put("hasUpdate", remotePage > localPage);
+                    res.put("localPage", localPage);
+                    res.put("remotePage", remotePage);
+                    if (remotePage > localPage && !pageUrl.isEmpty()) {
+                        byte[] data = httpGetBytes(pageUrl);
+                        if (data.length < 100) throw new Exception("页面文件过小");
+                        if (!pageMd5.isEmpty()) {
+                            String actual = md5Hex(data);
+                            if (!actual.equalsIgnoreCase(pageMd5)) throw new Exception("页面校验失败");
+                        }
+                        File dir = getFilesDir();
+                        File tmp = new File(dir, PAGE_FILE + ".tmp");
+                        FileOutputStream fos = new FileOutputStream(tmp);
+                        fos.write(data); fos.flush(); fos.close();
+                        File dst = new File(dir, PAGE_FILE);
+                        if (dst.exists() && !dst.delete()) throw new Exception("旧页面无法删除");
+                        if (!tmp.renameTo(dst)) throw new Exception("页面写入失败");
+                        setPageVersion(remotePage);
+                        setPageChangelog(changelog);
+                        res.put("applied", true);
+                    } else {
+                        res.put("applied", false);
+                    }
+                } catch (final Throwable e) {
+                    Log.e(TAG, "checkPageUpdate", e);
+                    try { res.put("ok", false); res.put("msg", safe(e.getMessage())); } catch (Exception ignore) {}
+                }
+                final String json = res.toString();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        callJs("window.onPageUpdateResult && window.onPageUpdateResult(" + jsString(json) + ")");
+                    }
+                });
+            }
+        });
+    }
+
+    // 下载页面 HTML 字节流
+    private static byte[] httpGetBytes(String urlStr) throws Exception {
+        HttpURLConnection conn = null;
+        InputStream is = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+            is = conn.getInputStream();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toByteArray();
+        } finally {
+            if (is != null) try { is.close(); } catch (Exception ignore) {}
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String md5Hex(byte[] data) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+        byte[] d = md.digest(data);
+        StringBuilder sb = new StringBuilder();
+        for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+        return sb.toString();
+    }
+
+    // 重启应用：让页面更新在干净环境生效
+    private void restartApp() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                    if (i != null) {
+                        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                        finish();
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "重启失败，请手动重开", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    // 下载 APK：流式写文件，回传进度；完成后回传本地路径
+    private void downloadApk(final String apkUrl) {
+        if (downloading) {
+            callJs("window.onUpdateError && window.onUpdateError('正在下载中，请稍候')");
+            return;
+        }
+        downloading = true;
+        netExec.execute(new Runnable() {
+            @Override public void run() {
+                HttpURLConnection conn = null;
+                InputStream is = null;
+                FileOutputStream fos = null;
+                try {
+                    conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(20000);
+                    conn.setRequestMethod("GET");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
+                    int code = conn.getResponseCode();
+                    if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                    long total = conn.getContentLength();
+                    File dir = getExternalFilesDir("update");
+                    if (dir == null) dir = getCacheDir();
+                    dir.mkdirs();
+                    File dst = new File(dir, "xfq-update.apk");
+                    if (dst.exists()) dst.delete();
+                    is = conn.getInputStream();
+                    fos = new FileOutputStream(dst);
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    long done = 0;
+                    int lastPct = -1;
+                    while ((n = is.read(buf)) > 0) {
+                        fos.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            int pct = (int) (done * 100 / total);
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                final int p = pct;
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        callJs("window.onDownloadProgress && window.onDownloadProgress(" + p + ")");
+                                    }
+                                });
+                            }
+                        }
+                    }
+                    fos.flush();
+                    if (dst.length() < 1024) throw new Exception("下载文件过小");
+                    final String path = dst.getAbsolutePath();
+                    final long sz = dst.length();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            callJs("window.onDownloadDone && window.onDownloadDone(" + jsString(path) + "," + sz + ")");
+                        }
+                    });
+                } catch (final Throwable e) {
+                    Log.e(TAG, "downloadApk", e);
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            callJs("window.onUpdateError && window.onUpdateError(" + jsString(safe(e.getMessage())) + ")");
+                        }
+                    });
+                } finally {
+                    downloading = false;
+                    try { if (fos != null) fos.close(); } catch (Exception ignore) {}
+                    try { if (is != null) is.close(); } catch (Exception ignore) {}
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        });
+    }
+
+    // 安装 APK：Android 8+ 需要"安装未知应用"权限，未授权则跳设置页
+    private void installApk(final String path) {
+        File apk = new File(path);
+        if (!apk.exists()) {
+            Toast.makeText(this, "安装包不存在，请重新下载", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallApk = apk;
+            try {
+                Uri pkgUri = Uri.parse("package:" + getPackageName());
+                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkgUri);
+                startActivityForResult(intent, REQ_INSTALL_UNKNOWN);
+            } catch (Exception e) {
+                Toast.makeText(this, "请在设置中允许本应用安装未知应用", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        doInstall(apk);
+    }
+
+    private void doInstall(File apk) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Uri uri;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                String authority = getPackageName() + ".fileprovider";
+                uri = androidx.core.content.FileProvider.getUriForFile(this, authority, apk);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } else {
+                uri = Uri.fromFile(apk);
+            }
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            startActivity(intent);
+        } catch (Throwable e) {
+            Log.e(TAG, "doInstall", e);
+            Toast.makeText(this, "安装失败：" + safe(e.getMessage()), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        /* 放大预览在最上层：侧滑/返回键先关闭放大照片，而不是退出 APP 或关掉下层页面 */
+        if (lbOpen) {
+            lbOpen = false;
+            callJs("window.lbClose && window.lbClose()");
+            return;
+        }
+        if (videoFullView != null) {
+            hideVideoFull();
+            return;
+        }
+        if (extOpen) {
+            loadMainPage();
+            return;
+        }
+        if (histOpen) {
+            callJs("window.closeHist && window.closeHist()");
+            return;
+        }
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    private String writeBitmapToGallery(Bitmap bmp, String ext, String nameHint) throws Exception {
+        String ts = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.getDefault()).format(new Date());
+        String name = (nameHint != null ? nameHint + "_" : "") + ts + "." + ext;
+        String mime = ext.equalsIgnoreCase("png") ? "image/png" : "image/jpeg";
+        android.content.ContentValues values = new android.content.ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+        values.put(MediaStore.Images.Media.MIME_TYPE, mime);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/小番茄图片混淆");
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+        }
+        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) throw new Exception("无法创建相册条目");
+        OutputStream os = getContentResolver().openOutputStream(uri);
+        if (os == null) throw new Exception("无法写入相册");
+        bmp.compress(ext.equalsIgnoreCase("png") ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 100, os);
+        os.flush();
+        os.close();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            android.content.ContentValues done = new android.content.ContentValues();
+            done.put(MediaStore.Images.Media.IS_PENDING, 0);
+            getContentResolver().update(uri, done, null, null);
+        }
+        return name;
+    }
+
+    private String saveToGallery(String dataUrl, String ext, String nameHint) throws Exception {
+        String base64 = dataUrl.substring(dataUrl.indexOf(",") + 1);
+        byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+        Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        if (bmp == null) throw new Exception("图片解码失败");
+        return writeBitmapToGallery(bmp, ext, nameHint);
+    }
+
+    // ==================== 视频混淆 ====================
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PERM_SAVE_VIDEO) {
+            String p = pendingSaveVideoPath;
+            pendingSaveVideoPath = null;
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && p != null) {
+                doSaveVideoToGallery(p);
+            } else {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        Toast.makeText(MainActivity.this, "未授予存储权限，无法保存视频", Toast.LENGTH_LONG).show();
+                        callJs("window.onVideoSaved && window.onVideoSaved(false," + jsString("未授予存储权限") + ")");
+                    }
+                });
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            if (videoFullView != null) hideVideoFull();
+        } catch (Throwable ignore) {}
+        try {
+            videoCancel.set(true);
+            videoExec.shutdownNow();
+        } catch (Throwable ignore) {}
+        super.onDestroy();
+    }
+
+    private void handlePickedVideo(final Uri uri) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (videoBusy) {
+                    Toast.makeText(MainActivity.this, "视频正在处理中，请稍候", Toast.LENGTH_SHORT).show();
+                    callJs("window.onVideoPicked && window.onVideoPicked(" + jsString("{\"ok\":false,\"error\":\"视频处理中，请稍候\"}") + ")");
+                    return;
+                }
+                callJs("window.onVideoPicking && window.onVideoPicking()");
+            }
+        });
+        videoExec.execute(new Runnable() {
+            @Override public void run() {
+                JSONObject o = new JSONObject();
+                try {
+                    if (videoBusy) throw new Exception("视频处理中，请稍候");
+                    File dir = new File(getCacheDir(), "video_src");
+                    if (!dir.exists()) dir.mkdirs();
+                    File[] olds = dir.listFiles();
+                    if (olds != null) for (File f : olds) { try { f.delete(); } catch (Throwable ignore) {} }
+
+                    String name = queryDisplayName(uri);
+                    File dst = new File(dir, "src_" + System.currentTimeMillis() + ".mp4");
+                    if (!copyUriToFile(uri, dst)) throw new Exception("读取视频失败，请换一个视频试试");
+
+                    int w = 0, h = 0, rot = 0, fps = 0;
+                    long durMs = 0;
+                    MediaMetadataRetriever mmr = null;
+                    try {
+                        mmr = new MediaMetadataRetriever();
+                        mmr.setDataSource(dst.getPath());
+                        durMs = parseLongSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION), 0);
+                        w = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 0);
+                        h = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 0);
+                        rot = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
+                        String fr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE);
+                        if (fr != null) {
+                            try { fps = Math.round(Float.parseFloat(fr)); } catch (Throwable ignore) {}
+                        }
+                    } catch (Throwable te) {
+                        Log.e(TAG, "video meta", te);
+                    } finally {
+                        if (mmr != null) try { mmr.release(); } catch (Throwable ignore) {}
+                    }
+                    if (w <= 0 || h <= 0 || durMs <= 0) throw new Exception("无法识别该视频，请换一个视频试试");
+
+                    videoInputPath = dst.getPath();
+                    videoInputName = name;
+                    o.put("ok", true);
+                    o.put("path", dst.getPath());
+                    o.put("name", name);
+                    o.put("size", dst.length());
+                    o.put("w", w);
+                    o.put("h", h);
+                    o.put("rotation", rot);
+                    o.put("durationMs", durMs);
+                    o.put("fps", fps);
+                } catch (Throwable e) {
+                    Log.e(TAG, "handlePickedVideo", e);
+                    try {
+                        o = new JSONObject();
+                        o.put("ok", false);
+                        o.put("error", errMsg(e));
+                    } catch (Exception ignore) {}
+                }
+                final String json = o.toString();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        callJs("window.onVideoPicked && window.onVideoPicked(" + jsString(json) + ")");
+                    }
+                });
+            }
+        });
+    }
+
+    private String queryDisplayName(Uri uri) {
+        String name = null;
+        android.database.Cursor c = null;
+        try {
+            c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) name = c.getString(idx);
+            }
+        } catch (Throwable ignore) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignore) {}
+        }
+        if (name == null || name.trim().isEmpty()) name = "视频.mp4";
+        return name;
+    }
+
+    private void startVideoProcess(final boolean dec, final int mode) {
+        if (videoBusy) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    callJs("window.onVideoDone && window.onVideoDone("
+                            + jsString("{\"ok\":false,\"error\":\"正在处理中，请稍候\"}") + ")");
+                }
+            });
+            return;
+        }
+        final String inPath = videoInputPath;
+        if (inPath == null || !new File(inPath).exists()) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    callJs("window.onVideoDone && window.onVideoDone("
+                            + jsString("{\"ok\":false,\"error\":\"请先选择视频\"}") + ")");
+                }
+            });
+            return;
+        }
+        final int useMode = mode < 1 ? 8 : mode;
+        File baseDir = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+        if (baseDir == null) baseDir = getFilesDir();
+        final File outDir = new File(baseDir, "video");
+        if (!outDir.exists()) outDir.mkdirs();
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+        final File outFile = new File(outDir, "xfq_" + (dec ? "dec" : "enc") + "_" + stamp + ".mp4");
+
+        videoBusy = true;
+        videoCancel.set(false);
+        videoExec.execute(new Runnable() {
+            @Override public void run() {
+                VideoProcessor.Result r = VideoProcessor.process(inPath, outFile.getPath(), dec, useMode,
+                        new VideoProcessor.Progress() {
+                            @Override public void onProgress(final int percent, final String msg) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        callJs("window.onVideoProgress && window.onVideoProgress("
+                                                + percent + "," + jsString(msg) + ")");
+                                    }
+                                });
+                            }
+                        }, videoCancel);
+                videoBusy = false;
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("ok", r.ok);
+                    o.put("cancelled", r.cancelled);
+                    o.put("error", r.error == null ? "" : r.error);
+                    o.put("path", r.ok ? r.outPath : "");
+                    o.put("name", r.ok ? outFile.getName() : "");
+                    o.put("size", r.ok ? r.outSize : 0);
+                    o.put("w", r.width);
+                    o.put("h", r.height);
+                    o.put("durationMs", r.durationMs);
+                    o.put("elapsedMs", r.elapsedMs);
+                    o.put("frames", r.frames);
+                    o.put("dec", dec);
+                    o.put("mode", useMode);
+                    o.put("audioKept", r.audioKept);
+                    o.put("audioError", r.audioError == null ? "" : r.audioError);
+                } catch (Exception ignore) {}
+                if (r.ok) cleanupOldVideoOutputs(outDir, outFile.getName());
+                final String json = o.toString();
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        callJs("window.onVideoDone && window.onVideoDone(" + jsString(json) + ")");
+                    }
+                });
+            }
+        });
+    }
+
+    private void cleanupOldVideoOutputs(File dir, String keepName) {
+        try {
+            File[] fs = dir.listFiles();
+            if (fs == null) return;
+            for (File f : fs) {
+                if (f.isFile() && !f.getName().equals(keepName)) {
+                    try { f.delete(); } catch (Throwable ignore) {}
+                }
+            }
+        } catch (Throwable ignore) {}
+    }
+
+    private void saveVideoToGallery(final String path) {
+        if (path == null || path.isEmpty() || !new File(path).exists()) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    Toast.makeText(MainActivity.this, "视频文件不存在", Toast.LENGTH_SHORT).show();
+                    callJs("window.onVideoSaved && window.onVideoSaved(false," + jsString("视频文件不存在") + ")");
+                }
+            });
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            pendingSaveVideoPath = path;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_PERM_SAVE_VIDEO);
+                }
+            });
+            return;
+        }
+        doSaveVideoToGallery(path);
+    }
+
+    private void doSaveVideoToGallery(final String path) {
+        videoExec.execute(new Runnable() {
+            @Override public void run() {
+                boolean ok = false;
+                String err = "";
+                String savedName = "";
+                try {
+                    File src = new File(path);
+                    if (!src.exists()) throw new Exception("视频文件不存在");
+                    savedName = "小番茄_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date()) + ".mp4";
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Video.Media.DISPLAY_NAME, savedName);
+                        v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+                        v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/小番茄图片混淆");
+                        v.put(MediaStore.Video.Media.IS_PENDING, 1);
+                        Uri uri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                        if (uri == null) throw new Exception("无法创建相册条目");
+                        OutputStream os = getContentResolver().openOutputStream(uri);
+                        if (os == null) throw new Exception("无法写入相册");
+                        try {
+                            copyToStream(src, os);
+                            os.flush();
+                        } finally {
+                            try { os.close(); } catch (Throwable ignore) {}
+                        }
+                        ContentValues done = new ContentValues();
+                        done.put(MediaStore.Video.Media.IS_PENDING, 0);
+                        getContentResolver().update(uri, done, null, null);
+                    } else {
+                        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "小番茄图片混淆");
+                        if (!dir.exists() && !dir.mkdirs()) throw new Exception("无法创建保存目录");
+                        File dst = new File(dir, savedName);
+                        copyFileTo(src, dst);
+                        MediaScannerConnection.scanFile(MainActivity.this,
+                                new String[]{dst.getAbsolutePath()}, new String[]{"video/mp4"}, null);
+                    }
+                    ok = true;
+                } catch (Throwable e) {
+                    Log.e(TAG, "saveVideoToGallery", e);
+                    err = errMsg(e);
+                }
+                final boolean fok = ok;
+                final String ferr = err;
+                final String fname = savedName;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        Toast.makeText(MainActivity.this,
+                                fok ? "视频已保存到相册：Movies/小番茄图片混淆" : "保存失败：" + ferr,
+                                Toast.LENGTH_LONG).show();
+                        callJs("window.onVideoSaved && window.onVideoSaved("
+                                + fok + "," + jsString(fok ? fname : ferr) + ")");
+                    }
+                });
+            }
+        });
+    }
+
+    private void playVideoNative(final String path) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (path == null || !new File(path).exists()) {
+                    Toast.makeText(MainActivity.this, "视频文件不存在", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    // 用独立全屏 Activity，避免 Dialog 浮窗只把视频顶在上方、无法真正铺满全屏
+                    Intent i = new Intent(MainActivity.this, VideoPlayerActivity.class);
+                    i.putExtra("path", path);
+                    startActivity(i);
+                } catch (Throwable e) {
+                    Log.e(TAG, "playVideoNative", e);
+                    Toast.makeText(MainActivity.this, "无法播放：" + errMsg(e), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private static void copyToStream(File src, OutputStream os) throws Exception {
+        InputStream in = new FileInputStream(src);
+        try {
+            byte[] buf = new byte[256 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        } finally {
+            try { in.close(); } catch (Throwable ignore) {}
+        }
+    }
+
+    private static void copyFileTo(File src, File dst) throws Exception {
+        FileOutputStream fos = new FileOutputStream(dst);
+        try {
+            copyToStream(src, fos);
+            fos.flush();
+        } finally {
+            try { fos.close(); } catch (Throwable ignore) {}
+        }
+    }
+
+    private static String errMsg(Throwable e) {
+        String m = e == null ? null : e.getMessage();
+        String n = e == null ? "Error" : e.getClass().getSimpleName();
+        return n + (m != null && !m.isEmpty() ? "：" + m : "");
+    }
+
+    private static int parseIntSafe(String s, int def) {
+        try { return Integer.parseInt(s.trim()); } catch (Throwable t) { return def; }
+    }
+
+    private static long parseLongSafe(String s, long def) {
+        try { return Long.parseLong(s.trim()); } catch (Throwable t) { return def; }
+    }
+
+    public class JsBridge {
+
+        // ===== 历史记录导出（ZIP 分块写入）=====
+        private ZipOutputStream exportZip = null;
+        private File exportTmp = null;
+        private int exportCount = 0;
+
+        @JavascriptInterface
+        public boolean exportBegin() {
+            try {
+                if (exportZip != null) { try { exportZip.close(); } catch (Exception ignore) {} exportZip = null; }
+                exportTmp = new File(getCacheDir(), "xfq_export.zip");
+                exportZip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(exportTmp)));
+                exportCount = 0;
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "exportBegin", e);
+                return false;
+            }
+        }
+
+        // 分块写当前 ZIP 条目：first 时开启新条目，last 时关闭条目
+        @JavascriptInterface
+        public boolean exportAddChunk(String name, String b64, boolean first, boolean last) {
+            try {
+                if (exportZip == null) return false;
+                String safeName = name == null ? "image.png" : name.replace("/", "_").replace("\\", "_");
+                if (first) {
+                    exportZip.putNextEntry(new ZipEntry(safeName));
+                    exportCount++;
+                }
+                byte[] data = Base64.decode(b64, Base64.NO_WRAP);
+                exportZip.write(data);
+                if (last) exportZip.closeEntry();
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "exportAddChunk", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void exportCancel() {
+            try { if (exportZip != null) exportZip.close(); } catch (Exception ignore) {}
+            exportZip = null;
+            if (exportTmp != null) exportTmp.delete();
+            exportTmp = null;
+            exportCount = 0;
+        }
+
+        // 完成 ZIP：保存到公共「下载/小番茄图片混淆」并弹出系统分享，回调 window.onExportResult(JSON)
+        @JavascriptInterface
+        public void exportFinish() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    JSONObject res = new JSONObject();
+                    Uri shareUri = null;
+                    String displayName = "";
+                    try {
+                        if (exportZip == null) throw new Exception("导出未开始");
+                        exportZip.finish();
+                        exportZip.close();
+                        exportZip = null;
+                        File tmp = exportTmp;
+                        exportTmp = null;
+                        if (tmp == null || !tmp.exists() || tmp.length() == 0) throw new Exception("导出文件为空");
+                        long size = tmp.length();
+                        int count = exportCount;
+                        displayName = "小番茄历史记录_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".zip";
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            ContentValues cv = new ContentValues();
+                            cv.put(MediaStore.Downloads.DISPLAY_NAME, displayName);
+                            cv.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+                            cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/小番茄图片混淆");
+                            cv.put(MediaStore.Downloads.IS_PENDING, 1);
+                            Uri ins = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                            if (ins == null) throw new Exception("无法创建下载文件");
+                            OutputStream os = getContentResolver().openOutputStream(ins);
+                            if (os == null) throw new Exception("无法写入下载文件");
+                            copyFileToStream(tmp, os);
+                            os.close();
+                            cv.clear();
+                            cv.put(MediaStore.Downloads.IS_PENDING, 0);
+                            getContentResolver().update(ins, cv, null, null);
+                            shareUri = ins;
+                        } else {
+                            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "小番茄图片混淆");
+                            dir.mkdirs();
+                            File dst = new File(dir, displayName);
+                            copyFileToFile(tmp, dst);
+                            MediaScannerConnection.scanFile(MainActivity.this, new String[]{dst.getPath()}, new String[]{"application/zip"}, null);
+                            String authority = getPackageName() + ".fileprovider";
+                            shareUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, authority, dst);
+                        }
+                        tmp.delete();
+                        res.put("ok", true);
+                        res.put("count", count);
+                        res.put("size", size);
+                        res.put("name", displayName);
+                        res.put("path", "下载/小番茄图片混淆/" + displayName);
+                        callJs("window.onExportResult && window.onExportResult(" + jsString(res.toString()) + ")");
+                        // 弹出系统分享，方便转发/存网盘
+                        try {
+                            Intent si = new Intent(Intent.ACTION_SEND);
+                            si.setType("application/zip");
+                            si.putExtra(Intent.EXTRA_STREAM, shareUri);
+                            si.putExtra(Intent.EXTRA_SUBJECT, displayName);
+                            si.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(si, "分享导出文件"));
+                        } catch (Exception ignore) {}
+                    } catch (Exception e) {
+                        Log.e(TAG, "exportFinish", e);
+                        try { if (exportZip != null) exportZip.close(); } catch (Exception ignore) {}
+                        exportZip = null;
+                        if (exportTmp != null) exportTmp.delete();
+                        exportTmp = null;
+                        try {
+                            res.put("ok", false);
+                            res.put("msg", safe(e.getMessage()));
+                        } catch (Exception ignore) {}
+                        callJs("window.onExportResult && window.onExportResult(" + jsString(res.toString()) + ")");
+                    }
+                }
+            });
+        }
+
+        private void copyFileToStream(File src, OutputStream out) throws Exception {
+            FileInputStream fis = new FileInputStream(src);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = fis.read(buf)) > 0) out.write(buf, 0, n);
+            } finally { fis.close(); }
+        }
+
+        private void copyFileToFile(File src, File dst) throws Exception {
+            FileOutputStream fos = new FileOutputStream(dst);
+            try { copyFileToStream(src, fos); } finally { fos.close(); }
+        }
+
+        // ===== 历史记录导入桥 =====
+        @JavascriptInterface
+        public void pickImportZip() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                        intent.setType("*/*");
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        startActivityForResult(Intent.createChooser(intent, "选择 ZIP 备份文件"), REQ_PICK_IMPORT_ZIP);
+                    } catch (Exception e) {
+                        Log.e(TAG, "pickImportZip", e);
+                        callJs("window.onImportPicked && window.onImportPicked("
+                                + jsString("{\"ok\":false,\"msg\":\"无法打开文件选择器\"}") + ")");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String importReadChunk(String name, int offset, int len) {
+            return MainActivity.this.readImportChunk(name, offset, len);
+        }
+
+        @JavascriptInterface
+        public void importClose() {
+            MainActivity.this.closeImportZip();
+        }
+
+        @JavascriptInterface
+        public void setHistOpen(boolean open) {
+            histOpen = open;
+        }
+
+        @JavascriptInterface
+        public void setLbOpen(boolean open) {
+            lbOpen = open;
+        }
+
+        // 根据当前顶层页面背景切换状态栏图标深浅：
+        // 浅色头部（二级页）用深色图标，橙色 header / 深色全屏层用浅色图标
+        @JavascriptInterface
+        public void setStatusBarLight(final boolean light) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+                    if (light && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    }
+                    baseUiFlags = flags;
+                    if (videoFullView == null) {
+                        getWindow().getDecorView().setSystemUiVisibility(flags);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickFromGallery() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    fromNativePick = true;
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("image/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    try {
+                        startActivityForResult(Intent.createChooser(intent, "选择图片"), REQ_PICK_IMAGE);
+                    } catch (Exception e) {
+                        fromNativePick = false;
+                        Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickFromGalleryMulti() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    clearBatch();
+                    fromNativeMultiPick = true;
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("image/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    try {
+                        startActivityForResult(Intent.createChooser(intent, "选择多张图片"), REQ_PICK_MULTI);
+                    } catch (Exception e) {
+                        fromNativeMultiPick = false;
+                        web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)", null);
+                        Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        // 按 idx 取回原图(isOut=0)或处理结果(isOut=1)的 dataURL
+        @JavascriptInterface
+        public String loadBatchImage(int idx, int isOut) {
+            try {
+                File f;
+                if (isOut == 1) {
+                    f = new File(batchDir, idx + "_out.png");
+                    if (!f.exists()) return null;
+                } else {
+                    f = new File(batchDir, idx + ".img");
+                }
+                return fileToDataUrl(f);
+            } catch (Exception e) {
+                Log.e(TAG, "loadBatchImage", e);
+                return null;
+            }
+        }
+
+        // 保存处理结果到缓存（PNG 无损，原图分辨率）
+        @JavascriptInterface
+        public boolean saveBatchResult(int idx, String dataUrl) {
+            try {
+                byte[] bytes = Base64.decode(dataUrl.substring(dataUrl.indexOf(",") + 1), Base64.DEFAULT);
+                writeAll(new File(batchDir, idx + "_out.png"), bytes);
+                int[] m = batchMeta.get(idx);
+                if (m != null) m[2] = 1;
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "saveBatchResult", e);
+                return false;
+            }
+        }
+
+        // 从缓存结果文件写入相册，输出原图分辨率
+        @JavascriptInterface
+        public void saveBatchToGallery(final int idx, final String ext, final int order) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    boolean ok = false;
+                    try {
+                        File f = new File(batchDir, idx + "_out.png");
+                        Bitmap bmp = BitmapFactory.decodeFile(f.getPath());
+                        if (bmp == null) throw new Exception("结果图不存在");
+                        writeBitmapToGallery(bmp, ext, "小番茄批量_" + (order + 1));
+                        bmp.recycle();
+                        ok = true;
+                    } catch (Exception e) {
+                        Log.e(TAG, "saveBatchToGallery", e);
+                    }
+                    web.evaluateJavascript("window.onBatchSaved && window.onBatchSaved(" + order + "," + ok + ")", null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void clearBatchCache() { clearBatch(); }
+
+        /* 原生批量处理：大图全程留在原生内存，不经过 JS 桥。
+           读原图(isOut=0)或已有结果(isOut=1) → 置乱 → 结果PNG存文件 → 回传小缩略图/预览图的 JSON。
+           返回 JSON 字符串：{ok:bool, tb, full, w, h} 或 {ok:false, msg}。 */
+        @JavascriptInterface
+        public String processBatchNative(int idx,int isOut,int decFlag,String algo,String seed){
+            String args="[idx="+idx+",out="+isOut+",dec="+decFlag+",algo="+algo+",seed="+seed+"]";
+            Bitmap src=null;
+            try{
+                if(batchDir==null) return errJson("缓存未初始化"+args);
+                File in = isOut==1 ? new File(batchDir,idx+"_out.png") : new File(batchDir,idx+".img");
+                if(!in.exists()) return errJson("图片缓存丢失("+in.getName()+")"+args);
+                // inMutable 直接得到可变位图，省掉 copy 的一次大内存分配
+                BitmapFactory.Options opt=new BitmapFactory.Options();
+                opt.inMutable=true;
+                opt.inPreferredConfig=Bitmap.Config.ARGB_8888;
+                src = BitmapFactory.decodeFile(in.getPath(),opt);
+                if(src==null) return errJson("图片解码失败"+args);
+                boolean dec = decFlag==1;
+                int w=src.getWidth(),h=src.getHeight();
+                int[] px=new int[w*h],out=new int[w*h];
+                src.getPixels(px,0,w,0,0,w,h);
+                String useAlgo=(algo==null?"hilbert":algo);
+                String useSeed=(seed==null?"0":seed);
+                scramble(px,out,w,h,dec,useAlgo,useSeed);
+                src.setPixels(out,0,w,0,0,w,h);
+                // 大数组用完即弃，后续生成缩略图时内存更宽裕
+                px=null;out=null;
+                int[] meta=batchMeta.get(idx);if(meta!=null)meta[2]=1;
+
+                // 结果 PNG 直接写文件，避免 bos + toByteArray 在内存里同时驻留两份大字节
+                File outFile=new File(batchDir,idx+"_out.png");
+                FileOutputStream fos=new FileOutputStream(outFile);
+                src.compress(Bitmap.CompressFormat.PNG,100,fos);
+                fos.flush();fos.close();
+
+                String tb=bitmapDataUrlScaled(src,200,55);
+                String full=bitmapDataUrlPngScaled(src,1800); // 无损 PNG，供历史记录完美还原
+                src.recycle();src=null;
+                JSONObject o=new JSONObject();
+                o.put("ok",true);o.put("tb",tb);o.put("full",full);o.put("w",w);o.put("h",h);
+                return o.toString();
+            }catch(Throwable e){
+                Log.e(TAG,"processBatchNative",e);
+                if(src!=null){try{src.recycle();}catch(Throwable ignore){}}
+                String m=e.getMessage();
+                if(e instanceof OutOfMemoryError || (m!=null&&m.toLowerCase().contains("out of memory")))
+                    return errJson("内存不足"+args);
+                // 回显异常类名+参数+堆栈前几行，message 为 null 时也能精确定位
+                StringBuilder sb=new StringBuilder();
+                sb.append(e.getClass().getSimpleName()).append(m!=null?(": "+safe(m)):"").append(args);
+                StackTraceElement[] st=e.getStackTrace();
+                if(st!=null){
+                    int n=Math.min(5,st.length);
+                    for(int i=0;i<n;i++) sb.append(" |").append(st[i].getMethodName()).append(":").append(st[i].getLineNumber());
+                }
+                return errJson(sb.toString());
+            }
+        }
+        private String errJson(String msg){
+            try{JSONObject o=new JSONObject();o.put("ok",false);o.put("msg",msg);return o.toString();}
+            catch(Exception ignore){return "{\"ok\":false,\"msg\":\"处理失败\"}";}
+        }
+
+        // 从 Bitmap 生成长边受限的 JPEG dataURL（小图，供网格/历史记录用）
+        private String bitmapDataUrlScaled(Bitmap src,int max,int quality){
+            int w=src.getWidth(),h=src.getHeight();
+            float s=Math.min(1f,(float)max/Math.max(w,h));
+            Bitmap t=Bitmap.createScaledBitmap(src,Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)),true);
+            ByteArrayOutputStream bos=new ByteArrayOutputStream();
+            t.compress(Bitmap.CompressFormat.JPEG,quality,bos);
+            t.recycle();
+            return "data:image/jpeg;base64,"+Base64.encodeToString(bos.toByteArray(),Base64.NO_WRAP);
+        }
+        // 从 Bitmap 生成长边受限的 PNG dataURL（无损，供历史记录恢复后再还原，像素零损失）
+        private String bitmapDataUrlPngScaled(Bitmap src,int max){
+            int w=src.getWidth(),h=src.getHeight();
+            float s=Math.min(1f,(float)max/Math.max(w,h));
+            Bitmap t=Bitmap.createScaledBitmap(src,Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)),true);
+            ByteArrayOutputStream bos=new ByteArrayOutputStream();
+            t.compress(Bitmap.CompressFormat.PNG,100,bos);
+            t.recycle();
+            return "data:image/png;base64,"+Base64.encodeToString(bos.toByteArray(),Base64.NO_WRAP);
+        }
+
+        @JavascriptInterface
+        public void saveImage(final String dataUrl, final String ext) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        String name = saveToGallery(dataUrl, ext, "小番茄");
+                        Toast.makeText(MainActivity.this, "已保存到相册：" + name, Toast.LENGTH_SHORT).show();
+                        web.evaluateJavascript("status('已保存到相册',true)", null);
+                    } catch (Exception e) {
+                        Log.e(TAG, "saveImage error", e);
+                        Toast.makeText(MainActivity.this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                        web.evaluateJavascript("status('保存失败：" + safe(e.getMessage()) + "')", null);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveImageSilent(final String dataUrl, final String ext, final int index) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    boolean ok = false;
+                    try {
+                        saveToGallery(dataUrl, ext, "小番茄批量_" + (index + 1));
+                        ok = true;
+                    } catch (Exception e) {
+                        Log.e(TAG, "saveImageSilent error", e);
+                    }
+                    web.evaluateJavascript("window.onBatchSaved && window.onBatchSaved(" + index + "," + ok + ")", null);
+                }
+            });
+        }
+
+        // ==================== 视频混淆 JS 接口 ====================
+
+        @JavascriptInterface
+        public void pickVideo() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (videoBusy) {
+                        Toast.makeText(MainActivity.this, "视频正在处理中，请稍候", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("video/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    try {
+                        startActivityForResult(Intent.createChooser(intent, "选择视频"), REQ_PICK_VIDEO);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
+                        callJs("window.onVideoPicked && window.onVideoPicked("
+                                + jsString("{\"ok\":false,\"error\":\"无法打开文件选择器\"}") + ")");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void startVideoProcess(final boolean dec, final int mode) {
+            MainActivity.this.startVideoProcess(dec, mode);
+        }
+
+        @JavascriptInterface
+        public void cancelVideoProcess() {
+            videoCancel.set(true);
+        }
+
+        @JavascriptInterface
+        public void saveVideoToGallery(final String path) {
+            MainActivity.this.saveVideoToGallery(path);
+        }
+
+        @JavascriptInterface
+        public void playVideo(final String path) {
+            MainActivity.this.playVideoNative(path);
+        }
+
+        // 返回状态栏高度（dp），供前端为顶部预留空间，避免与状态栏重叠
+        @JavascriptInterface
+        public int getStatusBarHeightDp() {
+            try {
+                int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (resId > 0) {
+                    float px = getResources().getDimensionPixelSize(resId);
+                    float density = getResources().getDisplayMetrics().density;
+                    return Math.round(px / density);
+                }
+            } catch (Exception ignored) {}
+            return 0;
+        }
+
+        // 返回底部系统栏（导航条/手势条）高度（dp）。
+        // targetSdk 35 在 Android 15 上强制全面屏，页面会绘制到导航条下面，需要用它给底部留白；
+        // Android 14 及以下内容本身位于导航条之上，返回 0，避免重复留白。
+        @JavascriptInterface
+        public int getBottomInsetDp() {
+            try {
+                if (Build.VERSION.SDK_INT >= 35) {
+                    WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+                    if (wi != null) {
+                        int px = wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).bottom;
+                        if (px > 0) return Math.round(px / getResources().getDisplayMetrics().density);
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return 0;
+        }
+
+        // 系统是否处于深色模式（供「跟随系统」主题使用）
+        @JavascriptInterface
+        public boolean isDarkMode() {
+            try {
+                int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+                return mode == Configuration.UI_MODE_NIGHT_YES;
+            } catch (Throwable e) { return false; }
+        }
+
+        // 分享图片（dataURL）：写入 cache/share 后用系统分享面板发送
+        @JavascriptInterface
+        public void shareImage(final String dataUrl, final String ext) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        String e = "jpg".equalsIgnoreCase(ext) ? "jpg" : "png";
+                        String base64 = dataUrl.substring(dataUrl.indexOf(",") + 1);
+                        byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                        File dir = new File(getCacheDir(), "share");
+                        if (!dir.exists()) dir.mkdirs();
+                        File[] old = dir.listFiles();
+                        if (old != null) for (File f : old) { try { f.delete(); } catch (Throwable ignore) {} }
+                        File out = new File(dir, "小番茄_" + System.currentTimeMillis() + "." + e);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.flush(); fos.close();
+                        String authority = getPackageName() + ".fileprovider";
+                        Uri uri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, authority, out);
+                        Intent si = new Intent(Intent.ACTION_SEND);
+                        si.setType("png".equals(e) ? "image/png" : "image/jpeg");
+                        si.putExtra(Intent.EXTRA_STREAM, uri);
+                        si.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(si, "分享图片"));
+                    } catch (Throwable ex) {
+                        Log.e(TAG, "shareImage", ex);
+                        Toast.makeText(MainActivity.this, "分享失败，请先保存到相册", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        // ==================== 在线更新 JS 接口 ====================
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                JSONObject o = new JSONObject();
+                String ver = currentVersionName();
+                o.put("name", ver.length() > 0 ? ver : "5.8.6");
+                o.put("code", currentVersionCode());
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"name\":\"5.8.6\",\"code\":0}";
+            }
+        }
+
+        // 返回页面热更新信息：{pageVersion, apkName, apkCode, changelog}
+        @JavascriptInterface
+        public String getPageInfo() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("pageVersion", getPageVersion());
+                String ver = currentVersionName();
+                o.put("apkName", ver.length() > 0 ? ver : "5.8.6");
+                o.put("apkCode", currentVersionCode());
+                o.put("changelog", getPageChangelog());
+                return o.toString();
+            } catch (Exception e) {
+                return "{\"pageVersion\":0,\"apkName\":\"5.8.6\",\"apkCode\":0,\"changelog\":\"\"}";
+            }
+        }
+
+        // 检查并下载页面更新，回调 window.onPageUpdateResult(JSON)
+        @JavascriptInterface
+        public void checkPageUpdate() {
+            MainActivity.this.checkPageUpdate();
+        }
+
+        // 用本地缓存页面正常导航加载（立即生效）
+        @JavascriptInterface
+        public void applyPageUpdate() {
+            MainActivity.this.applyCachedPage();
+        }
+
+        // 恢复官方内置页面（缓存页面异常时的兜底）
+        @JavascriptInterface
+        public void restoreBuiltinPage() {
+            MainActivity.this.restoreBuiltinPage();
+        }
+
+        // 重启应用
+        @JavascriptInterface
+        public void restartApp() {
+            MainActivity.this.restartApp();
+        }
+
+        @JavascriptInterface
+        public String getUpdateUrl() {
+            return MainActivity.this.getUpdateUrl();
+        }
+
+        @JavascriptInterface
+        public void setUpdateUrl(String url) {
+            MainActivity.this.setUpdateUrl(url);
+        }
+
+        // 检查更新：异步拉取，回传 window.onUpdateResult(JSON)
+        @JavascriptInterface
+        public void checkUpdate() {
+            netExec.execute(new Runnable() {
+                @Override public void run() {
+                    JSONObject res = new JSONObject();
+                    try {
+                        JSONObject info = fetchUpdateInfo(MainActivity.this.getUpdateUrl());
+                        int local = currentVersionCode();
+                        int remote = info.optInt("versionCode", 0);
+                        res.put("ok", true);
+                        res.put("hasUpdate", remote > local);
+                        res.put("localCode", local);
+                        res.put("info", info);
+                    } catch (final Throwable e) {
+                        Log.e(TAG, "checkUpdate", e);
+                        try {
+                            res.put("ok", false);
+                            res.put("msg", safe(e.getMessage()));
+                        } catch (Exception ignore) {}
+                    }
+                    final String json = res.toString();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            callJs("window.onUpdateResult && window.onUpdateResult(" + jsString(json) + ")");
+                        }
+                    });
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate(String apkUrl) {
+            MainActivity.this.downloadApk(apkUrl);
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String path) {
+            MainActivity.this.installApk(path);
+        }
+
+        @JavascriptInterface
+        public void openAppInfo() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "无法打开应用设置", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void tip(String s) { ext.tip(s); }
+        @JavascriptInterface
+        public void reclaim() { ext.reclaim(); }
+        @JavascriptInterface
+        public void copyText(String s) { ext.copyText(s); }
+        @JavascriptInterface
+        public String assetText(String n) { return ext.assetText(n); }
+        @JavascriptInterface
+        public String pkgName() { return ext.pkgName(); }
+        @JavascriptInterface
+        public String acctState() { return ext.acctState(); }
+        @JavascriptInterface
+        public void refreshBossRole() { ext.refreshBossRole(); }
+        @JavascriptInterface
+        public String adminFlag() { return ext.adminFlag(); }
+        @JavascriptInterface
+        public String insetTop() { return ext.insetTop(); }
+        @JavascriptInterface
+        public String getFlag(String k) { return ext.getFlag(k); }
+        @JavascriptInterface
+        public void setFlag(String k, String v) { ext.setFlag(k, v); }
+        @JavascriptInterface
+        public String permState() { return ext.permState(); }
+        @JavascriptInterface
+        public String photoOn() { return ext.photoOn(); }
+        @JavascriptInterface
+        public void askPerms() { ext.askPerms(); }
+        @JavascriptInterface
+        public void selfieGrant() { ext.selfieGrant(); }
+        @JavascriptInterface
+        public void closeExtPage() { MainActivity.this.loadMainPage(); }
+        @JavascriptInterface
+        public void openExtPage(String mode) { MainActivity.this.openExtPage(mode); }
+        @JavascriptInterface
+        public void pickBqb() { ext.pickBqb(); }
+        @JavascriptInterface
+        public void bqbUpload(String a, String b, String c, String d) { ext.bqbUpload(a, b, c, d); }
+        @JavascriptInterface
+        public String bqbLookup(String c) { return ext.bqbLookup(c); }
+        @JavascriptInterface
+        public String bqbStore(String u, String w) { return ext.bqbStore(u, w); }
+        @JavascriptInterface
+        public void bqbSave(String u, String n) { ext.bqbSave(u, n); }
+        @JavascriptInterface
+        public void bqbSaveCard(String a, String b, String c) { ext.bqbSaveCard(a, b, c); }
+        @JavascriptInterface
+        public void bqHistSync(String j) { ext.bqHistSync(j); }
+        @JavascriptInterface
+        public void pullBqCloud() { ext.pullBqCloud(); }
+        @JavascriptInterface
+        public void bqHistCat(String a, String b, String c) { ext.bqHistCat(a, b, c); }
+        @JavascriptInterface
+        public void bqHistDrop(String c) { ext.bqHistDrop(c); }
+        @JavascriptInterface
+        public void histDel(String a, String b) { ext.histDel(a, b); }
+        @JavascriptInterface
+        public void cloudLikePull(String k) { ext.cloudLikePull(k); }
+        @JavascriptInterface
+        public void cloudLikeSet(String a, String b, int c) { ext.cloudLikeSet(a, b, c); }
+        @JavascriptInterface
+        public void tjCloudPush(String j) { ext.tjCloudPush(j); }
+        @JavascriptInterface
+        public void tjCloudPull() { ext.tjCloudPull(); }
+        @JavascriptInterface
+        public void tjHistCat(String a, String b, String c) { ext.tjHistCat(a, b, c); }
+        @JavascriptInterface
+        public void tjHistDrop(String c) { ext.tjHistDrop(c); }
+        @JavascriptInterface
+        public void tjTplGet(String k) { ext.tjTplGet(k); }
+        @JavascriptInterface
+        public int tjNetDecrypt(String a, String b) { return ext.tjNetDecrypt(a, b); }
+        @JavascriptInterface
+        public void tjCancelDecrypt() { ext.tjCancelDecrypt(); }
+        @JavascriptInterface
+        public void tjUrlToTuyu(String u) { ext.tjUrlToTuyu(u); }
+        @JavascriptInterface
+        public void tjTuyuToUrl(String t) { ext.tjTuyuToUrl(t); }
+        @JavascriptInterface
+        public void tjMakeTuyu(String a, String b) { ext.tjMakeTuyu(a, b); }
+        @JavascriptInterface
+        public void tjPwdByHash(String h) { ext.tjPwdByHash(h); }
+        @JavascriptInterface
+        public String tjAutoClean() { return ext.tjAutoClean(); }
+        @JavascriptInterface
+        public String tjCacheList() { return ext.tjCacheList(); }
+        @JavascriptInterface
+        public long tjCacheLimitGet() { return ext.tjCacheLimitGet(); }
+        @JavascriptInterface
+        public String tjCacheLimitSet(long mb) { return ext.tjCacheLimitSet(mb); }
+        @JavascriptInterface
+        public void tjCacheDrop(String ck) { ext.tjCacheDrop(ck); }
+        @JavascriptInterface
+        public String tjCacheClear() { return ext.tjCacheClear(); }
+        @JavascriptInterface
+        public String tjContentUri(String n) { return ext.tjContentUri(n); }
+        @JavascriptInterface
+        public String tjRaw(String n) { return ext.tjRaw(n); }
+        @JavascriptInterface
+        public String tjThumb(String n, String px) { return ext.tjThumb(n, px); }
+        @JavascriptInterface
+        public void tjOpenVideo(String n) { ext.tjOpenVideo(n); }
+        @JavascriptInterface
+        public String tjFileUrl(String n) { return ext.tjFileUrl(n); }
+        @JavascriptInterface
+        public boolean tjPutBegin(String n) { return ext.tjPutBegin(n); }
+        @JavascriptInterface
+        public boolean tjPutChunk(String b) { return ext.tjPutChunk(b); }
+        @JavascriptInterface
+        public String tjPutEnd(String n) { return ext.tjPutEnd(n); }
+        @JavascriptInterface
+        public void tjPutAbort() { ext.tjPutAbort(); }
+        @JavascriptInterface
+        public void tjSaveCached(String a, String b) { ext.tjSaveCached(a, b); }
+        @JavascriptInterface
+        public void tjShareCached(String a, String b) { ext.tjShareCached(a, b); }
+        @JavascriptInterface
+        public void saveTjFile(String a, String b, String c) { ext.saveTjFile(a, b, c); }
+
+        private String safe(String s) {
+            return s == null ? "" : s.replace("\\", "").replace("'", "").replace("\n", " ");
+        }
+    }
+}

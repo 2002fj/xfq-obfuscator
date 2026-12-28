@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.xiaofanqie.obfuscator'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.xiaofanqie.obfuscator'
+        minSdk 23
+        targetSdk 35
+        versionCode 68
+        versionName '5.9.8'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
