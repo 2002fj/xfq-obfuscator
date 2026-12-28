@@ -3,10 +3,10 @@
   "versionCode": 73,
   "versionName": "5.10.1",
   "changelog": "1. 去掉常驻顶部应用栏，改用每页大标题 + 小番茄印记，首屏更清爽\n2. 页面上滚后自动浮现毛玻璃迷你顶栏（应用名 + 版本号），随时可点版本号检查更新\n3. 标题区适配状态栏安全区，字号与间距微调；「我的」页以渐变版本主卡作为品牌主体\n4. 压缩处理页与视频页副标题，避免窄屏换行",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.0.apk",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.1.apk",
   "size": 557039,
-  "apkSha256": "a84e890509bf886653d94510400a25696852465500281ec96b8268bd4fb3105d",
-  "pageVersion": 72,
+  "apkSha256": "235d2e4cd49dc0d9dd2ab29ca1cdc88b686fc4ffedb56155b5f6dcbf0f98b2e4",
+  "pageVersion": 73,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "d33a4ccbbe0912b954c75df904eb8c7f"
+  "pageMd5": "23c4d015121decca511eb917e3a8df55"
 }
