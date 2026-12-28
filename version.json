@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 73,
   "versionName": "5.10.1",
-  "changelog": "1. 二级页统一头部：返回胶囊 + 左对齐大标题 + 紧凑操作按钮，标题不再被按钮挤压\n2. 历史记录 / 我的收藏 / 图夹缓存 / 表情包 / 图夹 / 使用帮助统一环境背景、卡片圆角与空状态样式\n3. 图夹与水印墙的搜索框、分类筛选、排序、全部/新增/未看/已看整合为统一分段控件\n4. 多窗口工作台头部改为两行、工具按钮整行均分；修复深色模式下分类下拉箭头发白",
+  "changelog": "1. 新增 6 套强调色主题（靛蓝/青绿/橙橘/玫红/紫罗兰/天蓝），在「我的-强调色」选择并自动记忆，浅色/深色/跟随系统均成套适配；主按钮、分段选中、链接、图标、焦点环、版本卡与底部导航同步变色\n2. 图夹列表卡片化：图夹码与状态徽标、复制图标同行，时间/图视数/分类单行完整显示，收藏、点赞、查看统一为右侧胶囊与圆钮，修复复制按钮竖排文字、分类被截断的问题\n3. 表情包本机记录改为与其他二级页一致的卡片式行，图片/视频类型标记正常显示，收藏、打开、删除排布更清晰\n4. 我的收藏列表同步卡片化，整体间距、圆角、阴影与历史/收藏页统一",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.1.apk",
   "size": 557039,
   "apkSha256": "235d2e4cd49dc0d9dd2ab29ca1cdc88b686fc4ffedb56155b5f6dcbf0f98b2e4",
-  "pageVersion": 74,
+  "pageVersion": 75,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "b1ec54861e6b36af1f3e2fdc09f256ef"
+  "pageMd5": "8469170c761152f616ef30aa3cc99b54"
 }
