@@ -7,6 +7,8 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageInfo;
+import android.content.pm.Signature;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -57,9 +59,11 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipFile;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -110,6 +114,7 @@ public class MainActivity extends Activity {
     private final ExecutorService netExec = Executors.newSingleThreadExecutor();
     private volatile boolean downloading = false; // 防止重复下载
     private File pendingInstallApk = null; // 等待"安装未知应用"授权后安装的 APK
+    private JSONObject lastUpdateInfo = null; // 最近一次解析到的更新信息（含期望大小/摘要）
     private volatile boolean histOpen = false; // 历史记录二级页是否打开
     private volatile boolean lbOpen = false;   // 通用图片放大查看器是否打开
 
@@ -151,8 +156,10 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setDomStorageEnabled(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-            s.setAllowFileAccessFromFileURLs(true);
-            s.setAllowUniversalAccessFromFileURLs(true);
+            // 页面为本地打包资源，关闭跨文件 URL / 跨域访问，收缩文件域权限；
+            // 本地素材与 file:// 视频仍通过 AllowFileAccess 加载。
+            s.setAllowFileAccessFromFileURLs(false);
+            s.setAllowUniversalAccessFromFileURLs(false);
         }
 
         web.setWebViewClient(new WebViewClient());
@@ -865,6 +872,7 @@ public class MainActivity extends Activity {
             r.put("changelog", changelog);
             r.put("apkUrl", apkUrl);
             r.put("size", size);
+            r.put("apkSha256", o.optString("apkSha256", o.optString("sha256", "")));
             return r;
         }
 
@@ -884,6 +892,7 @@ public class MainActivity extends Activity {
         r.put("changelog", o.optString("changelog", ""));
         r.put("apkUrl", apkUrl);
         r.put("size", o.optLong("size", 0));
+        r.put("apkSha256", o.optString("apkSha256", o.optString("sha256", "")));
         // 页面热更新字段（可选，缺省为 0/空，不影响纯 APK 更新）
         r.put("pageVersion", o.optInt("pageVersion", 0));
         r.put("pageUrl", o.optString("pageUrl", ""));
@@ -1108,6 +1117,53 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
+    // 计算文件 SHA-256（用于更新包摘要校验），流式读取避免整包进内存
+    private static String sha256Hex(File f) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        FileInputStream fis = new FileInputStream(f);
+        try {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = fis.read(buf)) > 0) md.update(buf, 0, n);
+        } finally {
+            try { fis.close(); } catch (Exception ignore) {}
+        }
+        byte[] d = md.digest();
+        StringBuilder sb = new StringBuilder();
+        for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+        return sb.toString();
+    }
+
+    // 提取 PackageInfo 签名（兼容 API 28 前后两套签名模型）
+    private static Signature[] extractSignatures(PackageInfo pi) {
+        if (pi == null) return null;
+        if (pi.signingInfo != null) return pi.signingInfo.getApkContentsSigners();
+        return pi.signatures;
+    }
+
+    // 校验待安装 APK 的签名证书是否与当前已安装应用一致，不一致则拦截
+    private boolean signaturesMatch(File apkFile) {
+        try {
+            PackageManager pm = getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo installed = pm.getPackageInfo(getPackageName(), flags);
+            PackageInfo archive = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+            Signature[] a = extractSignatures(installed);
+            Signature[] b = extractSignatures(archive);
+            if (a == null || b == null || a.length == 0 || b.length == 0) return false;
+            Set<String> installedFps = new HashSet<>();
+            for (Signature s : a) installedFps.add(s.toCharsString());
+            for (Signature s : b) {
+                if (!installedFps.contains(s.toCharsString())) return false;
+            }
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "signaturesMatch", t);
+            return false;
+        }
+    }
+
     // 重启应用：让页面更新在干净环境生效
     private void restartApp() {
         runOnUiThread(new Runnable() {
@@ -1176,6 +1232,18 @@ public class MainActivity extends Activity {
                     }
                     fos.flush();
                     if (dst.length() < 1024) throw new Exception("下载文件过小");
+                    // 大小 / 摘要校验：更新源未提供期望字段时跳过该项，但签名校验在安装前仍会执行
+                    long expectSize = lastUpdateInfo != null ? lastUpdateInfo.optLong("size", 0) : 0;
+                    String expectSha = lastUpdateInfo != null
+                            ? lastUpdateInfo.optString("apkSha256", lastUpdateInfo.optString("sha256", "")) : "";
+                    if (expectSize > 0 && dst.length() != expectSize) throw new Exception("安装包大小校验失败");
+                    if (!expectSha.isEmpty()) {
+                        String actual = sha256Hex(dst);
+                        if (!actual.equalsIgnoreCase(expectSha)) {
+                            dst.delete();
+                            throw new Exception("安装包摘要校验失败");
+                        }
+                    }
                     final String path = dst.getAbsolutePath();
                     final long sz = dst.length();
                     runOnUiThread(new Runnable() {
@@ -1205,6 +1273,12 @@ public class MainActivity extends Activity {
         File apk = new File(path);
         if (!apk.exists()) {
             Toast.makeText(this, "安装包不存在，请重新下载", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 安装前比对签名证书，签名不一致直接拦截，避免装上被替换的包
+        if (!signaturesMatch(apk)) {
+            Toast.makeText(this, "安装包签名与当前应用不一致，已拦截", Toast.LENGTH_LONG).show();
+            callJs("window.onUpdateError && window.onUpdateError('签名校验失败，已拦截安装')");
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
@@ -2247,6 +2321,7 @@ public class MainActivity extends Activity {
                     JSONObject res = new JSONObject();
                     try {
                         JSONObject info = fetchUpdateInfo(MainActivity.this.getUpdateUrl());
+                        lastUpdateInfo = info;
                         int local = currentVersionCode();
                         int remote = info.optInt("versionCode", 0);
                         res.put("ok", true);

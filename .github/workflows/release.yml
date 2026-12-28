@@ -32,6 +32,23 @@ jobs:
           distribution: temurin
           java-version: '20'
 
+      - name: 缓存 Gradle 依赖与 Wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: 缓存 Android SDK 平台与构建工具
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-35
+            ${{ env.ANDROID_HOME }}/build-tools/35.0.0
+          key: android-sdk-35
+
       - name: 确认 Android SDK 并按需安装编译平台
         # ubuntu-latest 已预装 Android SDK 与 cmdline-tools，无需 setup-android
         run: |
@@ -104,6 +121,7 @@ jobs:
           apk_name = f'xfq-v{vn}.apk'
           shutil.copyfile(os.environ['RUNNER_TEMP'] + '/signed.apk', apk_name)
           size = os.path.getsize(apk_name)
+          sha256 = hashlib.sha256(open(apk_name, 'rb').read()).hexdigest()
 
           # 清理旧版本 APK，仓库只保留当前一个
           for f in glob.glob('xfq-v*.apk'):
@@ -121,6 +139,7 @@ jobs:
               'changelog': changelog,
               'apkUrl': cdn + apk_name,
               'size': size,
+              'apkSha256': sha256,
               'pageVersion': pv,
               'pageUrl': raw + 'xfq-page.html',
               'pageMd5': page_md5,

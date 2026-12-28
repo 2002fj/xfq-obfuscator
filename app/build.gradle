@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// 可选签名配置：存在根目录 keystore.properties 时自动使用；不存在则 release 保持未签名，
+// 由 CI 外部 apksigner 签名（与原流程一致）。keystore.properties 不入库。
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace 'com.xiaofanqie.obfuscator'
     compileSdk 35
@@ -14,9 +22,25 @@ android {
         versionName '5.9.8'
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
