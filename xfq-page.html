@@ -107,7 +107,10 @@
   /* ===== 批量页 ===== */
   .bhead{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
   .bhead .title{margin:0;font-size:15px}
-  .bcount{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .bcount{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .pageHead h2 .bttl{flex:none;white-space:nowrap}
+  #bcount.full{color:#d97706}
+  html.dark #bcount.full{color:#fbbf24}
   .bdrop{border:2px dashed #b6d4ff;border-radius:14px;background:#f4f9ff;padding:20px 14px;text-align:center;transition:.2s}
   .bdrop:active{background:#e8f3ff}
   .bdrop .ic{font-size:30px;margin-bottom:6px}
@@ -116,12 +119,22 @@
   .bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 14px 8px}
   .bitem{position:relative;background:#f0f1f4;border-radius:12px;overflow:hidden;aspect-ratio:1;border:1px solid var(--line)}
   .bitem img{width:100%;height:100%;object-fit:cover;display:block}
-  .bitem .stat{position:absolute;left:0;right:0;bottom:0;font-size:10px;color:#fff;padding:3px 4px;text-align:center;background:rgba(20,25,40,.62)}
-  .bitem .stat.done{background:rgba(22,163,74,.85)}
-  .bitem .stat.err{background:rgba(124,58,237,.85)}
-  .bitem .dim{position:absolute;top:4px;left:4px;font-size:9px;color:#fff;padding:1px 4px;border-radius:4px;background:rgba(20,25,40,.55)}
-  .bitem .rm{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;
-    background:rgba(20,25,40,.62);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+  /* v79：缩略图状态与角标——状态条更薄、尺寸角标不越过删除键、删除键视觉 24px 但热区约 40px */
+  .bitem.ok{border-color:#86efac}
+  html.dark .bitem.ok{border-color:#1f6b45}
+  .bitem.bad{border-color:#c4b5fd}
+  html.dark .bitem.bad{border-color:#5b3fa8}
+  .bitem .stat{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;line-height:1.35;color:#fff;padding:2px 4px;text-align:center;background:rgba(20,25,40,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bitem .stat.done{background:rgba(22,163,74,.88)}
+  .bitem .stat.err{background:rgba(124,58,237,.9)}
+  .bitem .stat.busy{background:rgba(37,99,235,.9)}
+  .bitem .dim{position:absolute;top:4px;left:4px;max-width:calc(100% - 38px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;line-height:1.5;color:#fff;padding:1px 5px;border-radius:6px;background:rgba(20,25,40,.55);pointer-events:none}
+  .bitem .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;padding:0;
+    background:rgba(20,25,40,.62);color:#fff;font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .bitem .rm::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+  .bitem .rm:active{background:rgba(200,40,70,.85)}
+  .bitem .rm[disabled]{display:none}
+  .pageHead .clr:disabled,#bAdd:disabled{opacity:.42;pointer-events:none}
   .bprogress{height:8px;background:#eef0f3;border-radius:6px;overflow:hidden;margin-top:12px}
   .bprogress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--b1),var(--b2));transition:width .15s}
   .bstat{font-size:11px;color:var(--muted);margin-top:6px;text-align:center}
@@ -1005,6 +1018,10 @@
     .wrow .wgo{padding:0 10px}
     .wrow .wcat,.wrow .wtype{padding:3px 6px}
     .wrow .wcopy{width:26px;height:26px}
+    /* v79：窄屏批量缩略图角标收紧（尺寸角标更小且不越过删除键） */
+    .bitem .stat{font-size:9px;padding:2px 3px}
+    .bitem .dim{font-size:8px;padding:1px 4px;max-width:calc(100% - 36px)}
+    .bitem .rm{width:23px;height:23px;font-size:15px}
     .verCard{gap:9px}
     .verCard .vk{font-size:13.5px}
     .verCard .vd{font-size:11.5px}
@@ -1490,6 +1507,10 @@
   .slot{position:relative;height:var(--slotH)}
   #vSlot{height:clamp(250px,34vh,292px)}
   #bSlot{height:clamp(210px,28vh,238px)}
+  /* v79：选图后队列区随张数自适应变高（不再固定 210~238px 小窗）：1~3 行直接铺开，更多时最高约 48vh 再内部滚动，
+     底部「格式 + 全部保存」栏固定在网格下方始终可见；整页仍可滚动到 ② 算法与参数 */
+  #bSlot.hasbatch{height:auto;min-height:0}
+  #bSlot.hasbatch #bBody{height:auto}
   #bAdd,#vChg{margin-left:auto}
   .slot>[hidden]{display:none!important}
   .slot>.drop,.slot>.bdrop,.slot>.vdrop{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 14px;overflow:hidden}
@@ -1527,7 +1548,11 @@
   html.dark #resOps{border-top-color:var(--line)}
   /* 批量页：队列区固定高度、内部滚动 */
   #bBody{height:100%;min-height:0;display:flex;flex-direction:column}
-  #bBody .bgrid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0;align-content:start}
+  /* v79：grid-auto-rows:max-content 修复多行时隐式行被压到 8px、缩略图互相叠压的问题；
+     max-height 控制最多约 3~4 行可见，超出后网格内部滚动（滚动位置在重绘时保留） */
+  #bBody .bgrid{flex:0 1 auto;min-height:0;max-height:clamp(220px,48vh,440px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0;align-content:start;grid-auto-rows:max-content;overscroll-behavior:contain}
+  /* v79：还有更多行未露出时，网格底边淡出 14px 作为可滚动提示（滚到底自动消失） */
+  #bBody .bgrid.hasmore{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent)}
   #bBody .bfoot{flex:none;margin-top:10px}
   /* 视频页：预览卡填满槽位 */
   #vSlot #vresultCard{display:flex;flex-direction:column;height:100%;min-height:0;margin-top:0}
@@ -2329,7 +2354,7 @@
 <!-- ===== 批量页 ===== -->
 <div class="page" id="pageBatch">
   <div class="pageHead">
-    <div><div class="phTitle"><span class="phMark"><svg class="icx ic-tomato" aria-hidden="true"><use href="#i-tomato" xlink:href="#i-tomato"/></svg></span><h2>批量处理<span class="bcount" id="bcount"></span></h2></div><p>一次多选，逐张混淆或还原</p></div>
+    <div><div class="phTitle"><span class="phMark"><svg class="icx ic-tomato" aria-hidden="true"><use href="#i-tomato" xlink:href="#i-tomato"/></svg></span><h2><span class="bttl">批量处理</span><span class="bcount" id="bcount"></span></h2></div><p>一次多选，逐张混淆或还原</p></div>
     <button class="clr" id="bclear">清空</button>
   </div>
   <div class="wrap">
@@ -2347,7 +2372,7 @@
               <option value="png">PNG 无损</option>
               <option value="jpeg">JPEG 有损</option>
             </select>
-            <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 全部保存到相册</button>
+            <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> <span id="bsaveTxt">全部保存到相册</span></button>
           </div>
         </div>
       </div>
@@ -3906,30 +3931,48 @@ $('recSum').addEventListener('click',e=>{
    处理→结果bitmap再存回原生文件，内存峰值仅 1 张，清晰度=原图。 */
 const BATCH_MAX=50; // 软上限，避免一次性选太多导致处理时间过长
 let batchList=[];   // {idx, thumb, w, h, status} —— 不存大图 dataURL
+let batchBusy=false; // v79：批量处理/保存进行中，锁定删除/清空/添加，避免队列被改动
+let batchOver=false; // v79：本次选图有超出上限被忽略的张数
 const HAS_NATIVE=()=>!!(window.Android&&window.Android.loadBatchImage);
+function bTileCls(st){ return (st==='已混淆'||st==='已还原')?'done':(st==='失败'?'err':(st==='处理中'?'busy':'')); }
 function bRender(){
-  $('bcount').textContent=batchList.length?('共 '+batchList.length+' 张'):'';
+  const n=batchList.length;
   const usable=batchList.filter(x=>x.idx!=null).length;
-  ['benc','bdec','bsave'].forEach(id=>$(id).disabled=!usable);
-  const has=batchList.length>0;
-  const bd=$('bdrop');
-  if(bd) bd.hidden=has;
+  const doneCnt=batchList.filter(x=>x.hasResult&&(x.status==='已混淆'||x.status==='已还原')).length;
+  const full=n>=BATCH_MAX;
+  const bc=$('bcount');
+  if(bc){ bc.textContent=n?('共 '+n+'/'+BATCH_MAX+' 张'+(full?' · 已满':'')):''; bc.classList.toggle('full',full); }
+  $('benc').disabled=batchBusy||!usable;
+  $('bdec').disabled=batchBusy||!usable;
+  const sv=$('bsave'); sv.disabled=batchBusy||!usable||!doneCnt;
+  const svt=$('bsaveTxt'); if(svt) svt.textContent=doneCnt?('保存 '+doneCnt+' 张到相册'):'全部保存到相册';
+  sv.title=doneCnt?('将 '+doneCnt+' 张处理结果保存到相册'):'请先批量混淆或还原';
+  const has=n>0;
+  const slot=$('bSlot'); if(slot) slot.classList.toggle('hasbatch',has);
+  const bd=$('bdrop'); if(bd) bd.hidden=has;
   const bb=$('bBody'); if(bb) bb.hidden=!has;
-  const ba=$('bAdd'); if(ba) ba.hidden=!has;
+  const ba=$('bAdd'); if(ba){ ba.hidden=!has; ba.disabled=batchBusy||full; ba.textContent=full?'已达上限':'+ 添加'; }
+  const clr=$('bclear'); if(clr) clr.disabled=batchBusy||!has;
   const grid=$('bgrid'), foot=$('bfoot');
   if(grid) grid.hidden=!has;
   if(foot) foot.hidden=!has;
   const bt=$('bTitle'); if(bt) bt.textContent=has?'① 已选图片':'① 选择图片';
+  bFitGrid();
   if(!has){grid.innerHTML='';return;}
+  const keep=grid.scrollTop; // v79：重绘时保留网格滚动位置（处理进度推进时不跳回顶部）
   grid.innerHTML=batchList.map((it,i)=>{
     const st=it.status||'待处理';
-    const cls=(st==='已混淆'||st==='已还原')?'done':(st==='失败'?'err':'');
+    const cls=bTileCls(st);
+    const rowCls=cls==='done'?' ok':(cls==='err'?' bad':'');
     const dim=it.w?('<span class="dim">'+it.w+'×'+it.h+'</span>'):'';
     const et=it.err?(' title="'+String(it.err).replace(/"/g,'&quot;')+'"'):'';
-    return `<div class="bitem" data-i="${i}"${et}><img src="${it.thumb}" alt=""><span class="stat ${cls}">${i+1} · ${st}</span>${dim}<button class="rm" data-i="${i}">×</button></div>`;
+    return `<div class="bitem${rowCls}" data-i="${i}"${et}><img src="${it.thumb}" alt=""><span class="stat ${cls}">${i+1} · ${st}</span>${dim}<button class="rm" type="button" data-i="${i}" aria-label="移除第 ${i+1} 张"${batchBusy?' disabled':''}>×</button></div>`;
   }).join('');
+  grid.scrollTop=keep;
+  bGridMore();
   grid.querySelectorAll('.rm').forEach(btn=>btn.addEventListener('click',e=>{
-    e.stopPropagation();batchList.splice(+btn.dataset.i,1);bRender();
+    e.stopPropagation(); if(batchBusy)return;
+    batchList.splice(+btn.dataset.i,1);bRender();
   }));
   grid.querySelectorAll('.bitem img').forEach(im=>im.addEventListener('click',e=>{
     e.stopPropagation();
@@ -3948,6 +3991,36 @@ function bRender(){
     if(src&&window.lbOpen) window.lbOpen(src,title);
   }));
 }
+/* v79：只更新一张缩略图的状态（批量处理逐张推进时避免整网格重绘） */
+function bUpdateTile(it){
+  const i=batchList.indexOf(it); if(i<0) return;
+  const grid=$('bgrid'); if(!grid) return;
+  const el=grid.querySelector('.bitem[data-i="'+i+'"]'); if(!el) return;
+  const st=it.status||'待处理';
+  const cls=bTileCls(st);
+  el.classList.toggle('ok',cls==='done');
+  el.classList.toggle('bad',cls==='err');
+  const s=el.querySelector('.stat');
+  if(s){ s.className='stat '+cls; s.textContent=(i+1)+' · '+st; }
+  const im=el.querySelector('img');
+  if(im&&it.thumb&&im.getAttribute('src')!==it.thumb) im.src=it.thumb;
+  el.title=it.err||'';
+}
+/* v79：网格最多露出整 3 行（3 列正方形缩略图：3 行总高 = 3*边长 + 2*gap = 网格宽度），
+   再多就在网格内滚动，不再出现半截缩略图；矮屏时最多占半屏 */
+function bFitGrid(){
+  const g=$('bgrid'),slot=$('bSlot');
+  if(!g) return;
+  if(!slot||!slot.classList.contains('hasbatch')){ g.style.maxHeight=''; g.classList.remove('hasmore'); return; }
+  const w=g.clientWidth||0;
+  const h=Math.min(w||9999, Math.round(window.innerHeight*0.5));
+  g.style.maxHeight=(h>120?h:120)+'px';
+}
+function bGridMore(){
+  const g=$('bgrid'); if(!g) return;
+  const atEnd=(g.scrollTop+g.clientHeight)>=g.scrollHeight-2;
+  g.classList.toggle('hasmore', g.scrollHeight>g.clientHeight+2 && !atEnd);
+}
 /* 浏览器降级路径：从 dataURL 生成 200px 小缩略图 */
 function makeThumb(dataUrl){
   return new Promise(res=>{
@@ -3964,14 +4037,19 @@ function makeThumb(dataUrl){
 }
 /* 原生多选回传：idx 指向原生缓存的原图文件，前端只存缩略图+尺寸，不驻留大图 */
 window.onNativePickMultiOne=(idx,thumb,w,h)=>{
-  if(batchList.length>=BATCH_MAX)return;
+  if(batchBusy)return;
+  if(batchList.length>=BATCH_MAX){ batchOver=true; return; }
   batchList.push({idx:idx,src:null,out:null,thumb:thumb||'',w:w,h:h,name:'相册图片',status:'待处理'});
   bRender();
 };
 window.onNativePickMultiDone=(total,ok,fail)=>{
   const f=fail||Math.max(0,(total||0)-(ok||0));
-  status('已载入 '+(ok||0)+' 张'+(f?('，'+f+' 张读取失败（请确认是图片文件后重试）'):''),!f);
-  if(f)bRender();
+  const over=batchOver; batchOver=false;
+  let msg;
+  if(over) msg='已达上限 '+BATCH_MAX+' 张，超出的已忽略'+(f?('（另有 '+f+' 张读取失败）'):'');
+  else msg='已载入 '+(ok||0)+' 张'+(f?('，'+f+' 张读取失败（请确认是图片文件后重试）'):'');
+  status(msg,!f&&!over);
+  if(f||over)bRender();
 };
 $('bdrop').addEventListener('click',()=>{
   if(window.Android&&window.Android.pickFromGalleryMulti)window.Android.pickFromGalleryMulti();
@@ -3980,36 +4058,39 @@ $('bdrop').addEventListener('click',()=>{
 $('bAdd').addEventListener('click',()=>$('bdrop').click());
 /* 浏览器降级：无原生桥时读 dataURL 到内存（仅调试/网页预览用） */
 $('bfiles').addEventListener('change',e=>{
-  const fs=e.target.files||[];
-  let added=0;
-  for(const f of fs){
-    if(batchList.length+added>=BATCH_MAX)break;
-    if(f.type.startsWith('image/')){
-      const r=new FileReader();
-      r.onload=ev=>{
-        const url=ev.target.result;
-        const im=new Image();
-        im.onload=()=>{
-          if(batchList.length>=BATCH_MAX)return;
-          makeThumb(url).then(tb=>{
-            batchList.push({idx:null,src:url,out:null,thumb:tb||url,w:im.width,h:im.height,name:f.name,status:'待处理'});
-            bRender();
-          });
-        };
-        im.src=url;
+  const all=Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/'));
+  const room=Math.max(0,BATCH_MAX-batchList.length);
+  const take=all.slice(0,room), skip=all.length-take.length;
+  if(skip>0)status((room?'一次最多 '+BATCH_MAX+' 张，':'已达上限 '+BATCH_MAX+' 张，')+skip+' 张已忽略');
+  for(const f of take){
+    const r=new FileReader();
+    r.onload=ev=>{
+      const url=ev.target.result;
+      const im=new Image();
+      im.onload=()=>{
+        if(batchList.length>=BATCH_MAX)return;
+        makeThumb(url).then(tb=>{
+          batchList.push({idx:null,src:url,out:null,thumb:tb||url,w:im.width,h:im.height,name:f.name,status:'待处理'});
+          bRender();
+        });
       };
-      r.readAsDataURL(f);
-      added++;
-    }
+      im.src=url;
+    };
+    r.readAsDataURL(f);
   }
-  if(added>=BATCH_MAX)status('一次最多 '+BATCH_MAX+' 张，其余已忽略');
   e.target.value='';
 });
 $('balgo').addEventListener('change',()=>{$('bseedrow').classList.toggle('on',$('balgo').value==='random');});
 $('bclear').addEventListener('click',()=>{
+  if(batchBusy)return;
   if(HAS_NATIVE()&&window.Android.clearBatchCache)window.Android.clearBatchCache();
   batchList=[];bRender();$('bar').style.width='0';$('bstat').textContent='等待操作';status('批量列表已清空',true);
 });
+bRender(); // v79：初始化批量页按钮/计数状态（清空禁用、格式栏隐藏等）
+(function(){
+  const g=$('bgrid'); if(g) g.addEventListener('scroll',bGridMore,{passive:true});
+  window.addEventListener('resize',()=>{ bFitGrid(); bGridMore(); });
+})();
 
 /* 对一张批量项做混淆/还原。
    原生模式：调用 processBatchNative，大图全程留在原生层，只回传小缩略图/预览图，彻底避开 JS 桥大字符串限制。
@@ -4065,27 +4146,31 @@ function processOne(it,dec,algo,seed){
 }
 
 function bProcess(dec){
+  if(batchBusy)return;
   const items=batchList.filter(x=>HAS_NATIVE()?x.idx!=null:x.src);
   if(!items.length)return;
   const algo=$('balgo').value,seed=$('bseed').value||'0';
   const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
   const op=dec?'还原':'混淆';
-  ['benc','bdec','bsave'].forEach(id=>$(id).disabled=true);
+  batchBusy=true;
+  items.forEach(it=>{ it.err=''; });
+  bRender();
   $('bar').style.width='0';$('bstat').textContent='批量'+op+'中 0/'+items.length;
   let i=0,fail=0,firstErr='';const recs=[];
   async function step(){
     if(i>=items.length){
       // 批量写历史记录（一次事务）
       if(recs.length)await addRecordsBatch(recs);
+      batchBusy=false;
       bRender();
       $('bstat').textContent='批量'+op+'完成 · '+label+(fail?(' · 失败'+fail+'（'+firstErr+'）'):'')+(recs.length?' · 已存记录':'');
       if(fail)status('批量'+op+'有 '+fail+' 张失败：'+firstErr);
       else status('批量'+op+'完成，已存入记录',true);
-      ['benc','bdec','bsave'].forEach(id=>$(id).disabled=false);
       setTimeout(topSmooth,160);
       return;
     }
     const it=items[i++];
+    it.status='处理中'; bUpdateTile(it);
     const r=await processOne(it,dec,algo,seed);
     if(r.error){it.status='失败';it.err=r.error;if(!firstErr)firstErr=r.error;fail++;}
     else{
@@ -4093,9 +4178,9 @@ function bProcess(dec){
       // 记录用无损预览，避免原图撑爆存储；batch:true 标记来源，便于在历史页识别
       recs.push({algo,seed,dec,t:Date.now()+i,full:r.full,tb:r.tb,batch:true});
     }
+    bUpdateTile(it);
     $('bar').style.width=Math.round(i/items.length*100)+'%';
     $('bstat').textContent='批量'+op+'中 '+i+'/'+items.length;
-    bRender();
     setTimeout(step,10);
   }
   setTimeout(step,30);
@@ -4104,16 +4189,21 @@ $('benc').addEventListener('click',()=>bProcess(false));
 $('bdec').addEventListener('click',()=>bProcess(true));
 
 $('bsave').addEventListener('click',()=>{
+  if(batchBusy)return;
   const native=HAS_NATIVE();
   const items=batchList.filter(x=>x.hasResult&&(x.status==='已混淆'||x.status==='已还原'));
   if(!items.length){status('请先批量处理图片');return;}
   const png=$('bfmt').value==='png',ext=png?'png':'jpg',total=items.length;
   let done=0,ok=0;
+  batchBusy=true; bRender();
   window.onBatchSaved=(idx,good)=>{
     done++;if(good)ok++;
     $('bar').style.width=Math.round(done/total*100)+'%';
     $('bstat').textContent='保存到相册 '+done+'/'+total;
-    if(done>=total){$('bar').style.width='100%';status('批量保存完成：成功 '+ok+'/'+total,true);}
+    if(done>=total){
+      batchBusy=false; bRender();
+      $('bar').style.width='100%';status('批量保存完成：成功 '+ok+'/'+total,true);
+    }
   };
   $('bar').style.width='0';$('bstat').textContent='保存到相册 0/'+total;
   if(native){
