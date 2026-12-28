@@ -3211,6 +3211,8 @@ function doScramble(src,w,h,dec,algo,seed){
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 let orig=null;
+let resCv=null; // v86：处理结果离屏快照，供「处理结果 / 原图」来回切换与保存/分享使用
+let curTab='r';
 let _statusHideT=0;
 function status(t,ok){
   $('stxt').textContent=t;$('status').classList.toggle('ok',!!ok);
@@ -3223,13 +3225,38 @@ function actions(on){['enc','dec','reset','save','shareRes'].forEach(id=>{const 
 function topSmooth(){ try{ window.scrollTo({top:0,behavior:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth'}); }catch(e){ window.scrollTo(0,0); } }
 function show(){$('empty').style.display='none';cv.classList.add('show');}
 function draw(img){cv.width=img.width;cv.height=img.height;ctx.drawImage(img,0,0);show();}
+/* v86：把当前画布内容存成离屏结果快照（之后再切「原图」不会弄丢处理结果） */
+function snapResult(){
+  if(!resCv) resCv=document.createElement('canvas');
+  resCv.width=cv.width; resCv.height=cv.height;
+  const rc=resCv.getContext('2d');
+  rc.clearRect(0,0,resCv.width,resCv.height);
+  rc.drawImage(cv,0,0);
+}
+function freeResult(){ if(resCv){ try{resCv.width=0;resCv.height=0;}catch(e){} resCv=null; } }
+/* 按所选标签把「处理结果」或「原图」画回可见画布 */
+function showTabImage(t){
+  if(t==='o'){
+    if(orig) draw(orig);
+    return;
+  }
+  if(resCv && resCv.width && resCv.height){
+    if(cv.width!==resCv.width) cv.width=resCv.width;
+    if(cv.height!==resCv.height) cv.height=resCv.height;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.drawImage(resCv,0,0);
+    show();
+  }else if(orig){
+    draw(orig);
+  }
+}
 function load(data,name,size,cb){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';freeResult();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
-function setTab(t){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));}
+function setTab(t){curTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));}
 
 /* ===== 底部分页导航 ===== */
 function switchPage(p){
@@ -3491,7 +3518,7 @@ $('chgImg').addEventListener('click',()=>$('drop').click());
 $('cv').addEventListener('click',()=>{
   const c=$('cv'); if(!c.classList.contains('show')||!c.width||!c.height||!window.lbOpen) return;
   const big=c.width*c.height>4000000;
-  window.lbOpen(c.toDataURL(big?'image/jpeg':'image/png',big?0.92:undefined),'处理结果预览');
+  window.lbOpen(c.toDataURL(big?'image/jpeg':'image/png',big?0.92:undefined),curTab==='o'?'原图预览':'处理结果预览');
 });
 window.onNativePick=d=>load(d,'相册图片',null);
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
@@ -3508,6 +3535,7 @@ function process(dec){
     try{
       const w=cv.width,h=cv.height,d=ctx.getImageData(0,0,w,h);
       d.data.set(doScramble(d.data,w,h,dec,algo,seed));ctx.putImageData(d,0,0);
+      snapResult();setTab('r'); // v86：保存结果快照并回到「处理结果」标签
       const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
       status((dec?'还原':'混淆')+'完成 · '+label,true);
       addRecord(algo,seed,dec);
@@ -3517,11 +3545,12 @@ function process(dec){
 }
 $('enc').addEventListener('click',()=>process(false));
 $('dec').addEventListener('click',()=>process(true));
-$('reset').addEventListener('click',()=>{if(orig){draw(orig);status('已重置为原图',true);}});
+$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');status('已重置为原图',true);}});
 /* v85：清空当前图片，回到初始「点击选择图片」空态（与「重置为原图」不同） */
 function clearImage(){
   if($('loading')&&$('loading').classList.contains('on')) return;
   orig=null;
+  freeResult();
   try{ $('file').value=''; }catch(e){}
   const ro=$('resOps'); if(ro) ro.hidden=true;
   const pv=$('preview'); if(pv) pv.hidden=true;
@@ -3541,11 +3570,13 @@ function clearImage(){
 }
 $('clearImg').addEventListener('click',clearImage);
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-  if(!orig)return;setTab(t.dataset.t);if(t.dataset.t==='o')draw(orig);else show();
+  if(!orig)return;const tab=t.dataset.t||'r';setTab(tab);showTabImage(tab);
 }));
 function resultImageData(){
   const png=$('fmt').value==='png';
-  return {data:cv.toDataURL(png?'image/png':'image/jpeg',png?undefined:1.0),ext:png?'png':'jpg'};
+  // v86：保存/分享始终取「处理结果」快照，而不是当前正在预览的标签（看原图时也不会误存原图）
+  const src=(resCv&&resCv.width&&resCv.height)?resCv:cv;
+  return {data:src.toDataURL(png?'image/png':'image/jpeg',png?undefined:1.0),ext:png?'png':'jpg'};
 }
 function shareImageData(data,ext){
   if(window.Android&&window.Android.shareImage){
