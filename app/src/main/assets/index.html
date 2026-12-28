@@ -2245,6 +2245,70 @@
     .wrow .wlike .lknum{font-size:9px}
     .wrow .wlike .lknum.long{font-size:7.5px}
   }
+  /* v83：算法选择框界面优化——不再调用原生 select（系统灰白列表弹窗），改为自绘选择按钮 + 底部弹层；
+     选项带图标、名称、标签和一句话说明，选中态高亮 + 对勾，适配浅色/深色/玻璃主题、底部安全区与圆角动画 */
+  .algpick{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--v2-in);border:1px solid var(--line);cursor:pointer;text-align:left;color:var(--ink);-webkit-tap-highlight-color:transparent;transition:border-color .16s ease,background-color .16s ease,transform .12s ease}
+  .algpick:active{transform:scale(.99)}
+  .algpick .apico{width:32px;height:32px;flex:0 0 32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--b1);border:1px solid var(--ac-line)}
+  .algpick .apico .icx{width:17px;height:17px}
+  .algpick .aptxt{flex:1 1 auto;min-width:0;display:block}
+  .algpick .apname{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;line-height:1.3;color:var(--ink)}
+  .algpick .apnew{flex:0 0 auto;font-style:normal;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line);line-height:1.3}
+  .algpick .apdesc{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+  .algpick .apcar{flex:0 0 auto;width:16px;height:16px;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
+  .algpick .apcar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  html.glass .algpick{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.82)}
+  html.dark .algpick{background:var(--v2-in);border-color:var(--line)}
+  html.dark .algpick .apico{color:var(--ac-ink)}
+  /* 历史记录页的小筛选按钮：只显示算法名 + 下拉箭头 */
+  .histTools .algpick.histpick{width:auto;flex:0 0 auto;max-width:118px;height:44px;padding:0 10px;border-radius:15px;background:var(--v2-soft);border-color:transparent;gap:4px;justify-content:center}
+  .histTools .algpick.histpick:active{transform:scale(.97)}
+  .histTools .algpick.histpick .apico,.histTools .algpick.histpick .apdesc,.histTools .algpick.histpick .apnew{display:none}
+  .histTools .algpick.histpick .apname{font-size:12px;font-weight:800;color:var(--b1);white-space:nowrap}
+  .histTools .algpick.histpick .apcar{width:13px;height:13px}
+  .histTools .algpick.histpick .apcar svg{width:13px;height:13px}
+  html.dark .histTools .algpick.histpick .apname{color:var(--ac-ink)}
+  html.glass .histTools .algpick.histpick{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.82)}
+  /* 底部弹层 */
+  .algmask{position:fixed;inset:0;z-index:130;background:rgba(15,20,40,.48);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .22s ease}
+  .algmask[hidden]{display:none}
+  .algmask.on{opacity:1}
+  .algpanel{width:100%;max-width:520px;background:var(--surface,#fff);border-radius:24px 24px 0 0;padding:10px 14px calc(14px + var(--sab,0px));box-shadow:0 -18px 50px rgba(15,23,42,.26);border:1px solid var(--v2-line,#e5e7eb);border-bottom:0;transform:translateY(100%);transition:transform .26s cubic-bezier(.22,.8,.26,1);max-height:88vh;display:flex;flex-direction:column}
+  .algmask.on .algpanel{transform:translateY(0)}
+  .alggrip{width:38px;height:4px;flex:0 0 4px;border-radius:999px;background:var(--line,#e2e6ee);margin:2px auto 10px}
+  .algh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 10px;flex:0 0 auto}
+  .alght{min-width:0}
+  .alght b{display:block;font-size:16px;font-weight:800;color:var(--ink,#1f2430);letter-spacing:.2px;line-height:1.3}
+  .alght span{display:block;font-size:11.5px;color:var(--muted,#8a90a0);margin-top:3px;line-height:1.45}
+  .algx{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:var(--v2-in,#f2f4f8);color:var(--muted,#8a90a0);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .algx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .algopts{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px}
+  .algopt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 12px;border-radius:16px;background:var(--v2-in,#f6f7fb);border:1.5px solid transparent;cursor:pointer;color:var(--ink,#1f2430);-webkit-tap-highlight-color:transparent;transition:background-color .16s ease,border-color .16s ease,transform .12s ease}
+  .algopt:active{transform:scale(.985)}
+  .algopt .aoico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface,#fff);color:var(--b1);border:1px solid var(--v2-line,#e8ebf3)}
+  .algopt .aoico .icx{width:19px;height:19px}
+  .algopt .aotxt{flex:1 1 auto;min-width:0;display:block}
+  .algopt .aorow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .algopt .aoname{font-size:14px;font-weight:800;line-height:1.3}
+  .algopt .aotag{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line);line-height:1.3}
+  .algopt .aodesc{display:block;font-size:11.5px;color:var(--muted,#8a90a0);line-height:1.45;margin-top:3px}
+  .algopt .aock{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1.8px solid var(--line,#d9deea);display:inline-flex;align-items:center;justify-content:center;color:#fff;background:transparent;transition:background-color .16s ease,border-color .16s ease}
+  .algopt .aock .icx{width:12px;height:12px;opacity:0}
+  .algopt.on{background:var(--ac-soft);border-color:var(--ac-line)}
+  .algopt.on .aoico{background:var(--surface,#fff);border-color:var(--ac-line)}
+  .algopt.on .aock{background:var(--b1);border-color:var(--b1)}
+  .algopt.on .aock .icx{opacity:1}
+  html.dark .algpanel{background:#141b2e;border-color:#26314d}
+  html.dark .algopt{background:#101829}
+  html.dark .algopt.on{background:#1c2440;border-color:var(--ac-line)}
+  html.dark .algopt .aoico{background:#141b2e;border-color:#26314d;color:var(--ac-ink)}
+  html.dark .algx{background:#1c2440;color:#9aa4b5}
+  html.dark .alggrip{background:#26314d}
+  html.glass .algpanel{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.9)}
+  html.glass .algopt{background:rgba(255,255,255,.56);border-color:rgba(255,255,255,.6)}
+  html.glass .algopt.on{background:var(--ac-soft);border-color:var(--ac-line)}
+  html.glass .algopt .aoico{background:rgba(255,255,255,.86);border-color:rgba(255,255,255,.9)}
+  @media (prefers-reduced-motion: reduce){.algmask,.algpanel,.algopt{transition:none!important}}
 </style>
 <script>
 (function(){
@@ -2357,12 +2421,8 @@
     <div class="card">
       <div class="title">② 算法与参数</div>
       <label class="fld">混淆算法</label>
-      <select id="algo">
-        <option value="hilbert">Hilbert 曲线（小番茄 · 默认）</option>
-        <option value="gilbert">Gilbert 曲线（逆序遍历）</option>
-        <option value="arnold">Arnold 仿射（斜纹规律）</option>
-        <option value="random">随机置乱（种子密钥）</option>
-      </select>
+      <input type="hidden" id="algo" value="hilbert">
+      <button type="button" class="algpick" id="algoPick" aria-haspopup="dialog" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="seedrow">
         <label class="fld">种子密钥（还原需输入相同值）</label>
         <input type="text" id="seed" value="2024" inputmode="numeric">
@@ -2408,12 +2468,8 @@
     <div class="card">
       <div class="title">② 算法与参数</div>
       <label class="fld">混淆算法（对全部图片生效）</label>
-      <select id="balgo">
-        <option value="hilbert">Hilbert 曲线（小番茄 · 默认）</option>
-        <option value="gilbert">Gilbert 曲线（逆序遍历）</option>
-        <option value="arnold">Arnold 仿射（斜纹规律）</option>
-        <option value="random">随机置乱（种子密钥）</option>
-      </select>
+      <input type="hidden" id="balgo" value="hilbert">
+      <button type="button" class="algpick" id="balgoPick" aria-haspopup="dialog" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="bseedrow">
         <label class="fld">种子密钥（还原需输入相同值）</label>
         <input type="text" id="bseed" value="2024" inputmode="numeric">
@@ -2622,13 +2678,8 @@
   <div class="subbody">
     <div class="histTools">
       <input type="text" id="histSearch" placeholder="搜索日期 / 算法 / 混淆或还原" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <select id="histAlgo" aria-label="按算法筛选">
-        <option value="all">全部算法</option>
-        <option value="hilbert">Hilbert</option>
-        <option value="gilbert">Gilbert</option>
-        <option value="arnold">Arnold</option>
-        <option value="random">随机置乱</option>
-      </select>
+      <input type="hidden" id="histAlgo" value="all">
+      <button type="button" class="algpick histpick" id="histPick" aria-haspopup="dialog" aria-label="按算法筛选"></button>
     </div>
     <div class="histCount" id="histCount" hidden></div>
     <div class="recSum" id="recSum" style="display:none"></div>
@@ -2957,6 +3008,18 @@
 
 <!-- ===== 通用层 ===== -->
 <div class="loading" id="loading"><div><div class="spin"></div><p>正在处理像素…</p></div></div>
+
+<!-- v83：算法选择弹层（自绘底部弹层，替代原生 select 系统列表） -->
+<div class="algmask" id="algMask" hidden>
+  <div class="algpanel" role="dialog" aria-modal="true" aria-labelledby="algTitle">
+    <div class="alggrip"></div>
+    <div class="algh">
+      <div class="alght"><b id="algTitle">选择混淆算法</b><span id="algSub"></span></div>
+      <button type="button" class="algx" id="algX" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="algopts" id="algOpts" role="listbox" aria-labelledby="algTitle"></div>
+  </div>
+</div>
 <div class="status" id="status"><span class="dot"></span><span id="stxt">就绪</span></div>
 
 <!-- 更新弹窗 -->
@@ -3695,7 +3758,7 @@ function hintBtn(id){
 async function restoreRec(id){
   let r;try{r=await reqP((await os('readonly')).get(id));}catch(e){return;}
   if(!r)return;
-  $('algo').value=r.algo;$('seed').value=r.seed;$('seedrow').classList.toggle('on',r.algo==='random');
+  $('algo').value=r.algo;$('seed').value=r.seed;$('seedrow').classList.toggle('on',r.algo==='random'); try{ algPickPaint('algo'); }catch(e){}
   closeHist();switchPage('main');
   const src=recSrc(r.full),isBlob=r.full instanceof Blob;
   load(src,'历史记录',null,()=>{
@@ -7232,6 +7295,97 @@ $('bsave').addEventListener('click',()=>{
   $('tjAll').addEventListener('click',tjSaveAllRun);
   $('tjViewGo').addEventListener('click',tjSubmitPwd);
   $('tjViewPwd').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); tjSubmitPwd(); } });
+
+
+/* ===== v83：算法选择自绘弹层（替代原生 select 系统列表） ===== */
+const ALG_META={
+  hilbert:{name:'Hilbert 曲线',tag:'默认',desc:'小番茄经典填充顺序，还原无需种子',ico:'clover'},
+  gilbert:{name:'Gilbert 曲线',tag:'逆序',desc:'同一曲线逆序遍历 + 偏移，还原无需种子',ico:'layers'},
+  arnold:{name:'Arnold 仿射',tag:'斜纹',desc:'斜纹规律置换，还原无需种子',ico:'sparkles'},
+  random:{name:'随机置乱',tag:'种子',desc:'按种子密钥随机打乱，还原需填相同种子',ico:'shuffle'}
+};
+const ALG_ALL=Object.assign({all:{name:'全部算法',tag:'',desc:'显示所有算法的历史记录',ico:'list'}},ALG_META);
+const ALG_FILTER_NAME={all:'全部算法',hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机置乱'};
+const APICK={
+  algo:{inputEl:'algo',btnEl:'algoPick',title:'选择混淆算法',sub:'单图混淆与还原共用，点选后立即生效',filter:false},
+  balgo:{inputEl:'balgo',btnEl:'balgoPick',title:'选择混淆算法',sub:'对批量列表里的全部图片生效',filter:false},
+  histAlgo:{inputEl:'histAlgo',btnEl:'histPick',title:'按算法筛选',sub:'只影响历史记录的显示，不改变算法参数',filter:true}
+};
+let algSheetFor='';
+function algPickPaint(key){
+  const cfg=APICK[key],btn=$(cfg.btnEl),inp=$(cfg.inputEl); if(!btn||!inp) return;
+  const src=cfg.filter?ALG_ALL:ALG_META;
+  const v=(inp.value && src[inp.value])?inp.value:(cfg.filter?'all':'hilbert');
+  const m=src[v];
+  const nm=cfg.filter?(ALG_FILTER_NAME[v]||m.name):m.name;
+  btn.innerHTML='<span class="apico">'+__ic(m.ico)+'</span>'
+    +'<span class="aptxt"><span class="apname">'+nm+(m.tag?'<i class="apnew">'+m.tag+'</i>':'')+'</span><span class="apdesc">'+m.desc+'</span></span>'
+    +'<span class="apcar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>';
+  btn.setAttribute('aria-label',cfg.title+'：'+nm);
+}
+function algSheetOpen(key){
+  const cfg=APICK[key]; if(!cfg) return;
+  const mask=$('algMask'),box=$('algOpts'); if(!mask||!box) return;
+  algSheetFor=key;
+  const inp=$(cfg.inputEl); const cur=inp?inp.value:'';
+  const src=cfg.filter?ALG_ALL:ALG_META;
+  $('algTitle').textContent=cfg.title; $('algSub').textContent=cfg.sub;
+  box.innerHTML='';
+  Object.keys(src).forEach(k=>{
+    const m=src[k];
+    const b=document.createElement('button'); b.type='button';
+    b.className='algopt'+(k===cur?' on':''); b.dataset.v=k;
+    b.setAttribute('role','option'); b.setAttribute('aria-selected',k===cur?'true':'false');
+    const nm=cfg.filter?(ALG_FILTER_NAME[k]||m.name):m.name;
+    b.innerHTML='<span class="aoico">'+__ic(m.ico)+'</span>'
+      +'<span class="aotxt"><span class="aorow"><span class="aoname">'+nm+'</span>'+(m.tag?'<span class="aotag">'+m.tag+'</span>':'')+'</span><span class="aodesc">'+m.desc+'</span></span>'
+      +'<span class="aock" aria-hidden="true">'+__ic('check')+'</span>';
+    b.addEventListener('click',()=>algSheetPick(k));
+    box.appendChild(b);
+  });
+  box.scrollTop=0;
+  mask.hidden=false;
+  requestAnimationFrame(()=>mask.classList.add('on'));
+  try{ window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(true); }catch(e){}
+}
+function algSheetPick(k){
+  const cfg=APICK[algSheetFor]; if(!cfg) return;
+  const inp=$(cfg.inputEl);
+  if(inp && inp.value!==k){ inp.value=k; try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+  algPickPaint(algSheetFor);
+  algSheetClose();
+}
+function algSheetClose(){
+  const mask=$('algMask'); if(!mask||mask.hidden) return false;
+  mask.classList.remove('on');
+  setTimeout(()=>{ if(!mask.classList.contains('on')) mask.hidden=true; },240);
+  algSheetFor='';
+  try{
+    const subOpen=(typeof anySubOverlayOn==='function')?anySubOverlayOn():false;
+    window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(subOpen);
+  }catch(e){}
+  return true;
+}
+Object.keys(APICK).forEach(key=>{
+  const btn=$(APICK[key].btnEl);
+  if(btn) btn.addEventListener('click',()=>algSheetOpen(key));
+  algPickPaint(key);
+});
+(function(){
+  const mask=$('algMask'); if(!mask) return;
+  mask.addEventListener('click',e=>{ if(e.target===mask) algSheetClose(); });
+  const x=$('algX'); if(x) x.addEventListener('click',algSheetClose);
+  document.addEventListener('keydown',e=>{ if((e.key==='Escape'||e.key==='Backspace') && !mask.hidden) algSheetClose(); });
+})();
+// 原生返回键：弹层打开时经 closeHist 入口先关弹层，再恢复原有返回层级
+(function(){
+  const prev=window.closeHist;
+  window.closeHist=function(){
+    const mask=$('algMask');
+    if(mask && !mask.hidden && algSheetClose()) return;
+    return prev && prev.apply(this,arguments);
+  };
+})();
 
 })();
 
