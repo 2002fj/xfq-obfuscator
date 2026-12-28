@@ -1271,11 +1271,35 @@ public class MainActivity extends Activity {
                     res.put("localPage", localPage);
                     res.put("remotePage", remotePage);
                     if (remotePage > localPage && !pageUrl.isEmpty()) {
-                        byte[] data = httpGetBytes(pageUrl);
-                        if (data.length < 100) throw new Exception("页面文件过小");
-                        if (!pageMd5.isEmpty()) {
-                            String actual = md5Hex(data);
-                            if (!actual.equalsIgnoreCase(pageMd5)) throw new Exception("页面校验失败");
+                        // 页面下载：命中镜像优先，失败/校验不过则依次回退其余镜像（单个镜像慢或被阻断也能更新成功）
+                        byte[] data = null;
+                        String rel = repoRelativePath(pageUrl);
+                        List<String> cands = new ArrayList<>();
+                        cands.add(pageUrl);
+                        if (rel != null) {
+                            for (String b : MIRROR_BASES) {
+                                String u = b + rel;
+                                if (!cands.contains(u)) cands.add(u);
+                            }
+                        }
+                        Throwable lastErr = null;
+                        for (String u : cands) {
+                            try {
+                                byte[] d = httpGetBytes(u);
+                                if (d.length < 100) throw new Exception("页面文件过小");
+                                if (!pageMd5.isEmpty()) {
+                                    String actual = md5Hex(d);
+                                    if (!actual.equalsIgnoreCase(pageMd5)) throw new Exception("页面校验失败");
+                                }
+                                data = d;
+                                break;
+                            } catch (Throwable de) {
+                                lastErr = de;
+                            }
+                        }
+                        if (data == null) {
+                            String em = lastErr != null ? safe(lastErr.getMessage()) : "";
+                            throw new Exception(em.isEmpty() ? "页面下载失败" : em);
                         }
                         File dir = getFilesDir();
                         File tmp = new File(dir, PAGE_FILE + ".tmp");
@@ -1310,8 +1334,8 @@ public class MainActivity extends Activity {
         InputStream is = null;
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(20000);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(30000);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 XFQ-Updater");
             int code = conn.getResponseCode();
