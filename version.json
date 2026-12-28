@@ -2,7 +2,7 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 68,
   "versionName": "5.9.8",
-  "changelog": "首次 Actions 验证：流水线跑通",
+  "changelog": "1. 更新源改为 GitHub，后续安装包与页面都从这里获取\n2. 内置页面升级到 v70：顶部为通知栏留白、选图后算法卡固定、玻璃主题液态玻璃\n3. 页面热更新仍可用，无需重装",
   "apkUrl": "https://raw.githubusercontent.com/2002fj/xfq-obfuscator/main/xfq-v5.9.8.apk",
   "size": 2080935,
   "pageVersion": 70,
