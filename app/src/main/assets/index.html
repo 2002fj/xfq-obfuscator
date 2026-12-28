@@ -492,7 +492,13 @@
   #bqViewSeg button.on i,#tjViewSeg button.on i{opacity:.92}
   .wrow .wseen{font-size:9px;font-weight:800;letter-spacing:0;padding:2px 7px;border-radius:999px;background:var(--v2-in);color:var(--muted);line-height:1.5;flex:0 0 auto}
   .wrow .wseen.un{background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line)}
-  .wrow .wnew{font-size:9px;font-weight:800;letter-spacing:0;padding:1px 5px;border-radius:6px;background:#e8f8ef;color:#16a35a;line-height:1.55;flex:0 0 auto;margin-right:3px}
+  /* v77：新增徽标移到码行（码 + 复制 + 新增），占「未看」的位置——新增必为未看，看过后「新增」消失并显示「已看」，
+     不再挤占 meta 行，时间/类型/分类在 360~390 宽都完整显示 */
+  .wrow .wnew{display:none;font-size:9px;font-weight:800;letter-spacing:0;padding:2px 6px;border-radius:999px;background:#e8f8ef;color:#16a35a;line-height:1.5;flex:0 0 auto;border:1px solid #bdebd1}
+  .wrow.isnew .wcode .wnew{display:inline-flex;align-items:center}
+  .wrow.isnew .wcode .wseen{display:none}
+  /* v77：图夹 meta 文案较长（时间 · N图/N视 · 大小 · 文件名），窄屏允许换行完整显示，不再用省略号截断 */
+  #tjCloudList .wrow .wmetaTxt{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
   /* 图夹：多选批量查看 */
   /* v76：批量条吸顶（滚动勾选时计数/操作始终可见）+ 窄屏换行不溢出；批量模式下隐藏行尾操作避免误触 */
   .tjbatchbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:6px;margin:0 12px 8px;padding:8px 10px;
@@ -991,6 +997,14 @@
     .tjmulti .bqovtit{display:none}
     .mwtools{margin-left:auto}
     .mwtools button{padding:8px 7px;font-size:11.5px}
+    /* v77：窄屏收紧水印墙/图夹行内留白，给 meta 行的 时间/类型/分类 与码行腾出宽度 */
+    .wrow{gap:8px}
+    .wrow .wcode{gap:6px}
+    .wrow .wmeta{gap:5px;font-size:10.5px}
+    .wrow .wact{gap:5px}
+    .wrow .wgo{padding:0 10px}
+    .wrow .wcat,.wrow .wtype{padding:3px 6px}
+    .wrow .wcopy{width:26px;height:26px}
     .verCard{gap:9px}
     .verCard .vk{font-size:13.5px}
     .verCard .vd{font-size:11.5px}
@@ -5169,14 +5183,8 @@ $('bsave').addEventListener('click',()=>{
   }
   function bqWallPaintNew(){
     const box=$('bqWallList'); if(!box) return;
-    box.querySelectorAll('.wrow').forEach(row=>{
-      const n=bqIsNew(row.dataset.code);
-      row.classList.toggle('isnew',n);
-      const meta=row.querySelector('.wmeta'); if(!meta) return;
-      const tag=meta.querySelector('.wnew');
-      if(n&&!tag){ const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; meta.insertBefore(nt,meta.firstChild); meta.insertBefore(document.createTextNode(' '),nt.nextSibling); }
-      if(!n&&tag){ const nx=tag.nextSibling; if(nx&&nx.nodeType===3&&/^\s*$/.test(nx.nodeValue||'')) nx.parentNode.removeChild(nx); tag.parentNode.removeChild(tag); }
-    });
+    /* v77：新增徽标在码行，由 .wrow.isnew 驱动显示（同时隐藏「未看」），这里只切类 */
+    box.querySelectorAll('.wrow').forEach(row=>{ row.classList.toggle('isnew',bqIsNew(row.dataset.code)); });
   }
   /* ---------- 已查看 / 未查看（仅本机记录，不上传） ---------- */
   function bqViewedLoad(){
@@ -5288,10 +5296,10 @@ $('bsave').addEventListener('click',()=>{
       cp.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
       cp.addEventListener('click',e=>{ e.stopPropagation(); try{ window.Android.copyText(it.code); }catch(x){} tip('已复制水印码 '+it.code); });
       wc.appendChild(cp);
+      const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; wc.appendChild(nt);
       const sn=document.createElement('span'); sn.className='wseen'+(seen?'':' un'); sn.textContent=seen?'已看':'未看';
       wc.appendChild(sn);
       const meta=document.createElement('div'); meta.className='wmeta';
-      if(bqIsNew(it.code)){ const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; meta.appendChild(nt); meta.appendChild(document.createTextNode(' ')); }
       const txt=document.createElement('span'); txt.className='wmetaTxt';
       txt.textContent=it.t?fmtTime(it.t):'';
       meta.appendChild(txt);
@@ -5664,14 +5672,8 @@ $('bsave').addEventListener('click',()=>{
   }
   function tjWallPaintNew(){
     const box=$('tjCloudList'); if(!box) return;
-    box.querySelectorAll('.wrow').forEach(row=>{
-      const n=tjIsNew(row.dataset.code);
-      row.classList.toggle('isnew',n);
-      const meta=row.querySelector('.wmeta'); if(!meta) return;
-      const tag=meta.querySelector('.wnew');
-      if(n&&!tag){ const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; meta.insertBefore(nt,meta.firstChild); meta.insertBefore(document.createTextNode(' '),nt.nextSibling); }
-      if(!n&&tag){ const nx=tag.nextSibling; if(nx&&nx.nodeType===3&&/^\s*$/.test(nx.nodeValue||'')) nx.parentNode.removeChild(nx); tag.parentNode.removeChild(tag); }
-    });
+    /* v77：新增徽标在码行，由 .wrow.isnew 驱动显示（同时隐藏「未看」），这里只切类 */
+    box.querySelectorAll('.wrow').forEach(row=>{ row.classList.toggle('isnew',tjIsNew(row.dataset.code)); });
   }
   /* ---------- 图夹墙：已看/未看（仅本机记录，不上传） ---------- */
   function tjViewedLoad(){
@@ -5759,15 +5761,15 @@ $('bsave').addEventListener('click',()=>{
     cp.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
     cp.addEventListener('click',e=>{ e.stopPropagation(); try{ window.Android.copyText(it.code); }catch(x){} tip('已复制图夹码 '+it.code); });
     wc.appendChild(cp);
+    const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; wc.appendChild(nt);
     const sn=document.createElement('span'); sn.className='wseen'+(seen?'':' un'); sn.textContent=seen?'已看':'未看';
     wc.appendChild(sn);
     const meta=document.createElement('div'); meta.className='wmeta';
-    if(tjIsNew(it.code)){ const nt=document.createElement('span'); nt.className='wnew'; nt.textContent='新增'; meta.appendChild(nt); meta.appendChild(document.createTextNode(' ')); }
     const txt=document.createElement('span'); txt.className='wmetaTxt';
     const mp=[]; if(it.t) mp.push(fmtTime(it.t));
     const cnt=[]; if(it.imgN) cnt.push(it.imgN+' 图'); if(it.vidN) cnt.push(it.vidN+' 视'); if(it.othN) cnt.push(it.othN+' 文件');
     if(cnt.length) mp.push(cnt.join('/'));
-    if(it.size) mp.push(fmt(it.size));
+    if(it.size) mp.push(fmt(it.size).replace(/ /g,'\u00a0')); /* v77：大小与单位不断开（窄屏换行时整体挪到下一行） */
     if(!cnt.length && it.name) mp.push(it.name);
     const catName=(it.cat && it.cat!=='n')?(BQ_CATS[it.cat]||''):'';
     txt.textContent=mp.filter(Boolean).join(' · ')||(catName?'':'—');
