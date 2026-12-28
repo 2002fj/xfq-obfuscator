@@ -98,7 +98,14 @@ public class MainActivity extends Activity {
     // 批量原图缓存：只保留文件引用，不把大图常驻内存
     private File batchDir;
     private int batchSeq = 0;
-    private final Map<Integer, int[]> batchMeta = new HashMap<>(); // idx -> {w, h, hasOut}
+    private static final int BATCH_MAX = 50;          // 与页面 BATCH_MAX 一致：一次最多保留 50 张
+    private static final int BATCH_MAX_SIDE = 3200;   // 与单图一致的安全分辨率上限
+    private static final int BATCH_DECODE_CAP = 4096; // 采样解码后长边不超过此值，再精确缩到 3200
+    private final Map<Integer, int[]> batchMeta = new java.util.concurrent.ConcurrentHashMap<>(); // idx -> {w, h, hasOut}
+    private final Object batchLock = new Object();
+    private int batchGen = 0;                         // 每次清空自增：后台导入发现代次变化立即中止
+    private final ExecutorService batchExec = Executors.newSingleThreadExecutor(); // 后台串行导入，避免主线程 ANR/卡死
+    private boolean batchAppendNext = false;          // 本次唤起选择器是否为「+ 添加」追加模式
 
     // ===== 视频混淆 =====
     private final ExecutorService videoExec = Executors.newSingleThreadExecutor();
@@ -380,13 +387,17 @@ public class MainActivity extends Activity {
         }
 
         // ===== 批量多选：原图原样缓存为文件，JS 只收缩略图 =====
+        // 解码/缩放/写 PNG 全部放到后台线程逐张做：主线程只负责接收结果并更新进度。
+        // 这样即使一次选几十张高像素照片，也不会因主线程长时间阻塞触发 ANR 或整图解码 OOM 闪退。
         if (requestCode == REQ_PICK_MULTI) {
             fromNativeMultiPick = false;
+            final boolean appendMode = batchAppendNext;
+            batchAppendNext = false;
             if (resultCode != RESULT_OK || data == null) {
-                web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)", null);
+                callJs("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)");
                 return;
             }
-            List<Uri> uris = new ArrayList<>();
+            final List<Uri> uris = new ArrayList<>();
             ClipData clip = data.getClipData();
             if (clip != null) {
                 for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
@@ -395,36 +406,19 @@ public class MainActivity extends Activity {
             }
             if (batchDir == null) {
                 batchDir = new File(getCacheDir(), "batch");
-                batchDir.mkdirs();
             }
+            batchDir.mkdirs();
             final int total = uris.size();
-            int ok = 0, fail = 0;
-            for (Uri u : uris) {
-                int idx = batchSeq++;
-                // 用与单图一致的 decodeStream 路径读取，避免解码失败
-                JSONObject info = decodeUriToCache(u, idx);
-                if (info == null) {
-                    // 失败了就把这个序号回退，避免缓存文件空洞/序号错乱
-                    batchSeq--;
-                    fail++;
-                    Log.w(TAG, "批量导入一张失败: " + u);
-                    continue;
-                }
-                try {
-                    int w = info.getInt("w"), h = info.getInt("h");
-                    String thumb = info.getString("thumb");
-                    batchMeta.put(idx, new int[]{w, h, 0});
-                    web.evaluateJavascript("window.onNativePickMultiOne && window.onNativePickMultiOne("
-                            + idx + "," + jsString(thumb) + "," + w + "," + h + ")", null);
-                    ok++;
-                } catch (Exception je) {
-                    batchSeq--;
-                    fail++;
-                    Log.e(TAG, "批量导入回传失败", je);
-                }
+            try {
+                batchExec.execute(new Runnable() {
+                    @Override public void run() {
+                        importBatchUris(uris, total, appendMode);
+                    }
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "批量导入任务提交失败", e);
+                callJs("window.onNativePickMultiDone && window.onNativePickMultiDone(" + total + ",0,0)");
             }
-            // 把失败数一并回传，便于前端提示具体原因
-            web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(" + total + "," + ok + "," + fail + ")", null);
             return;
         }
 
@@ -675,47 +669,182 @@ public class MainActivity extends Activity {
         }
     }
 
-    // 批量选图：用与单图完全一致的 decodeStream 读取 content Uri，
-    // 彻底规避 decodeFile(原始字节文件) 对某些格式/文件头解码失败导致"读取失败"。
-    // 缩放到与单图相同的安全上限 3200px，编码成标准 JPEG/PNG 存缓存，
-    // 保证 processBatchNative 里的 decodeFile 一定能读。返回 {w,h,thumb}，失败返回 null。
-    private JSONObject decodeUriToCache(Uri uri, int idx) {
-        InputStream is = null;
-        try {
-            // 与单图一致：先按 EXIF 取方向，解码缩放后旋转成直立位图（缓存、缩略图与回传宽高都用直立后的尺寸）
-            int orient = exifOrientationOfUri(uri);
-            is = getContentResolver().openInputStream(uri);
-            if (is == null) return null;
-            Bitmap bmp = BitmapFactory.decodeStream(is);
-            if (bmp == null) return null;
-            int w = bmp.getWidth(), h = bmp.getHeight();
-            if (w <= 0 || h <= 0) { bmp.recycle(); return null; }
+    // 后台线程：逐张导入批量选中的图片，限制最多保留 BATCH_MAX 张，超出的直接跳过并回传忽略数量。
+    private void importBatchUris(final List<Uri> uris, final int total, boolean appendMode) {
+        int gen;
+        synchronized (batchLock) { gen = batchGen; }
+        if (batchDir == null) batchDir = new File(getCacheDir(), "batch");
+        batchDir.mkdirs();
+        int ok = 0, fail = 0, ignored = 0;
+        for (Uri u : uris) {
+            synchronized (batchLock) {
+                if (gen != batchGen) return; // 期间被清空/重选，本轮作废
+                if (batchMeta.size() >= BATCH_MAX) { ignored++; continue; }
+            }
+            int idx;
+            synchronized (batchLock) {
+                if (gen != batchGen) return;
+                if (batchMeta.size() >= BATCH_MAX) { ignored++; continue; }
+                idx = batchSeq++;
+            }
+            JSONObject info = decodeUriToCache(u, idx, gen);
+            if (info == null) {
+                synchronized (batchLock) {
+                    if (gen == batchGen && batchSeq == idx + 1) batchSeq = idx; // 回退序号，避免空洞
+                }
+                synchronized (batchLock) {
+                    if (gen != batchGen) return;
+                }
+                fail++;
+                Log.w(TAG, "批量导入一张失败: " + u);
+                continue;
+            }
+            try {
+                final int w = info.getInt("w"), h = info.getInt("h");
+                final String thumb = info.getString("thumb");
+                synchronized (batchLock) {
+                    if (gen != batchGen) return;
+                    batchMeta.put(idx, new int[]{w, h, 0});
+                }
+                final String js = "window.onNativePickMultiOne && window.onNativePickMultiOne("
+                        + idx + "," + jsString(thumb) + "," + w + "," + h + ")";
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        synchronized (batchLock) { if (gen != batchGen) return; }
+                        try { if (web != null) web.evaluateJavascript(js, null); } catch (Throwable ignore) {}
+                    }
+                });
+                ok++;
+            } catch (Exception je) {
+                synchronized (batchLock) {
+                    if (gen == batchGen && batchSeq == idx + 1) batchSeq = idx;
+                }
+                fail++;
+                Log.e(TAG, "批量导入回传失败", je);
+            }
+        }
+        final int fOk = ok, fFail = fail, fIgnored = ignored, fTotal = total;
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                synchronized (batchLock) { if (gen != batchGen) return; } // 已清空/重选则不再回调
+                try {
+                    if (web != null) {
+                        web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone("
+                                + fTotal + "," + fOk + "," + fFail + "," + fIgnored + ")", null);
+                    }
+                } catch (Throwable ignore) {}
+            }
+        });
+    }
 
-            final int MAXP = 3200; // 与单图一致：比旧版 2000px 清晰约 60%，又不至于原图过大 OOM
-            Bitmap work = bmp;
-            if (w > MAXP || h > MAXP) {
-                float sc = Math.min((float) MAXP / w, (float) MAXP / h);
-                Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc)), true);
-                if (scaled != bmp) bmp.recycle();
-                work = scaled;
+    // 批量选图：用与单图完全一致的 decodeStream 读取 content Uri。
+    // 关键防闪退点：
+    //  1) 先 inJustDecodeBounds 只读宽高，再用 inSampleSize 采样解码，绝不把 5000 万像素原图整张读进内存；
+    //  2) 解码中若仍 OOM，自动降一档采样重试，失败只算单张失败，不拖垮整个进程；
+    //  3) 原图缓存 PNG 直接流式写入文件，不再经过 ByteArrayOutputStream.toByteArray() 在内存里多驻留一份；
+    //  4) 每步结束后立即 recycle，异常路径也不泄漏位图。
+    // 长边缩到与单图相同的 3200px 安全上限，编码成无损 PNG（置乱对像素精确，不能用 JPEG）。
+    private JSONObject decodeUriToCache(Uri uri, int idx, int gen) {
+        InputStream is = null;
+        Bitmap work = null;
+        try {
+            int orient = exifOrientationOfUri(uri);
+
+            // 1) 只读尺寸（不分配像素内存）
+            int bw = 0, bh = 0;
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                is = getContentResolver().openInputStream(uri);
+                if (is == null) return null;
+                BitmapFactory.decodeStream(is, null, bounds);
+                bw = bounds.outWidth; bh = bounds.outHeight;
+            } finally {
+                if (is != null) { try { is.close(); } catch (Exception ignored) {} is = null; }
+            }
+            if (bw <= 0 || bh <= 0) return null;
+
+            // 2) 计算采样率：保证采样后的解码结果长边不超过 BATCH_DECODE_CAP，再按需精确缩到 3200
+            int sample = 1;
+            while ((bw / sample) > BATCH_DECODE_CAP || (bh / sample) > BATCH_DECODE_CAP) sample *= 2;
+
+            // 3) 采样解码，仍 OOM 时降一档采样重试（最多 3 次）
+            for (int attempt = 0; attempt < 3 && work == null; attempt++) {
+                try {
+                    BitmapFactory.Options opt = new BitmapFactory.Options();
+                    opt.inSampleSize = sample;
+                    is = getContentResolver().openInputStream(uri);
+                    if (is == null) return null;
+                    work = BitmapFactory.decodeStream(is, null, opt);
+                } catch (OutOfMemoryError oom) {
+                    work = null;
+                    System.gc();
+                } catch (Throwable e) {
+                    Log.e(TAG, "decodeUriToCache decode", e);
+                    work = null;
+                } finally {
+                    if (is != null) { try { is.close(); } catch (Exception ignored) {} is = null; }
+                }
+                if (work == null && attempt < 2) sample *= 2;
+            }
+            if (work == null) return null;
+
+            synchronized (batchLock) {
+                if (gen != batchGen) { work.recycle(); return null; }
+            }
+
+            // 4) 超过 3200 才精确缩小；采样后不足 3200 的保持原样，不再放大浪费内存
+            int w = work.getWidth(), h = work.getHeight();
+            if (w <= 0 || h <= 0) { work.recycle(); return null; }
+            if (w > BATCH_MAX_SIDE || h > BATCH_MAX_SIDE) {
+                float sc = Math.min((float) BATCH_MAX_SIDE / w, (float) BATCH_MAX_SIDE / h);
+                int nw = Math.max(1, Math.round(w * sc)), nh = Math.max(1, Math.round(h * sc));
+                try {
+                    Bitmap scaled = Bitmap.createScaledBitmap(work, nw, nh, true);
+                    if (scaled != null && scaled != work) { work.recycle(); work = scaled; }
+                } catch (OutOfMemoryError oom) {
+                    // 缩不动就保留采样后的尺寸继续，避免直接失败
+                    System.gc();
+                }
             }
             work = applyExifOrientation(work, orient);
             w = work.getWidth(); h = work.getHeight();
 
-            // 缩略图（160px）供网格显示
-            float ts = Math.min(1f, 160f / Math.max(w, h));
-            Bitmap tb = Bitmap.createScaledBitmap(work, Math.max(1, Math.round(w * ts)), Math.max(1, Math.round(h * ts)), true);
-            ByteArrayOutputStream tbo = new ByteArrayOutputStream();
-            tb.compress(Bitmap.CompressFormat.JPEG, 65, tbo);
-            tb.recycle();
-            String thumb = "data:image/jpeg;base64," + Base64.encodeToString(tbo.toByteArray(), Base64.NO_WRAP);
+            // 5) 缩略图（160px）供网格显示
+            Bitmap tb = null;
+            String thumb;
+            try {
+                float ts = Math.min(1f, 160f / Math.max(w, h));
+                int tw = Math.max(1, Math.round(w * ts)), th = Math.max(1, Math.round(h * ts));
+                tb = Bitmap.createScaledBitmap(work, tw, th, true);
+                ByteArrayOutputStream tbo = new ByteArrayOutputStream();
+                tb.compress(Bitmap.CompressFormat.JPEG, 65, tbo);
+                thumb = "data:image/jpeg;base64," + Base64.encodeToString(tbo.toByteArray(), Base64.NO_WRAP);
+                tbo.close();
+            } finally {
+                if (tb != null && !tb.isRecycled()) { try { tb.recycle(); } catch (Throwable ignored) {} }
+            }
 
-            // 原图缓存：统一 PNG 无损编码。置乱对像素精确，绝不能用 JPEG 有损重编码，
-            // 否则导入的混淆图被压缩后像素改变会导致还原失真。PNG 也保证 decodeFile 必定能读。
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            work.compress(Bitmap.CompressFormat.PNG, 100, bos);
-            writeAll(new File(batchDir, idx + ".img"), bos.toByteArray());
-            work.recycle();
+            // 6) 原图缓存 PNG 直接写文件（避免 bos.toByteArray 内存翻倍）
+            synchronized (batchLock) {
+                if (gen != batchGen) return null;
+            }
+            File outFile = new File(batchDir, idx + ".img");
+            FileOutputStream fos = new FileOutputStream(outFile);
+            boolean wrote = false;
+            try {
+                wrote = work.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                fos.flush();
+            } finally {
+                try { fos.close(); } catch (Exception ignored) {}
+            }
+            if (!wrote || outFile.length() < 2) {
+                outFile.delete();
+                return null;
+            }
+            synchronized (batchLock) {
+                if (gen != batchGen) { outFile.delete(); return null; }
+            }
 
             JSONObject o = new JSONObject();
             o.put("w", w); o.put("h", h); o.put("thumb", thumb);
@@ -725,6 +854,7 @@ public class MainActivity extends Activity {
             return null;
         } finally {
             if (is != null) try { is.close(); } catch (Exception ignored) {}
+            if (work != null && !work.isRecycled()) { try { work.recycle(); } catch (Throwable ignored) {} }
         }
     }
 
@@ -793,11 +923,14 @@ public class MainActivity extends Activity {
     }
 
     private void clearBatch() {
-        batchSeq = 0;
-        batchMeta.clear();
-        if (batchDir != null && batchDir.exists()) {
-            File[] fs = batchDir.listFiles();
-            if (fs != null) for (File f : fs) f.delete();
+        synchronized (batchLock) {
+            batchGen++;      // 让正在后台跑的批量导入立即中止
+            batchSeq = 0;
+            batchMeta.clear();
+            if (batchDir != null && batchDir.exists()) {
+                File[] fs = batchDir.listFiles();
+                if (fs != null) for (File f : fs) f.delete();
+            }
         }
     }
 
@@ -1684,6 +1817,7 @@ public class MainActivity extends Activity {
             videoCancel.set(true);
             videoExec.shutdownNow();
         } catch (Throwable ignore) {}
+        try { batchExec.shutdownNow(); } catch (Throwable ignore) {}
         super.onDestroy();
     }
 
@@ -2218,10 +2352,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void pickFromGalleryMulti() {
+        public void pickFromGalleryMulti() { launchMultiPicker(false); }
+
+        // 「+ 添加」追加选图：保留已有缓存与序号，不清空之前的列表
+        @JavascriptInterface
+        public void pickMoreFromGalleryMulti() { launchMultiPicker(true); }
+
+        private void launchMultiPicker(final boolean append) {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    clearBatch();
+                    if (!append) clearBatch(); // 只有重新选图才清空；追加模式保留旧缓存
+                    batchAppendNext = append;
                     fromNativeMultiPick = true;
                     Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                     intent.setType("image/*");
@@ -2231,7 +2372,8 @@ public class MainActivity extends Activity {
                         startActivityForResult(Intent.createChooser(intent, "选择多张图片"), REQ_PICK_MULTI);
                     } catch (Exception e) {
                         fromNativeMultiPick = false;
-                        web.evaluateJavascript("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)", null);
+                        batchAppendNext = false;
+                        callJs("window.onNativePickMultiDone && window.onNativePickMultiDone(0,0)");
                         Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
                     }
                 }

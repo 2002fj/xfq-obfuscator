@@ -2309,6 +2309,12 @@
   html.glass .algopt.on{background:var(--ac-soft);border-color:var(--ac-line)}
   html.glass .algopt .aoico{background:rgba(255,255,255,.86);border-color:rgba(255,255,255,.9)}
   @media (prefers-reduced-motion: reduce){.algmask,.algpanel,.algopt{transition:none!important}}
+  /* v85：单图页「清空」按钮（与「换图」同尺寸，红色次要操作） */
+  .chgimg.clrbtn{color:#e5484d;background:#fff5f5;border-color:#ffd9dc}
+  .chgimg.clrbtn:active{transform:scale(.95)}
+  html.glass .chgimg.clrbtn{background:rgba(255,245,245,.78);border-color:rgba(255,217,220,.95);color:#e5484d}
+  html.dark .chgimg.clrbtn{background:#2a1620;border-color:#5a2b38;color:#ff8f9c}
+
 </style>
 <script>
 (function(){
@@ -2387,7 +2393,7 @@
   </div>
   <div class="wrap">
     <div class="card cardPreview">
-      <div class="title"><span id="mainTitle">① 选择图片</span><span class="tsub" id="meta" style="display:none"><span class="n" id="fname">—</span><span id="finf">—</span></span><button class="chgimg" id="chgImg" type="button" hidden>换图</button></div>
+      <div class="title"><span id="mainTitle">① 选择图片</span><span class="tsub" id="meta" style="display:none"><span class="n" id="fname">—</span><span id="finf">—</span></span><button class="chgimg clrbtn" id="clearImg" type="button" hidden>清空</button><button class="chgimg" id="chgImg" type="button" hidden>换图</button></div>
       <div class="slot" id="mainSlot">
         <div class="drop" id="drop">
           <input type="file" id="file" accept="image/*" hidden>
@@ -3219,7 +3225,7 @@ function show(){$('empty').style.display='none';cv.classList.add('show');}
 function draw(img){cv.width=img.width;cv.height=img.height;ctx.drawImage(img,0,0);show();}
 function load(data,name,size,cb){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
@@ -3512,6 +3518,28 @@ function process(dec){
 $('enc').addEventListener('click',()=>process(false));
 $('dec').addEventListener('click',()=>process(true));
 $('reset').addEventListener('click',()=>{if(orig){draw(orig);status('已重置为原图',true);}});
+/* v85：清空当前图片，回到初始「点击选择图片」空态（与「重置为原图」不同） */
+function clearImage(){
+  if($('loading')&&$('loading').classList.contains('on')) return;
+  orig=null;
+  try{ $('file').value=''; }catch(e){}
+  const ro=$('resOps'); if(ro) ro.hidden=true;
+  const pv=$('preview'); if(pv) pv.hidden=true;
+  const dr=$('drop'); if(dr) dr.hidden=false;
+  const cg=$('chgImg'); if(cg) cg.hidden=true;
+  const clr=$('clearImg'); if(clr) clr.hidden=true;
+  const mt=$('mainTitle'); if(mt) mt.textContent='① 选择图片';
+  const meta=$('meta'); if(meta) meta.style.display='none';
+  const fn=$('fname'); if(fn) fn.textContent='—';
+  const fi=$('finf'); if(fi) fi.textContent='—';
+  const em=$('empty'); if(em) em.style.display='';
+  try{ cv.width=0; cv.height=0; cv.classList.remove('show'); }catch(e){}
+  setTab('r');
+  actions(false);
+  status('已清空图片',true);
+  setTimeout(topSmooth,60);
+}
+$('clearImg').addEventListener('click',clearImage);
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   if(!orig)return;setTab(t.dataset.t);if(t.dataset.t==='o')draw(orig);else show();
 }));
@@ -3632,7 +3660,7 @@ async function addRecord(algo,seed,dec,full,tb){
   }catch(e){status('保存记录失败：'+(e&&e.message||'存储不可用'));}
 }
 /* 批量写记录：一次事务写入多条，避免逐条渲染；同样转 Blob 存 */
-async function addRecordsBatch(recs){
+async function addRecordsBatch(recs,doRender){
   if(!recs.length)return;
   try{
     const db=await openDB();
@@ -3645,7 +3673,7 @@ async function addRecordsBatch(recs){
       norm.forEach(r=>s.add(r));
       t.oncomplete=res;t.onerror=()=>rej(t.error);
     });
-    await renderRecs();
+    if(doRender!==false) await renderRecs();
   }catch(e){status('批量记录保存失败');}
 }
 function fmtTime(t){
@@ -4129,16 +4157,33 @@ window.onNativePickMultiOne=(idx,thumb,w,h)=>{
   batchList.push({idx:idx,src:null,out:null,thumb:thumb||'',w:w,h:h,name:'相册图片',status:'待处理'});
   bRender();
 };
-window.onNativePickMultiDone=(total,ok,fail)=>{
-  const f=fail||Math.max(0,(total||0)-(ok||0));
-  const over=batchOver; batchOver=false;
+window.onNativePickMultiDone=(total,ok,fail,ignored)=>{
+  const ig=Math.max(0,ignored||0);
+  const f=(fail!=null?fail:Math.max(0,(total||0)-(ok||0)-ig));
+  const over=ig>0||batchOver; batchOver=false;
+  if(!(total||0)&&!(ok||0)&&!f&&!ig){ status('未选择图片'); return; }
   let msg;
-  if(over) msg='已达上限 '+BATCH_MAX+' 张，超出的已忽略'+(f?('（另有 '+f+' 张读取失败）'):'');
-  else msg='已载入 '+(ok||0)+' 张'+(f?('，'+f+' 张读取失败（请确认是图片文件后重试）'):'');
+  if(over){
+    msg='已达上限 '+BATCH_MAX+' 张';
+    if(ok) msg+='，本次载入 '+ok+' 张';
+    if(ig) msg+='，超出 '+ig+' 张已忽略';
+    if(f) msg+='（另有 '+f+' 张读取失败）';
+  } else {
+    msg='已载入 '+(ok||0)+' 张'+(f?('，'+f+' 张读取失败（请确认是图片文件后重试）'):'');
+  }
   status(msg,!f&&!over);
-  if(f||over)bRender();
+  bRender();
 };
 $('bdrop').addEventListener('click',()=>{
+  if(batchBusy)return;
+  if(window.Android&&window.Android.pickMoreFromGalleryMulti&&batchList.length&&batchList.some(x=>x.idx!=null)){
+    // v85：已有原生缓存项时走追加模式，保留旧序号/缓存（旧版原生只会清空重来）
+    window.Android.pickMoreFromGalleryMulti(); return;
+  }
+  if(window.Android&&window.Android.pickFromGalleryMulti&&batchList.some(x=>x.idx!=null)){
+    status('追加选图需要更新到 v5.10.4，当前可先清空后重新选择');
+    return;
+  }
   if(window.Android&&window.Android.pickFromGalleryMulti)window.Android.pickFromGalleryMulti();
   else $('bfiles').click();
 });
@@ -4171,7 +4216,7 @@ $('balgo').addEventListener('change',()=>{$('bseedrow').classList.toggle('on',$(
 $('bclear').addEventListener('click',()=>{
   if(batchBusy)return;
   if(HAS_NATIVE()&&window.Android.clearBatchCache)window.Android.clearBatchCache();
-  batchList=[];bRender();$('bar').style.width='0';$('bstat').textContent='等待操作';status('批量列表已清空',true);
+  batchOver=false;batchList=[];bRender();$('bar').style.width='0';$('bstat').textContent='等待操作';status('批量列表已清空',true);
 });
 bRender(); // v79：初始化批量页按钮/计数状态（清空禁用、格式栏隐藏等）
 (function(){
@@ -4243,14 +4288,15 @@ function bProcess(dec){
   items.forEach(it=>{ it.err=''; });
   bRender();
   $('bar').style.width='0';$('bstat').textContent='批量'+op+'中 0/'+items.length;
-  let i=0,fail=0,firstErr='';const recs=[];
+  let i=0,fail=0,firstErr='',saved=0,recChunk=[];
   async function step(){
     if(i>=items.length){
-      // 批量写历史记录（一次事务）
-      if(recs.length)await addRecordsBatch(recs);
+      // 尾批记录落库，再统一刷新历史列表（全程最多同时持有 5 张无损预览，避免 50 张大字符串撑爆 WebView 内存）
+      if(recChunk.length){await addRecordsBatch(recChunk,false);saved+=recChunk.length;recChunk=[];}
+      if(saved) await renderRecs();
       batchBusy=false;
       bRender();
-      $('bstat').textContent='批量'+op+'完成 · '+label+(fail?(' · 失败'+fail+'（'+firstErr+'）'):'')+(recs.length?' · 已存记录':'');
+      $('bstat').textContent='批量'+op+'完成 · '+label+(fail?(' · 失败'+fail+'（'+firstErr+'）'):'')+(saved?' · 已存记录':'');
       if(fail)status('批量'+op+'有 '+fail+' 张失败：'+firstErr);
       else status('批量'+op+'完成，已存入记录',true);
       setTimeout(topSmooth,160);
@@ -4263,7 +4309,8 @@ function bProcess(dec){
     else{
       it.hasResult=true;it.thumb=r.tb;it.status=dec?'已还原':'已混淆';
       // 记录用无损预览，避免原图撑爆存储；batch:true 标记来源，便于在历史页识别
-      recs.push({algo,seed,dec,t:Date.now()+i,full:r.full,tb:r.tb,batch:true});
+      recChunk.push({algo,seed,dec,t:Date.now()+i,full:r.full,tb:r.tb,batch:true});
+      if(recChunk.length>=5){await addRecordsBatch(recChunk,false);saved+=recChunk.length;recChunk=[];}
     }
     bUpdateTile(it);
     $('bar').style.width=Math.round(i/items.length*100)+'%';
