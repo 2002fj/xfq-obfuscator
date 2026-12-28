@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 73,
   "versionName": "5.10.1",
-  "changelog": "1. 去掉常驻顶部应用栏，改用每页大标题 + 小番茄印记，首屏更清爽\n2. 页面上滚后自动浮现毛玻璃迷你顶栏（应用名 + 版本号），随时可点版本号检查更新\n3. 标题区适配状态栏安全区，字号与间距微调；「我的」页以渐变版本主卡作为品牌主体\n4. 压缩处理页与视频页副标题，避免窄屏换行",
+  "changelog": "1. 二级页统一头部：返回胶囊 + 左对齐大标题 + 紧凑操作按钮，标题不再被按钮挤压\n2. 历史记录 / 我的收藏 / 图夹缓存 / 表情包 / 图夹 / 使用帮助统一环境背景、卡片圆角与空状态样式\n3. 图夹与水印墙的搜索框、分类筛选、排序、全部/新增/未看/已看整合为统一分段控件\n4. 多窗口工作台头部改为两行、工具按钮整行均分；修复深色模式下分类下拉箭头发白",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.1.apk",
   "size": 557039,
   "apkSha256": "235d2e4cd49dc0d9dd2ab29ca1cdc88b686fc4ffedb56155b5f6dcbf0f98b2e4",
-  "pageVersion": 73,
+  "pageVersion": 74,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "23c4d015121decca511eb917e3a8df55"
+  "pageMd5": "b1ec54861e6b36af1f3e2fdc09f256ef"
 }
