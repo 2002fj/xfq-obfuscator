@@ -2185,6 +2185,14 @@
   .helpItem .hic .icx{width:19px;height:19px}
   .helpItem b{font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px}
   .helpItem p{font-size:12.5px;line-height:1.7;color:var(--muted)}
+  /* 弹窗内容过长防溢出：限制最大高度 + 内部滚动，操作按钮始终可见可点 */
+  .modal{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(24px + var(--sbh,0px)) 24px calc(24px + var(--sab,0px))}
+  .modal .mbox{margin:auto;max-height:calc(100vh - 48px);max-height:calc(100vh - 48px - var(--sbh,0px) - var(--sab,0px))}
+  @supports (height:100dvh){.modal .mbox{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px - var(--sbh,0px) - var(--sab,0px))}}
+  #chgModal .mbox{display:flex;flex-direction:column;overflow:hidden}
+  #chgModal .chgList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
+  #chgModal .mact{flex:none}
+  #updModal .mbox{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 </style>
 <script>
 (function(){
