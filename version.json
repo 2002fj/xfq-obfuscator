@@ -1,12 +1,12 @@
 {
   "appId": "com.xiaofanqie.obfuscator",
-  "versionCode": 69,
-  "versionName": "5.9.9",
+  "versionCode": 70,
+  "versionName": "5.9.10",
   "changelog": "1. 更新包安装前校验签名与摘要，拦截被替换的安装包\n2. 收紧 WebView 文件域权限，默认禁止明文流量，关闭备份导出\n3. 开启代码混淆与资源压缩，安装包体积显著减小\n4. 修复窄屏操作按钮文案裁切，长文案自动换行，补键盘焦点态",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.9.9.apk",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.9.10.apk",
   "size": 552943,
-  "apkSha256": "3d624abc28e5045739a282cb9ff54aee9f4840e1e6a6adecf5ef026b7daab9a1",
+  "apkSha256": "7b22bc1f82909c9a131ca8d9e1bd8bfbf4593d99ac2e7edfc2d75086528c0421",
   "pageVersion": 71,
-  "pageUrl": "https://raw.githubusercontent.com/2002fj/xfq-obfuscator/main/xfq-page.html",
+  "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
   "pageMd5": "eb2bae6872aac28b0896daf05f70cff8"
 }

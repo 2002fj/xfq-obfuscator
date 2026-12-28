@@ -1,0 +1,7 @@
+com.xiaofanqie.obfuscator
+mipmap ic_launcher
+mipmap ic_launcher_background
+mipmap ic_launcher_foreground
+mipmap ic_launcher_round
+xml file_paths
+xml network_security_config
