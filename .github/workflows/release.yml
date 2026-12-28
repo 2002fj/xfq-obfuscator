@@ -84,6 +84,7 @@ jobs:
 
           repo = '2002fj/xfq-obfuscator'
           raw  = f'https://raw.githubusercontent.com/{repo}/main/'
+          cdn  = f'https://cdn.jsdelivr.net/gh/{repo}@main/'
 
           # 从 build.gradle 读取版本号
           bg = open('app/build.gradle', encoding='utf-8').read()
@@ -118,7 +119,7 @@ jobs:
               'versionCode': vc,
               'versionName': vn,
               'changelog': changelog,
-              'apkUrl': raw + apk_name,
+              'apkUrl': cdn + apk_name,
               'size': size,
               'pageVersion': pv,
               'pageUrl': raw + 'xfq-page.html',
