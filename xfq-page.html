@@ -17,6 +17,7 @@
   .ver{position:absolute;top:calc(22px + var(--sbh,0px));right:18px;font-size:11px;background:rgba(255,255,255,.22);padding:4px 10px;border-radius:20px}
   .wrap{padding:14px}
   .card{background:#fff;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 4px 16px rgba(20,25,40,.06)}
+  .card p,.tip,.empty p,.noRec,.mwempty{overflow-wrap:anywhere;word-break:break-word}
   .title{font-size:13px;font-weight:700;color:#5a6070;display:flex;align-items:center;gap:8px;margin-bottom:12px}
   .title::before{content:"";width:3px;height:14px;border-radius:3px;background:linear-gradient(var(--b1),var(--b2))}
   .drop{border:2px dashed #ffcdb6;border-radius:14px;background:#fff8f4;padding:22px 14px;text-align:center;transition:.2s}
@@ -29,10 +30,13 @@
   label.fld{display:block;font-size:11px;color:var(--muted);margin:0 0 6px}
   select,input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:#fff;color:var(--ink);outline:none}
   select:focus,input:focus{border-color:var(--b1)}
+  /* 键盘可见焦点态：可访问性补全，鼠标点击不显示 */
+  button:focus-visible,[role="button"]:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--b1);outline-offset:2px}
   .seedrow{display:none;margin-top:10px}
   .seedrow.on{display:block}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .btn{border:0;border-radius:12px;padding:13px 8px;font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+  .grid>*{min-width:0}
+  .btn{border:0;border-radius:12px;padding:13px 8px;font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s;min-width:0;white-space:normal}
   .btn:active{transform:scale(.97)}
   .btn:disabled{opacity:.4}
   .btn.hint{animation:hintPulse .9s ease-in-out 3;box-shadow:0 0 0 3px rgba(255,107,53,.5)}
@@ -971,6 +975,10 @@
     .verCard .vk{font-size:13.5px}
     .verCard .vd{font-size:11.5px}
     .verCard .vgo{padding:7px 10px;font-size:11.5px}
+  }
+  /* 窄屏（≤430dp）：操作按钮上下堆叠，避免双列把「还原混淆」等文案挤裁 */
+  @media (max-width:430px){
+    .grid{grid-template-columns:1fr}
   }
 
   /* 外观主题：经典 / 玻璃质感 / 跟随系统深色 */
