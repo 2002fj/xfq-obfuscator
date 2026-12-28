@@ -406,7 +406,9 @@ final class VideoProcessor {
             res.outSize = new File(outputPath).length();
             res.width = W;
             res.height = H;
-            res.durationMs = durationUs / 1000;
+            // 有些封装没有写入总时长：退回按实际帧数/帧率估算，避免界面显示 0:00
+            res.durationMs = durationUs > 0 ? durationUs / 1000
+                    : Math.round(frames * 1000.0 / Math.max(1, encFps));
             res.frames = frames;
             completed = true;
         } catch (Cancelled ce) {

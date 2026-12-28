@@ -1843,29 +1843,23 @@ public class MainActivity extends Activity {
                     if (olds != null) for (File f : olds) { try { f.delete(); } catch (Throwable ignore) {} }
 
                     String name = queryDisplayName(uri);
-                    File dst = new File(dir, "src_" + System.currentTimeMillis() + ".mp4");
-                    if (!copyUriToFile(uri, dst)) throw new Exception("读取视频失败，请换一个视频试试");
+                    // 保留原始扩展名（.mov/.mkv/.webm 等），不要一律改名成 .mp4，否则部分机型识别元数据会失败
+                    String ext = videoExtFor(uri, name);
+                    File dst = new File(dir, "src_" + System.currentTimeMillis() + ext);
+                    if (!copyUriToFile(uri, dst)) throw new Exception("读取视频失败，请换一个视频试试（视频过大或存储空间不足时请先清理空间）");
 
-                    int w = 0, h = 0, rot = 0, fps = 0;
-                    long durMs = 0;
-                    MediaMetadataRetriever mmr = null;
-                    try {
-                        mmr = new MediaMetadataRetriever();
-                        mmr.setDataSource(dst.getPath());
-                        durMs = parseLongSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION), 0);
-                        w = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 0);
-                        h = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 0);
-                        rot = parseIntSafe(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
-                        String fr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE);
-                        if (fr != null) {
-                            try { fps = Math.round(Float.parseFloat(fr)); } catch (Throwable ignore) {}
-                        }
-                    } catch (Throwable te) {
-                        Log.e(TAG, "video meta", te);
-                    } finally {
-                        if (mmr != null) try { mmr.release(); } catch (Throwable ignore) {}
+                    // v5.10.5：MediaMetadataRetriever 在部分封装/编码（MKV/MOV/AV1 等）上会取不到宽高或时长；
+                    // 增加 MediaExtractor 轨道信息兜底，并允许时长未知时继续（处理器会按实际帧推进）。
+                    long[] meta = readVideoMeta(dst.getPath(), null);
+                    if (meta[0] <= 0 || meta[1] <= 0 || meta[4] <= 0) {
+                        long[] meta2 = readVideoMeta(null, uri); // 再用原始 content Uri 试一次
+                        for (int i = 0; i < 5; i++) if (meta[i] <= 0) meta[i] = meta2[i];
                     }
-                    if (w <= 0 || h <= 0 || durMs <= 0) throw new Exception("无法识别该视频，请换一个视频试试");
+                    int w = (int) meta[0], h = (int) meta[1], rot = (int) meta[2], fps = (int) meta[3];
+                    long durMs = meta[4];
+                    if (w <= 0 || h <= 0) {
+                        throw new Exception("无法识别该视频（可能是手机不支持的封装或编码，如 MKV/FLV/AV1），建议先用相册或剪辑软件导出为 MP4（H.264）再试");
+                    }
 
                     videoInputPath = dst.getPath();
                     videoInputName = name;
@@ -1894,6 +1888,104 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    // 按原始文件名 / MIME 推断视频扩展名（仅用于缓存文件命名，便于系统解码器按真实封装识别）
+    private String videoExtFor(Uri uri, String name) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        String[] known = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".3gp", ".3g2", ".ts", ".m2ts", ".avi", ".flv", ".wmv"};
+        for (String k : known) if (lower.endsWith(k)) return k;
+        String mime = null;
+        try { mime = getContentResolver().getType(uri); } catch (Throwable ignore) {}
+        if (mime != null) {
+            mime = mime.toLowerCase(Locale.ROOT);
+            if (mime.contains("mp4")) return ".mp4";
+            if (mime.contains("quicktime")) return ".mov";
+            if (mime.contains("matroska")) return ".mkv";
+            if (mime.contains("webm")) return ".webm";
+            if (mime.contains("3gpp2")) return ".3g2";
+            if (mime.contains("3gpp")) return ".3gp";
+            if (mime.contains("mp2t")) return ".ts";
+            if (mime.contains("avi")) return ".avi";
+            if (mime.contains("flv")) return ".flv";
+        }
+        return ".mp4";
+    }
+
+    // 读取视频元数据：返回 {w, h, rotation, fps, durationMs}。
+    // 先 MediaMetadataRetriever，缺失字段再用 MediaExtractor 轨道信息补齐；path 为空时读取原始 content Uri。
+    private long[] readVideoMeta(String path, Uri uri) {
+        long[] out = new long[]{0, 0, 0, 0, 0};
+        android.media.MediaMetadataRetriever mmr = null;
+        try {
+            mmr = new android.media.MediaMetadataRetriever();
+            if (path != null) mmr.setDataSource(path);
+            else mmr.setDataSource(MainActivity.this, uri);
+            long w = parseIntSafe(mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), 0);
+            long h = parseIntSafe(mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), 0);
+            long rot = parseIntSafe(mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
+            String fr = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE);
+            long fps = 0;
+            if (fr != null) { try { fps = Math.round(Float.parseFloat(fr)); } catch (Throwable ignore) {} }
+            long dur = parseLongSafe(mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION), 0);
+            long[] r = new long[]{w, h, rot, fps, dur};
+            if (w > 0 && h > 0 && dur > 0) return r;
+            out = r;
+        } catch (Throwable te) {
+            Log.e(TAG, "readVideoMeta mmr", te);
+        } finally {
+            if (mmr != null) try { mmr.release(); } catch (Throwable ignore) {}
+        }
+        // MediaExtractor 兜底：直接读视频轨道的 MediaFormat（不依赖解码器）
+        android.media.MediaExtractor ex = null;
+        try {
+            ex = new android.media.MediaExtractor();
+            if (path != null) ex.setDataSource(path);
+            else ex.setDataSource(MainActivity.this, uri, null);
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                android.media.MediaFormat f = ex.getTrackFormat(i);
+                if (f == null) continue;
+                String mime = null;
+                try { mime = f.getString(android.media.MediaFormat.KEY_MIME); } catch (Throwable ignore) {}
+                if (mime == null || !mime.startsWith("video/")) continue;
+                if (out[0] <= 0) out[0] = getIntSafe(f, android.media.MediaFormat.KEY_WIDTH, 0);
+                if (out[1] <= 0) out[1] = getIntSafe(f, android.media.MediaFormat.KEY_HEIGHT, 0);
+                if (out[2] <= 0) out[2] = getIntSafe(f, "rotation-degrees", 0);
+                if (out[3] <= 0) {
+                    int fr2 = getIntSafe(f, android.media.MediaFormat.KEY_FRAME_RATE, 0);
+                    if (fr2 > 0) out[3] = fr2;
+                }
+                if (out[4] <= 0) {
+                    try {
+                        long us = f.getLong(android.media.MediaFormat.KEY_DURATION);
+                        if (us > 0) out[4] = us / 1000L;
+                    } catch (Throwable ignore) {}
+                    if (out[4] <= 0) {
+                        try {
+                            float usf = f.getFloat(android.media.MediaFormat.KEY_DURATION);
+                            if (usf > 0) out[4] = (long) (usf / 1000f);
+                        } catch (Throwable ignore) {}
+                    }
+                }
+                break;
+            }
+        } catch (Throwable te) {
+            Log.e(TAG, "readVideoMeta extractor", te);
+        } finally {
+            if (ex != null) try { ex.release(); } catch (Throwable ignore) {}
+        }
+        return out;
+    }
+
+    private static int getIntSafe(android.media.MediaFormat f, String key, int def) {
+        try {
+            if (f.containsKey(key)) {
+                try { return f.getInteger(key); } catch (Throwable ignore) {}
+                try { return Math.round(f.getFloat(key)); } catch (Throwable ignore) {}
+                try { return (int) f.getLong(key); } catch (Throwable ignore) {}
+            }
+        } catch (Throwable ignore) {}
+        return def;
     }
 
     private String queryDisplayName(Uri uri) {
