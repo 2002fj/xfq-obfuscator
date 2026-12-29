@@ -1,11 +1,11 @@
 {
   "appId": "com.xiaofanqie.obfuscator",
-  "versionCode": 81,
-  "versionName": "5.10.9",
+  "versionCode": 82,
+  "versionName": "5.10.10",
   "changelog": "1. 相册选图调整：单图和视频优先直接打开系统相册，批量选图改用系统文件选择器，绕开系统「照片选择器」缩略图空白导致无法选图的问题。",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.9.apk",
-  "size": 597999,
-  "apkSha256": "e5e8e7039e75ef9a0a6e031f301a1a7df787619b5e678862972dd5e67fc7e89b",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.10.apk",
+  "size": 602095,
+  "apkSha256": "cc5622301421a06b7671cfe138e0b3e3fc9a278acfad9aebfed13602bc74e53d",
   "pageVersion": 101,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
   "pageMd5": "8604cd69553d23d17bc384b80ad564c2"
