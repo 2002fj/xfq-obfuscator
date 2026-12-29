@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 80,
   "versionName": "5.10.8",
-  "changelog": "历史记录新增自动保存开关：开启时混淆/还原处理结果自动存入历史；关闭后不再自动保存，可在单图结果区或批量页手动点「存入历史记录」保存。",
+  "changelog": "1. 视频混淆 / 还原结果新增「存入历史记录」按钮：可手动把视频保存到本机历史记录并全屏播放、重命名、收藏、分类、删除，不受自动保存开关影响；历史记录支持按「四叶草视频」筛选，删除或清空记录时同步清理视频文件。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.8.apk",
   "size": 593903,
   "apkSha256": "5bfe2de6c7afb5bfb876390e232c3e2819c28033461985b11e6221aee88f144c",
-  "pageVersion": 99,
+  "pageVersion": 100,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "c042b78c2cd6b299b7ac4ee2e8f450a8"
+  "pageMd5": "41481a08133e56ace47873c71702d599"
 }

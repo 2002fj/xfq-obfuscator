@@ -2112,6 +2112,48 @@ public class MainActivity extends Activity {
         } catch (Throwable ignore) {}
     }
 
+    // ===== v5.10.9：视频历史记录持久化 =====
+    private File videoHistoryDir() {
+        File baseDir = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+        if (baseDir == null) baseDir = getFilesDir();
+        File dir = new File(baseDir, "video_history");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    // 从视频首帧生成历史记录缩略图（JPEG dataURL），失败返回空字符串
+    private String videoHistoryThumb(final File file) {
+        MediaMetadataRetriever mmr = null;
+        Bitmap bmp = null;
+        try {
+            mmr = new MediaMetadataRetriever();
+            mmr.setDataSource(file.getPath());
+            bmp = mmr.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (bmp == null) bmp = mmr.getFrameAtTime();
+            if (bmp == null) return "";
+            int rot = (int) parseIntSafe(mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION), 0);
+            if (((rot % 360) + 360) % 360 != 0) {
+                Matrix mx = new Matrix();
+                mx.postRotate(rot);
+                Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), mx, true);
+                if (rotated != bmp) { bmp.recycle(); bmp = rotated; }
+            }
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            float s = Math.min(1f, 320f / Math.max(w, h));
+            Bitmap t = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), true);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            t.compress(Bitmap.CompressFormat.JPEG, 72, bos);
+            if (t != bmp) t.recycle();
+            return "data:image/jpeg;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+        } catch (Throwable e) {
+            Log.e(TAG, "videoHistoryThumb", e);
+            return "";
+        } finally {
+            if (bmp != null) { try { bmp.recycle(); } catch (Throwable ignore) {} }
+            if (mmr != null) { try { mmr.release(); } catch (Throwable ignore) {} }
+        }
+    }
+
     private void saveVideoToGallery(final String path) {
         if (path == null || path.isEmpty() || !new File(path).exists()) {
             runOnUiThread(new Runnable() {
@@ -2705,6 +2747,83 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveVideoToGallery(final String path) {
             MainActivity.this.saveVideoToGallery(path);
+        }
+
+        // v5.10.9：把处理结果复制到持久目录供历史记录播放，并生成首帧缩略图；异步回调 window.onVideoHistSaved
+        @JavascriptInterface
+        public void saveVideoToHistory(final String srcPath) {
+            videoExec.execute(new Runnable() {
+                @Override public void run() {
+                    JSONObject res = new JSONObject();
+                    try {
+                        if (srcPath == null || srcPath.trim().isEmpty()) throw new Exception("视频文件不存在");
+                        File src = new File(srcPath);
+                        if (!src.exists() || !src.isFile()) throw new Exception("视频文件不存在");
+                        File dir = videoHistoryDir();
+                        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                        String rnd = Integer.toHexString((int)(Math.random() * 0xFFFFFF));
+                        File dst = new File(dir, "xfq_video_" + stamp + "_" + rnd + ".mp4");
+                        FileInputStream fis = null;
+                        FileOutputStream fos = null;
+                        try {
+                            fis = new FileInputStream(src);
+                            fos = new FileOutputStream(dst);
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+                            fos.flush();
+                        } finally {
+                            try { if (fis != null) fis.close(); } catch (Throwable ignore) {}
+                            try { if (fos != null) fos.close(); } catch (Throwable ignore) {}
+                        }
+                        String thumb = videoHistoryThumb(dst);
+                        res.put("ok", true);
+                        res.put("path", dst.getAbsolutePath());
+                        res.put("name", dst.getName());
+                        res.put("size", dst.length());
+                        res.put("thumb", thumb);
+                    } catch (Throwable e) {
+                        Log.e(TAG, "saveVideoToHistory", e);
+                        try { res.put("ok", false); res.put("error", safe(e.getMessage())); } catch (Exception ignore) {}
+                    }
+                    final String json = res.toString();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            callJs("window.onVideoHistSaved && window.onVideoHistSaved(" + jsString(json) + ")");
+                        }
+                    });
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean deleteVideoHistory(final String path) {
+            try {
+                if (path == null || path.trim().isEmpty()) return false;
+                File dir = videoHistoryDir();
+                File f = new File(path);
+                String dirCanon = dir.getCanonicalPath() + File.separator;
+                String fCanon = f.getCanonicalPath();
+                if (!fCanon.startsWith(dirCanon)) return false;
+                return !f.exists() || f.delete();
+            } catch (Throwable e) {
+                Log.e(TAG, "deleteVideoHistory", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean videoHistoryExists(final String path) {
+            try {
+                if (path == null || path.trim().isEmpty()) return false;
+                File dir = videoHistoryDir();
+                File f = new File(path);
+                String dirCanon = dir.getCanonicalPath() + File.separator;
+                if (!f.getCanonicalPath().startsWith(dirCanon)) return false;
+                return f.exists() && f.isFile();
+            } catch (Throwable e) {
+                return false;
+            }
         }
 
         @JavascriptInterface

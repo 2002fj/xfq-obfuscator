@@ -1656,6 +1656,13 @@
   #vSlot #vresultCard .vplayer{flex:1;min-height:0;width:100%;height:auto;max-height:none;margin:8px 0;object-fit:contain}
   #vSlot #vresultCard .grid{margin-top:0;flex:none}
   #vSlot #vresultCard .grid .btn{padding:11px 8px;font-size:13.5px}
+  #vSlot #vresultCard #vresBtns{grid-template-columns:1fr 1fr}
+  #vSlot #vresultCard #vhist{grid-column:1/-1;margin-top:0}
+  .rec .recVidThumb{width:76px;height:76px;flex:0 0 76px;border-radius:12px;background:linear-gradient(135deg,#eef0ff,#f7f8fc);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--b1)}
+  .rec .recVidThumb .icx{width:30px;height:30px}
+  html.dark .rec .recVidThumb{background:linear-gradient(135deg,#1e2740,#141b2e)}
+  .rec .vidtag{color:#b45309;background:#fff7e6}
+  html.dark .rec .vidtag{color:#fbbf24;background:#3a2c14}
   #vSlot #vresultCard .bstat{flex:none;margin-top:5px;min-height:15px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* v76：视频结果卡按视频真实比例自适应高度（原先固定槽位+flex:1 会把竖屏视频压成中间一条细缝） */
   #vSlot.hasRes{height:auto;min-height:clamp(250px,34vh,292px)}
@@ -2787,6 +2794,7 @@
             <div class="grid" id="vresBtns" hidden>
               <button class="btn green" id="vsave"><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 保存到相册</button>
               <button class="btn ghost" id="vplay"><svg class="icx" aria-hidden="true"><use href="#i-maximize" xlink:href="#i-maximize"/></svg> 全屏播放</button>
+              <button class="btn pink" id="vhist"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button>
             </div>
             <div class="bstat" id="vsavestat"></div>
           </div>
@@ -2805,7 +2813,7 @@
         <button class="btn ghost full" id="vcancel" style="display:none">取消处理</button>
       </div>
 
-      <p class="tip"><b>提示：</b>逐帧四叶草置换并重编码（全 I 帧、音频保留），耗时随视频时长与分辨率增加；还原直接点「还原视频」即可（默认原版四叶草）。视频不写入图片历史，结果先存临时目录，建议保存到相册。</p>
+      <p class="tip"><b>提示：</b>逐帧四叶草置换并重编码（全 I 帧、音频保留），耗时随视频时长与分辨率增加；还原直接点「还原视频」即可（默认原版四叶草）。处理完成后可点「存入历史记录」保存到本机历史（不受自动保存开关影响），也可保存到相册。</p>
     </div>
   </div>
 </div>
@@ -3292,7 +3300,7 @@
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果默认自动保存在本机历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>图片处理结果默认自动保存在本机历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」；视频混淆/还原完成后可在视频页手动点「存入历史记录」，不受该开关影响。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点图片记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）；点视频记录可全屏播放。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
       <div class="helpTitle">视频</div>
       <div class="helpCard">
@@ -3678,6 +3686,7 @@ function pauseOtherVideos(except){
   try{ document.querySelectorAll('video').forEach(v=>{ if(v===except) return; try{ if(!v.paused) v.pause(); }catch(e){} }); }catch(e){}
 }
 let vPath='', vName='', vBusy=false, vPicking=false, vOut='', vRot=0;
+let vMeta=null, vHistBusy=false, vHistSaved=false; // v100：视频结果手动存入历史记录（不受自动保存开关控制）
 // 视频真实显示尺寸：MP4 的 rotation=90/270 时编码宽高是横向的，展示给用户要交换
 function vDispDim(w,h,rot){ w=Number(w)||0; h=Number(h)||0; if(((Number(rot)||0)%180+180)%180===90){ const t=w; w=h; h=t; } return [w,h]; }
 function hasVNative(){ return !!(window.Android && window.Android.pickVideo); }
@@ -3692,11 +3701,18 @@ function vFmtDur(ms){ ms=Math.max(0,Math.round(ms/1000)); const m=Math.floor(ms/
 function vFmtSize(b){ if(!b) return '0 B'; if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; if(b<1073741824) return (b/1048576).toFixed(1)+' MB'; return (b/1073741824).toFixed(2)+' GB'; }
 function vStatus(t,ok){ const el=$('vstat'); if(!el) return; el.textContent=t; el.style.color=ok?'#16a34a':''; }
 function vUpdateBtns(){ const dis=vBusy||vPicking||!vPath; const a=$('venc'), b=$('vdec'); if(a)a.disabled=dis; if(b)b.disabled=dis; }
+function vHistPaint(){
+  const btn=$('vhist'); if(!btn) return;
+  if(!vOut){ btn.disabled=true; btn.innerHTML=__ic('history')+' 存入历史记录'; return; }
+  if(vHistSaved){ btn.disabled=true; btn.innerHTML=__ic('check')+' 已存入历史记录'; return; }
+  btn.disabled=!!vHistBusy;
+  btn.innerHTML=__ic('history')+' 存入历史记录';
+}
 function vProcess(dec){
   if(!hasVNative()){ vStatus('请先更新到 v4.7 安装包'); return; }
   if(vBusy) return;
   if(!vPath){ vStatus('请先选择视频'); return; }
-  vBusy=true; vOut='';
+  vBusy=true; vOut=''; vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
   $('vbar').style.width='0%';
   $('vresultCard').hidden=true;
   $('vresBtns').hidden=true;
@@ -3722,7 +3738,7 @@ window.onVideoPicked=function(json){
   const vt=$('vTitle'); if(vt) vt.textContent='① 视频与预览';
   const vslot=$('vSlot'); if(vslot) vslot.classList.add('hasRes');
   // 选好即预览原视频，处理完成后同一位置换成结果
-  vOut='';
+  vOut=''; vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
   const vp0=$('vplayer'); try{ vp0.style.removeProperty('--v-ar'); }catch(e){}
   $('vrinfo').textContent='原视频 · '+(vd0[0]||'?')+'×'+(vd0[1]||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0)+'\n点「混淆视频」或「还原视频」开始处理';
   $('vsavestat').textContent='';
@@ -3742,6 +3758,7 @@ window.onVideoDone=function(json){
   vBusy=false; $('vcancel').style.display='none'; vUpdateBtns();
   if(!r||!r.ok){
     $('vbar').style.width='0%';
+    vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
     vStatus(r&&r.cancelled?'已取消处理':'处理失败：'+((r&&r.error)||'未知错误'));
     return;
   }
@@ -3749,6 +3766,8 @@ window.onVideoDone=function(json){
   $('vbar').style.width='100%';
   const kind=r.dec?'已还原':'已混淆';
   const rd=vDispDim(r.w,r.h,vRot);
+  vMeta={dec:!!r.dec,algo:'clover',seed:'',w:rd[0]||r.w||0,h:rd[1]||r.h||0,durationMs:r.durationMs||0,size:r.size||0,frames:r.frames||0,elapsedMs:r.elapsedMs||0,audioKept:!!r.audioKept};
+  vHistBusy=false; vHistSaved=false; vHistPaint();
   const audioTag=r.audioKept?' · 含音频':(r.audioError?' · 音频提示：'+r.audioError:'');
   const lines=[kind+'完成 · '+(rd[0]||'?')+'×'+(rd[1]||'?')+' · '+vFmtDur(r.durationMs||0)+' · '+vFmtSize(r.size||0)+audioTag,
                '耗时 '+(Math.max(0,(r.elapsedMs||0))/1000).toFixed(1)+'s · 共 '+(r.frames||0)+' 帧'];
@@ -3783,6 +3802,43 @@ $('vsave').addEventListener('click',()=>{
   $('vsavestat').textContent='正在保存到相册…';
   try{ window.Android.saveVideoToGallery(vOut); }catch(e){ $('vsavestat').textContent='保存失败：'+e.message; }
 });
+$('vhist').addEventListener('click',()=>{
+  if(!vOut){ $('vsavestat').textContent='请先处理视频'; return; }
+  if(vHistBusy||vHistSaved) return;
+  if(!window.Android||!window.Android.saveVideoToHistory){
+    $('vsavestat').textContent='当前版本不支持保存视频历史，请先更新 APP';
+    return;
+  }
+  vHistBusy=true; vHistPaint();
+  $('vsavestat').textContent='正在保存到历史记录…';
+  try{ window.Android.saveVideoToHistory(vOut); }
+  catch(e){ vHistBusy=false; vHistPaint(); $('vsavestat').textContent='保存失败：'+e.message; }
+});
+window.onVideoHistSaved=async function(json){
+  let r; try{ r=typeof json==='string'?JSON.parse(json):json; }catch(e){ r={ok:false,error:'结果解析失败'}; }
+  vHistBusy=false;
+  if(!r||!r.ok){
+    vHistPaint();
+    $('vsavestat').textContent='保存失败：'+((r&&(r.error||r.msg))||'未知错误');
+    return;
+  }
+  const m=vMeta||{};
+  try{
+    await reqP((await os('readwrite')).add({
+      type:'video', algo:m.algo||'clover', seed:'', dec:!!m.dec, t:Date.now(),
+      tb:r.thumb||'', sz:Number(r.size)||0, videoPath:r.path||'',
+      w:m.w||0, h:m.h||0, durationMs:m.durationMs||0, frames:m.frames||0, elapsedMs:m.elapsedMs||0,
+      audioKept:!!m.audioKept, batch:false, name:'', fav:false
+    }));
+    await renderRecs();
+    vHistSaved=true; vHistPaint();
+    $('vsavestat').textContent='已存入历史记录';
+    status('视频已存入历史记录',true);
+  }catch(e){
+    vHistSaved=false; vHistPaint();
+    $('vsavestat').textContent='保存失败：'+(e&&e.message||'存储不可用');
+  }
+};
 $('vplay').addEventListener('click',()=>{
   if(!vOut){ $('vsavestat').textContent='请先处理视频'; return; }
   if(window.vfOpen){ window.vfOpen('file://'+vOut,'视频处理结果',()=>{ try{ window.Android.playVideo(vOut); }catch(e){} }); return; }
@@ -4016,7 +4072,7 @@ async function getRecsMeta(){
         const c=req.result;
         if(!c){res();return;}
         const r=c.value;
-        list.push({id:r.id,algo:r.algo,seed:r.seed,dec:r.dec,t:r.t,tb:r.tb,batch:r.batch,sz:recSize(r),name:r.name||'',fav:!!r.fav,cat:r.cat||''});
+        list.push({id:r.id,algo:r.algo,seed:r.seed,dec:r.dec,t:r.t,tb:r.tb,batch:r.batch,sz:recSize(r),name:r.name||'',fav:!!r.fav,cat:r.cat||'',type:r.type||'image',videoPath:r.videoPath||'',durationMs:r.durationMs||0,w:r.w||0,h:r.h||0});
         c.continue();
       };
       req.onerror=()=>rej(req.error);
@@ -4115,7 +4171,7 @@ try{ histAutoSave=localStorage.getItem(AUTO_SAVE_KEY)!=='0'; }catch(e){}
 function paintAutoSave(){
   const cb=$('histAutoSave'); if(cb) cb.checked=histAutoSave;
   const d=$('autoSaveDesc');
-  if(d) d.textContent=histAutoSave?'开启中 · 混淆/还原完成后自动存入':'已关闭 · 处理完成需手动存入历史';
+  if(d) d.textContent=histAutoSave?'开启中 · 图片自动存入，视频在视频页手动存入':'已关闭 · 图片需手动存入，视频仍可手动存入';
   try{ updateHistSaveBtn(); }catch(e){}
 }
 function setHistAutoSave(v){
@@ -4159,7 +4215,7 @@ function histFavPaint(){
   btn.classList.toggle('on',HIST.fav);
   btn.setAttribute('aria-pressed',HIST.fav?'true':'false');
 }
-const HIST_ALG={hilbert:'Hilbert 曲线',gilbert:'Gilbert 曲线',arnold:'Arnold 仿射',random:'随机置乱'};
+const HIST_ALG={hilbert:'Hilbert 曲线',gilbert:'Gilbert 曲线',arnold:'Arnold 仿射',random:'随机置乱',clover:'四叶草视频'};
 function histAlgName(a){ return HIST_ALG[a]||'—'; }
 function histDayKey(t){ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function histDayLabel(t){
@@ -4179,7 +4235,9 @@ function histMatch(r){
   if(HIST.cat!=='all' && rc!==HIST.cat) return false;
   const q=String(HIST.q||'').trim().toLowerCase();
   if(!q) return true;
-  const txt=[r.name||'',rc,fmtTime(r.t),r.dec?'还原图片':'混淆图片',histAlgName(r.algo),String(r.seed||''),r.batch?'批量':''].join(' ').toLowerCase();
+  const isVid=r.type==='video';
+  const opName=isVid?(r.dec?'还原视频':'混淆视频'):(r.dec?'还原图片':'混淆图片');
+  const txt=[r.name||'',rc,fmtTime(r.t),opName,histAlgName(r.algo),String(r.seed||''),r.batch?'批量':'',isVid?'视频':''].join(' ').toLowerCase();
   return txt.indexOf(q)>=0;
 }
 async function renderRecs(){
@@ -4194,7 +4252,7 @@ async function renderRecs(){
     sum.style.display='block'; // v80：紧凑两行——汇总信息小字在上，两个备份按钮并排在下
     sum.innerHTML='<div class="sl">'
       +'<div class="rstat">共 <b>'+all.length+'</b> 条 · 占用空间 <b>'+fmtBytes(totalBytes)+'</b></div>'
-      +'<div class="rsub">无损存储，可放心还原 · 图片不上传</div>'
+      +'<div class="rsub">本地存储，仅保存在本机 · 不上传</div>'
       +'</div>'
       +'<div class="ract">'
       +'<button class="optBtn" id="expRecBtn">'+__ic('upload')+' 导出备份（ZIP）</button>'
@@ -4210,7 +4268,7 @@ async function renderRecs(){
     else hc.hidden=true;
   }
   if(!all.length){
-    box.innerHTML='<div class="noRec"><span class="e">'+__ic('inbox')+'</span>暂无记录<br>'+(histAutoSave?'处理图片后会自动保存到这里':'处理图片后可在结果页手动存入历史')+'</div>';
+    box.innerHTML='<div class="noRec"><span class="e">'+__ic('inbox')+'</span>暂无记录<br>图片处理后可自动保存，视频可手动存入历史</div>';
     return;
   }
   if(!recs.length){
@@ -4225,15 +4283,18 @@ async function renderRecs(){
   recs.forEach(r=>{
     const dk=histDayKey(r.t);
     if(dk!==lastDay){ lastDay=dk; html+='<div class="recDay">'+histDayLabel(r.t)+'</div>'; }
-    const op=r.dec?'还原图片':'混淆图片';
+    const isVid=r.type==='video';
+    const op=isVid?(r.dec?'还原视频':'混淆视频'):(r.dec?'还原图片':'混淆图片');
     const nm=String(r.name||'').trim();
-    const tag=r.batch?'<span class="batchtag">批量</span>':'';
+    const tag=(r.batch?'<span class="batchtag">批量</span>':'')+(isVid?'<span class="batchtag vidtag">视频</span>':'');
     const sz='<span class="sz">'+fmtBytes(r.sz)+'</span>';
     const rc=recCatOf(r);
     const catTag=rc?'<span class="catmini">'+escHtml(rc)+'</span>':'';
-    html+=`<div class="rec" data-id="${r.id}">
-      <img src="${r.tb}" alt="缩略图" loading="lazy">
-      <div class="info"><div class="op"><span class="opname">${nm?escHtml(nm):op}</span>${tag}<button class="ren" data-ren="${r.id}" type="button" aria-label="重命名或设置分类" title="重命名 / 分类">${__ic('edit')}</button></div><div class="tm">${nm?'<span class="opmini">'+op+'</span>':''}${fmtTime(r.t)}${sz}</div><div class="alg">${histAlgName(r.algo)}${catTag}</div></div>
+    const thumb=r.tb?`<img src="${r.tb}" alt="缩略图" loading="lazy">`:`<div class="recVidThumb">${__ic('film')}</div>`;
+    const algTxt=histAlgName(r.algo)+(isVid&&r.durationMs?' · '+vFmtDur(r.durationMs):'');
+    html+=`<div class="rec" data-id="${r.id}" data-type="${isVid?'video':'image'}">
+      ${thumb}
+      <div class="info"><div class="op"><span class="opname">${nm?escHtml(nm):op}</span>${tag}<button class="ren" data-ren="${r.id}" type="button" aria-label="重命名或设置分类" title="重命名 / 分类">${__ic('edit')}</button></div><div class="tm">${nm?'<span class="opmini">'+op+'</span>':''}${fmtTime(r.t)}${sz}</div><div class="alg">${algTxt}${catTag}</div></div>
       <div class="racts">
         <button class="favbtn${r.fav?' on':''}" data-fav="${r.id}" type="button" aria-label="${r.fav?'取消收藏':'收藏'}" title="${r.fav?'取消收藏':'收藏'}">${__ic('star')}</button>
         <button class="del" data-del="${r.id}">删除</button>
@@ -4251,18 +4312,17 @@ async function renderRecs(){
       if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return;}
       const del=e.target.closest('.del');
       if(del){e.stopPropagation();deleteRec(+del.dataset.del);return;}
-      const im=e.target.closest('img');
-      if(im&&window.lbOpen){
-        const rec=e.target.closest('.rec');
-        if(rec){e.stopPropagation();previewRec(+rec.dataset.id);return;}
-      }
       const rec=e.target.closest('.rec');
-      if(rec)restoreRec(+rec.dataset.id);
+      if(!rec) return;
+      if(rec.dataset.type==='video'){ e.stopPropagation(); openVideoRec(+rec.dataset.id); return; }
+      const im=e.target.closest('img');
+      if(im&&window.lbOpen){ e.stopPropagation(); previewRec(+rec.dataset.id); return; }
+      restoreRec(+rec.dataset.id);
     });
   }
 }
 async function previewRec(id){
-  const list=Array.isArray(HIST.list)?HIST.list:[];
+  const list=(Array.isArray(HIST.list)?HIST.list:[]).filter(x=>(x.type||'image')!=='video');
   const idx=list.findIndex(x=>x.id===id);
   if(idx>=0 && window.lbOpenGallery){
     // 按当前历史列表顺序左右滑动切换，原图按需从 IndexedDB 读取，避免一次性占内存
@@ -4279,10 +4339,26 @@ async function previewRec(id){
   if(!r||!window.lbOpen)return;
   window.lbOpen(recSrc(r.full),(r.name?r.name:(r.dec?'还原图片':'混淆图片'))+' · 原图');
 }
+function videoUnlink(r){
+  try{ if(r&&r.type==='video'&&r.videoPath&&window.Android&&window.Android.deleteVideoHistory) window.Android.deleteVideoHistory(r.videoPath); }catch(e){}
+}
+async function openVideoRec(id){
+  let r; try{ r=await reqP((await os('readonly')).get(id)); }catch(e){ return; }
+  if(!r||r.type!=='video'||!r.videoPath){ status('视频记录不可用'); return; }
+  if(window.Android&&window.Android.videoHistoryExists&&!window.Android.videoHistoryExists(r.videoPath)){
+    status('视频文件不存在或已被清理'); return;
+  }
+  const title=r.name||(r.dec?'还原视频':'混淆视频');
+  if(window.vfOpen) window.vfOpen('file://'+r.videoPath,title,()=>{ try{ window.Android.playVideo(r.videoPath); }catch(e){} });
+  else status('当前版本不支持播放视频');
+}
 async function deleteRec(id){
   try{
+    let r=null; try{ r=await reqP((await os('readonly')).get(id)); }catch(e){}
     await reqP((await os('readwrite')).delete(id));
+    if(r&&r.type==='video') videoUnlink(r);
     await renderRecs();
+    if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();
     status('已删除该条记录',true);
   }catch(e){status('删除失败');}
 }
@@ -4328,7 +4404,7 @@ async function openRecEdit(id){
   _editId=id; _editCat=recCatOf(r);
   const inp=$('recNameInput'); if(inp) inp.value=r.name||'';
   const ni=$('recNewCatInput'); if(ni) ni.value='';
-  const sub=$('recEditSub'); if(sub) sub.textContent=(r.dec?'还原图片':'混淆图片')+' · '+fmtTime(r.t);
+  const sub=$('recEditSub'); if(sub) sub.textContent=(r.type==='video'?(r.dec?'还原视频':'混淆视频'):(r.dec?'还原图片':'混淆图片'))+' · '+fmtTime(r.t);
   recCatChipsPaint();
   $('recEditModal').classList.add('on');
   setTimeout(()=>{ try{ inp&&inp.focus(); }catch(e){} },120);
@@ -4447,6 +4523,7 @@ $('catMgrNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDef
 async function restoreRec(id){
   let r;try{r=await reqP((await os('readonly')).get(id));}catch(e){return;}
   if(!r)return;
+  if(r.type==='video'){ openVideoRec(id); return; }
   $('algo').value=r.algo;$('seed').value=r.seed;$('seedrow').classList.toggle('on',r.algo==='random'); try{ algPickPaint('algo'); }catch(e){}
   closeHist();switchPage('main');
   const src=recSrc(r.full),isBlob=r.full instanceof Blob;
@@ -4489,6 +4566,7 @@ $('clearRec').addEventListener('click',async()=>{
   if(Date.now()-_histClearArm<3500){
     _histClearArm=0; clearTimeout(_histClearTimer);
     if(btn){ btn.classList.remove('arm'); btn.textContent='清空'; }
+    all.filter(x=>(x.type||'image')==='video').forEach(x=>videoUnlink(x));
     try{await reqP((await os('readwrite')).clear());await renderRecs();status('记录已清空',true);}
     catch(e){status('清空失败');}
   }else{
@@ -4542,7 +4620,7 @@ async function dedupeRecords(){
   try{
     const db=await openDB();
     const all=await reqP((await os('readonly')).getAll());
-    const keyOf=r=>[r.t,r.algo,r.seed,r.dec].join('|');
+    const keyOf=r=>[r.t,r.algo,r.seed,r.dec,r.type||'image'].join('|');
     const keep=new Set(),del=[];
     for(const r of all.slice().sort((a,b)=>a.id-b.id)){
       const k=keyOf(r);
@@ -4583,12 +4661,14 @@ function sliceB64(blob,off,len){
     fr.readAsDataURL(blob.slice(off,off+len));
   });
 }
-let _expBusy=false;
+let _expBusy=false, _expSkippedVideos=0;
 async function exportHistory(){
   if(_expBusy)return;
   if(!window.Android||!window.Android.exportBegin){status('当前版本不支持导出，请更新 APP');return;}
-  const all=await getRecs();
-  if(!all.length){status('暂无历史记录可导出');return;}
+  const allRaw=await getRecs();
+  const all=allRaw.filter(r=>(r.type||'image')!=='video');
+  _expSkippedVideos=allRaw.length-all.length;
+  if(!all.length){status(_expSkippedVideos?'视频记录暂不支持导出备份':'暂无历史记录可导出');return;}
   _expBusy=true;
   const btn=$('expRecBtn');
   const setBtn=t=>{if(btn){btn.disabled=_expBusy;btn.innerHTML=t.indexOf('<svg')===0?t:__ic('upload')+' '+t;}};
@@ -4634,7 +4714,7 @@ async function exportHistory(){
 }
 window.onExportResult=function(j){
   try{const r=typeof j==='string'?JSON.parse(j):j;
-    if(r.ok)status('已导出 '+r.count+' 张 · '+fmtBytes(r.size)+' 到 '+r.path,true);
+    if(r.ok)status('已导出 '+r.count+' 张'+(_expSkippedVideos?'（另有 '+_expSkippedVideos+' 条视频未导出）':'')+' · '+fmtBytes(r.size)+' 到 '+r.path,true);
     else status('导出失败：'+(r.msg||'未知错误'));
   }catch(e){status('导出完成');}
 };
@@ -5535,8 +5615,9 @@ $('bHistSave').addEventListener('click',async()=>{
       const main=document.createElement('div'); main.className='wmain';
       const wc=document.createElement('div'); wc.className='wcode';
       const nm=String(r.name||'').trim();
-      const title=document.createElement('span'); title.className='wcodeTxt'; title.textContent=nm||(r.dec?'还原图片':'混淆图片');
-      const op=document.createElement('span'); op.className='wtype'; op.textContent=r.dec?'还原':'混淆';
+      const isVid=r.type==='video';
+      const title=document.createElement('span'); title.className='wcodeTxt'; title.textContent=nm||(isVid?(r.dec?'还原视频':'混淆视频'):(r.dec?'还原图片':'混淆图片'));
+      const op=document.createElement('span'); op.className='wtype'; op.textContent=(isVid?'视频 · ':'')+(r.dec?'还原':'混淆');
       wc.appendChild(title); wc.appendChild(op);
       const meta=document.createElement('div'); meta.className='wmeta';
       const mt=document.createElement('span'); mt.className='wmetaTxt';
@@ -8542,8 +8623,8 @@ const ALG_META={
   arnold:{name:'Arnold 仿射',tag:'斜纹',desc:'斜纹规律置换，还原无需种子',ico:'sparkles'},
   random:{name:'随机置乱',tag:'种子',desc:'按种子密钥随机打乱，还原需填相同种子',ico:'shuffle'}
 };
-const ALG_ALL=Object.assign({all:{name:'全部算法',tag:'',desc:'显示所有算法的历史记录',ico:'list'}},ALG_META);
-const ALG_FILTER_NAME={all:'全部算法',hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机置乱'};
+const ALG_ALL=Object.assign({all:{name:'全部算法',tag:'',desc:'显示所有算法的历史记录',ico:'list'}},ALG_META,{clover:{name:'四叶草视频',tag:'视频',desc:'显示视频混淆 / 还原的历史记录',ico:'film'}});
+const ALG_FILTER_NAME={all:'全部算法',hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机置乱',clover:'四叶草视频'};
 const APICK={
   algo:{inputEl:'algo',btnEl:'algoPick',title:'选择混淆算法',sub:'单图混淆与还原共用，点选后立即生效',filter:false},
   balgo:{inputEl:'balgo',btnEl:'balgoPick',title:'选择混淆算法',sub:'对批量列表里的全部图片生效',filter:false},
