@@ -1077,6 +1077,18 @@
   .histTools input[type=text]{flex:1;min-width:0;padding:10px 12px;font-size:13px;border-radius:11px}
   .histTools select{flex:0 0 auto;width:auto;max-width:112px;padding:10px 8px;font-size:12px;border-radius:11px}
   .histTools2{display:flex;gap:8px;align-items:center;padding:8px 14px 2px}
+  .autoSaveRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 14px 2px;padding:10px 12px;
+    border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .autoSaveRow .autoSaveTxt{flex:1;min-width:0}
+  .autoSaveRow .autoSaveT{font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.35}
+  .autoSaveRow .autoSaveD{font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px}
+  .autoSaveRow .sw{flex:0 0 46px}
+  html.dark .autoSaveRow{background:#141b2e;border-color:var(--line)}
+  #histSave[hidden]{display:none}
+  #histSave{min-height:44px;font-size:13.5px;margin-top:10px}
+  .bhistbar[hidden]{display:none}
+  .bhistbar{margin-top:0}
+  .bhistbar .btn{min-height:44px;font-size:13px}
   .histBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 10px;
     border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;border-radius:11px;
     cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.15s}
@@ -2677,6 +2689,7 @@
           <button class="btn green" id="save" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 保存到相册</button>
           <button class="btn ghost" id="shareRes" disabled><svg class="icx" aria-hidden="true"><use href="#i-share" xlink:href="#i-share"/></svg> 分享</button>
         </div>
+        <button class="btn pink full" id="histSave" hidden disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button>
       </div>
     </div>
 
@@ -2696,7 +2709,7 @@
       <button class="btn ghost full sm" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg> 重置为原图</button>
     </div>
 
-    <p class="tip"><b>提示：</b>还原请保存 PNG；随机置乱需相同种子（Hilbert/Arnold 无需）。记录会自动存到「我的」页。</p>
+    <p class="tip"><b>提示：</b>还原请保存 PNG；随机置乱需相同种子（Hilbert/Arnold 无需）。记录默认自动存入「历史记录」，可在历史记录页关闭自动保存或手动存入。</p>
   </div>
 </div>
 
@@ -2721,6 +2734,7 @@
             <input type="hidden" id="bfmt" value="png">
             <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> <span id="bsaveTxt">全部保存到相册</span></button>
           </div>
+          <div class="bhistbar" id="bHistBar" hidden><button class="btn pink full" id="bHistSave" disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button></div>
         </div>
       </div>
     </div>
@@ -2936,6 +2950,13 @@
     </div>
   </div>
   <div class="subbody">
+    <div class="autoSaveRow" id="autoSaveRow">
+      <div class="autoSaveTxt">
+        <div class="autoSaveT">自动保存处理结果</div>
+        <div class="autoSaveD" id="autoSaveDesc">开启中 · 混淆/还原完成后自动存入</div>
+      </div>
+      <label class="sw" title="自动保存到历史记录"><input type="checkbox" id="histAutoSave" checked><span class="sl"></span></label>
+    </div>
     <div class="histTools">
       <input type="text" id="histSearch" placeholder="搜索名称 / 分类 / 日期 / 算法" autocomplete="off" autocapitalize="off" spellcheck="false">
       <input type="hidden" id="histAlgo" value="all">
@@ -3271,7 +3292,7 @@
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果会自动保存在本机历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果默认自动保存在本机历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
       <div class="helpTitle">视频</div>
       <div class="helpCard">
@@ -3520,6 +3541,8 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 let orig=null;
 let resCv=null; // v86：处理结果离屏快照，供「处理结果 / 原图」来回切换与保存/分享使用
+let lastRec=null; // v99：最近一次处理参数，关闭自动保存后供「存入历史记录」使用
+let lastRecSaved=false; // v99：最近一次处理结果是否已写入历史记录
 let curTab='r';
 let _statusHideT=0;
 function status(t,ok){
@@ -3529,7 +3552,7 @@ function status(t,ok){
   const persist=/失败|错误|无法|请先|请重新|请输入|不支持|未找到/.test(String(t));
   if(!persist) _statusHideT=setTimeout(function(){ el.classList.remove('show'); }, /^就绪$/.test(t)?1800:4600);
 }
-function actions(on){['enc','dec','reset','save','shareRes'].forEach(id=>{const el=$(id);if(el)el.disabled=!on;});}
+function actions(on){['enc','dec','reset','save','shareRes'].forEach(id=>{const el=$(id);if(el)el.disabled=!on;});try{updateHistSaveBtn();}catch(e){}}
 function topSmooth(){ try{ window.scrollTo({top:0,behavior:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth'}); }catch(e){ window.scrollTo(0,0); } }
 function show(){$('empty').style.display='none';cv.classList.add('show');}
 function draw(img){cv.width=img.width;cv.height=img.height;ctx.drawImage(img,0,0);show();}
@@ -3560,7 +3583,7 @@ function showTabImage(t){
 }
 function load(data,name,size,cb){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';freeResult();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
@@ -3779,6 +3802,7 @@ refreshVideoAvailability();
 /* ===== 历史记录二级页 ===== */
 function openHist(){
   $('pageHist').classList.add('on');
+  paintAutoSave();
   renderRecs();
   try{ if(window.Android&&window.Android.setHistOpen) window.Android.setHistOpen(true); }catch(e){}
 }
@@ -3846,19 +3870,30 @@ function process(dec){
       d.data.set(doScramble(d.data,w,h,dec,algo,seed));ctx.putImageData(d,0,0);
       snapResult();setTab('r'); // v86：保存结果快照并回到「处理结果」标签
       const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
-      status((dec?'还原':'混淆')+'完成 · '+label,true);
-      addRecord(algo,seed,dec);
+      const meta={algo,seed,dec};
+      lastRec=meta; lastRecSaved=false;
+      if(histAutoSave){
+        lastRecSaved=true;
+        addRecord(algo,seed,dec).then(ok=>{
+          if(!ok && lastRec===meta){ lastRecSaved=false; updateHistSaveBtn(); }
+        });
+        status((dec?'还原':'混淆')+'完成 · '+label+' · 已自动存入历史',true);
+      }else{
+        status((dec?'还原':'混淆')+'完成 · '+label+' · 未存入历史',true);
+      }
+      updateHistSaveBtn();
     }catch(e){status('处理失败：'+e.message);}
     finally{$('loading').classList.remove('on');actions(true);setTimeout(topSmooth,120);}
   },40);
 }
 $('enc').addEventListener('click',()=>process(false));
 $('dec').addEventListener('click',()=>process(true));
-$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');status('已重置为原图',true);}});
+$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');lastRec=null;lastRecSaved=false;updateHistSaveBtn();status('已重置为原图',true);}});
 /* v85：清空当前图片，回到初始「点击选择图片」空态（与「重置为原图」不同） */
 function clearImage(){
   if($('loading')&&$('loading').classList.contains('on')) return;
   orig=null;
+  lastRec=null;lastRecSaved=false;updateHistSaveBtn();
   freeResult();
   try{ $('file').value=''; }catch(e){}
   const ro=$('resOps'); if(ro) ro.hidden=true;
@@ -3887,6 +3922,14 @@ function resultImageData(){
   const src=(resCv&&resCv.width&&resCv.height)?resCv:cv;
   return {data:src.toDataURL(png?'image/png':'image/jpeg',png?undefined:1.0),ext:png?'png':'jpg'};
 }
+function updateHistSaveBtn(){
+  const btn=$('histSave'); if(!btn) return;
+  const busy=$('loading')&&$('loading').classList.contains('on');
+  const show=!!lastRec && !lastRecSaved;
+  btn.hidden=!show;
+  btn.disabled=!show || busy;
+  if(show) btn.innerHTML=__ic('history')+' 存入历史记录';
+}
 function shareImageData(data,ext){
   if(window.Android&&window.Android.shareImage){
     try{ window.Android.shareImage(data,ext); status('已打开系统分享',true); return true; }catch(e){}
@@ -3901,6 +3944,16 @@ $('save').addEventListener('click',()=>{
 $('shareRes').addEventListener('click',()=>{
   const d=resultImageData();
   shareImageData(d.data,d.ext);
+});
+$('histSave').addEventListener('click',async()=>{
+  if(!lastRec || lastRecSaved) return;
+  if(!resCv||!resCv.width||!resCv.height){ status('请先处理图片'); return; }
+  const meta=lastRec,btn=$('histSave');
+  if(btn) btn.disabled=true;
+  const ok=await addRecordCanvas(meta.algo,meta.seed,meta.dec,resCv);
+  if(ok && lastRec===meta){
+    lastRecSaved=true; updateHistSaveBtn(); status('已存入历史记录',true);
+  }else if(btn){ btn.disabled=false; }
 });
 window.shareImageData=shareImageData;
 
@@ -3989,6 +4042,16 @@ function thumbFromCanvas(canvas,max=150){
   c.width=c.height=0;
   return u;
 }
+/* v99：把指定画布（通常是处理结果快照 resCv）写入历史，避免手动保存时误存当前显示的原图 */
+async function addRecordCanvas(algo,seed,dec,canvas){
+  try{
+    const blob=await canvasToBlob(canvas,'image/png');
+    const tb=thumbFromCanvas(canvas,150);
+    await reqP((await os('readwrite')).add({algo,seed,dec,t:Date.now(),tb,full:blob,sz:blob.size}));
+    await renderRecs();
+    return true;
+  }catch(e){status('保存记录失败：'+(e&&e.message||'存储不可用'));return false;}
+}
 async function addRecord(algo,seed,dec,full,tb){
   // 无损 PNG：置换只重排像素、不改变像素值，PNG 保证恢复后再还原像素零损失
   // 以 Blob 二进制存储（非 base64 字符串），像素零损失且省约 62% 空间
@@ -3997,11 +4060,32 @@ async function addRecord(algo,seed,dec,full,tb){
     tb=tb||(full?await thumb(full):thumbFromCanvas(cv));
     await reqP((await os('readwrite')).add({algo,seed,dec,t:Date.now(),tb,full:blob,sz:blob.size}));
     await renderRecs();
-  }catch(e){status('保存记录失败：'+(e&&e.message||'存储不可用'));}
+    return true;
+  }catch(e){status('保存记录失败：'+(e&&e.message||'存储不可用'));return false;}
+}
+/* v99：把 dataURL 结果缩到历史记录的无损预览尺寸，返回 {blob,tb}（用于关闭自动保存后手动存入批量结果） */
+function recordFromImageDataUrl(dataUrl,max=1600){
+  return new Promise(resolve=>{
+    const im=new Image();
+    im.onload=async()=>{
+      try{
+        const s=Math.min(1,max/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        const tb=thumbFromCanvas(c,200);
+        const blob=await canvasToBlob(c,'image/png');
+        c.width=c.height=0;im.src='';
+        resolve({blob,tb});
+      }catch(e){resolve({error:e.message||'转换失败'});}
+    };
+    im.onerror=()=>resolve({error:'图片解码失败'});
+    im.src=dataUrl;
+  });
 }
 /* 批量写记录：一次事务写入多条，避免逐条渲染；同样转 Blob 存 */
 async function addRecordsBatch(recs,doRender){
-  if(!recs.length)return;
+  if(!recs.length)return true;
   try{
     const db=await openDB();
     const norm=recs.map(r=>{
@@ -4014,7 +4098,8 @@ async function addRecordsBatch(recs,doRender){
       t.oncomplete=res;t.onerror=()=>rej(t.error);
     });
     if(doRender!==false) await renderRecs();
-  }catch(e){status('批量记录保存失败');}
+    return true;
+  }catch(e){status('批量记录保存失败');return false;}
 }
 function fmtTime(t){
   const d=new Date(t),p=n=>String(n).padStart(2,'0');
@@ -4023,6 +4108,26 @@ function fmtTime(t){
 let _histDelegated=false;
 const HIST={q:'',algo:'all',fav:false,cat:'all',list:[]};
 const CAT_KEY='xfq_hist_cats';
+/* v99：历史记录自动保存开关（默认开启，保持旧版行为） */
+const AUTO_SAVE_KEY='xfq_hist_auto_save';
+let histAutoSave=true;
+try{ histAutoSave=localStorage.getItem(AUTO_SAVE_KEY)!=='0'; }catch(e){}
+function paintAutoSave(){
+  const cb=$('histAutoSave'); if(cb) cb.checked=histAutoSave;
+  const d=$('autoSaveDesc');
+  if(d) d.textContent=histAutoSave?'开启中 · 混淆/还原完成后自动存入':'已关闭 · 处理完成需手动存入历史';
+  try{ updateHistSaveBtn(); }catch(e){}
+}
+function setHistAutoSave(v){
+  histAutoSave=!!v;
+  try{ localStorage.setItem(AUTO_SAVE_KEY,histAutoSave?'1':'0'); }catch(e){}
+  paintAutoSave();
+  try{ bRender(); }catch(e){}
+}
+$('histAutoSave').addEventListener('change',e=>{
+  setHistAutoSave(e.target.checked);
+  status(e.target.checked?'已开启自动保存到历史记录':'已关闭自动保存，处理结果需手动存入历史',true);
+});
 let histCats=[];
 function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function loadCats(){
@@ -4105,7 +4210,7 @@ async function renderRecs(){
     else hc.hidden=true;
   }
   if(!all.length){
-    box.innerHTML='<div class="noRec"><span class="e">'+__ic('inbox')+'</span>暂无记录<br>处理图片后会自动保存到这里</div>';
+    box.innerHTML='<div class="noRec"><span class="e">'+__ic('inbox')+'</span>暂无记录<br>'+(histAutoSave?'处理图片后会自动保存到这里':'处理图片后可在结果页手动存入历史')+'</div>';
     return;
   }
   if(!recs.length){
@@ -4640,6 +4745,13 @@ function bRender(){
   const sv=$('bsave'); sv.disabled=batchBusy||!usable||!doneCnt;
   const svt=$('bsaveTxt'); if(svt) svt.textContent=doneCnt?('保存 '+doneCnt+' 张到相册'):'全部保存到相册';
   sv.title=doneCnt?('将 '+doneCnt+' 张处理结果保存到相册'):'请先批量混淆或还原';
+  const unsavedCnt=batchList.filter(x=>x.hasResult&&x.recMeta&&!x.histSaved&&(x.status==='已混淆'||x.status==='已还原')).length;
+  const hb=$('bHistBar'), hbs=$('bHistSave');
+  if(hb) hb.hidden=!(unsavedCnt>0);
+  if(hbs){
+    hbs.disabled=batchBusy||!unsavedCnt;
+    hbs.innerHTML=__ic('history')+' 存入历史记录'+(unsavedCnt?'（'+unsavedCnt+' 张）':'');
+  }
   const has=n>0;
   const slot=$('bSlot'); if(slot) slot.classList.toggle('hasbatch',has);
   const bd=$('bdrop'); if(bd) bd.hidden=has;
@@ -4797,6 +4909,7 @@ $('bclear').addEventListener('click',()=>{
   batchOver=false;batchList=[];bRender();$('bar').style.width='0';$('bstat').textContent='等待操作';status('批量列表已清空',true);
 });
 bRender(); // v79：初始化批量页按钮/计数状态（清空禁用、格式栏隐藏等）
+paintAutoSave(); // v99：同步历史记录页自动保存开关初始状态
 (function(){
   const g=$('bgrid'); if(g) g.addEventListener('scroll',bGridMore,{passive:true});
   window.addEventListener('resize',()=>{ bFitGrid(); bGridMore(); });
@@ -4805,11 +4918,11 @@ bRender(); // v79：初始化批量页按钮/计数状态（清空禁用、格�
 /* 对一张批量项做混淆/还原。
    原生模式：调用 processBatchNative，大图全程留在原生层，只回传小缩略图/预览图，彻底避开 JS 桥大字符串限制。
    浏览器降级：直接用内存 dataURL 走 JS 算法。返回 {tb, full, w, h, out?}。 */
-function processOne(it,dec,algo,seed){
+function processOne(it,dec,algo,seed,fromOriginal){
   return new Promise((resolve)=>{
     const native = HAS_NATIVE() && it.idx!=null && !!window.Android.processBatchNative;
     // 还原优先基于已有结果(out)，实现"混淆后可就地还原"；导入外部混淆图时无结果则用原图
-    const useOut = dec && !!it.hasResult;
+    const useOut = !fromOriginal && dec && !!it.hasResult;
     if(native){
       try{
         // dec 以 int(0/1) 传入，避免 boolean 跨 JS 桥转换异常
@@ -4862,6 +4975,7 @@ function bProcess(dec){
   const algo=$('balgo').value,seed=$('bseed').value||'0';
   const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
   const op=dec?'还原':'混淆';
+  const autoSave=histAutoSave;
   batchBusy=true;
   items.forEach(it=>{ it.err=''; });
   bRender();
@@ -4870,13 +4984,15 @@ function bProcess(dec){
   async function step(){
     if(i>=items.length){
       // 尾批记录落库，再统一刷新历史列表（全程最多同时持有 5 张无损预览，避免 50 张大字符串撑爆 WebView 内存）
-      if(recChunk.length){await addRecordsBatch(recChunk,false);saved+=recChunk.length;recChunk=[];}
+      if(recChunk.length){const ok=await addRecordsBatch(recChunk,false);if(ok!==false)saved+=recChunk.length;recChunk=[];}
       if(saved) await renderRecs();
       batchBusy=false;
       bRender();
-      $('bstat').textContent='批量'+op+'完成 · '+label+(fail?(' · 失败'+fail+'（'+firstErr+'）'):'')+(saved?' · 已存记录':'');
+      const unsaved=batchList.filter(x=>x.hasResult&&x.recMeta&&!x.histSaved&&(x.status==='已混淆'||x.status==='已还原')).length;
+      $('bstat').textContent='批量'+op+'完成 · '+label+(fail?(' · 失败'+fail+'（'+firstErr+'）'):'')+(saved?' · 已存记录':(unsaved?' · 未存历史':''));
       if(fail)status('批量'+op+'有 '+fail+' 张失败：'+firstErr);
-      else status('批量'+op+'完成，已存入记录',true);
+      else if(autoSave)status('批量'+op+'完成，已存入记录',true);
+      else status('批量'+op+'完成，可点「存入历史记录」保存',true);
       setTimeout(topSmooth,160);
       return;
     }
@@ -4886,9 +5002,15 @@ function bProcess(dec){
     if(r.error){it.status='失败';it.err=r.error;if(!firstErr)firstErr=r.error;fail++;}
     else{
       it.hasResult=true;it.thumb=r.tb;it.status=dec?'已还原':'已混淆';
-      // 记录用无损预览，避免原图撑爆存储；batch:true 标记来源，便于在历史页识别
-      recChunk.push({algo,seed,dec,t:Date.now()+i,full:r.full,tb:r.tb,batch:true});
-      if(recChunk.length>=5){await addRecordsBatch(recChunk,false);saved+=recChunk.length;recChunk=[];}
+      it.recMeta={algo,seed,dec,t:Date.now()+i};
+      if(autoSave){
+        // 记录用无损预览，避免原图撑爆存储；batch:true 标记来源，便于在历史页识别
+        it.histSaved=true;
+        recChunk.push({algo,seed,dec,t:it.recMeta.t,full:r.full,tb:r.tb,batch:true});
+        if(recChunk.length>=5){const ok=await addRecordsBatch(recChunk,false);if(ok!==false)saved+=recChunk.length;recChunk=[];}
+      }else{
+        it.histSaved=false;
+      }
     }
     bUpdateTile(it);
     $('bar').style.width=Math.round(i/items.length*100)+'%';
@@ -4943,6 +5065,51 @@ $('bsave').addEventListener('click',()=>{
       window.onBatchSaved(idx,true);
     }
   });
+});
+
+/* v99：关闭自动保存后，批量结果可手动存入历史记录 */
+$('bHistSave').addEventListener('click',async()=>{
+  if(batchBusy)return;
+  const items=batchList.filter(x=>x.hasResult&&x.recMeta&&!x.histSaved&&(x.status==='已混淆'||x.status==='已还原'));
+  if(!items.length){status('没有待存入的批量结果');return;}
+  const native=HAS_NATIVE();
+  batchBusy=true; bRender();
+  let done=0,saved=0,fail=0,firstErr='',recChunk=[],recItems=[];
+  $('bar').style.width='0'; $('bstat').textContent='存入历史 0/'+items.length;
+  async function flush(){
+    if(!recChunk.length)return;
+    const ok=await addRecordsBatch(recChunk,false);
+    if(ok!==false){ recItems.forEach(x=>{x.histSaved=true;}); saved+=recChunk.length; }
+    else{ fail+=recChunk.length; if(!firstErr)firstErr='写入历史失败'; }
+    recChunk=[];recItems=[];
+  }
+  for(const it of items){
+    let data=null;
+    if(native&&it.idx!=null&&window.Android.loadBatchImage){
+      try{ data=window.Android.loadBatchImage(it.idx,1); }catch(e){}
+    }
+    if(!data) data=it.out||it.src||'';
+    if(data){
+      const r=await recordFromImageDataUrl(data);
+      if(!r.error){
+        const m=it.recMeta;
+        recChunk.push({algo:m.algo,seed:m.seed,dec:m.dec,t:m.t,full:r.blob,tb:r.tb||it.thumb,batch:true});
+        recItems.push(it);
+        if(recChunk.length>=5) await flush();
+      }else{ fail++; if(!firstErr)firstErr=r.error; }
+    }else{ fail++; if(!firstErr)firstErr='读取结果失败'; }
+    done++;
+    $('bar').style.width=Math.round(done/items.length*100)+'%';
+    $('bstat').textContent='存入历史 '+done+'/'+items.length;
+    await new Promise(r=>setTimeout(r,0));
+  }
+  await flush();
+  if(saved) await renderRecs();
+  batchBusy=false; bRender();
+  $('bstat').textContent='已存入历史 '+saved+' 张'+(fail?(' · 失败'+fail+(firstErr?'（'+firstErr+'）':'')):'');
+  if(fail&&!saved) status('存入历史失败：'+firstErr);
+  else if(fail) status('已存入 '+saved+' 张，失败 '+fail+' 张');
+  else status('已存入历史记录 '+saved+' 张',true);
 });
 
 /* ==================== 在线更新 ==================== */

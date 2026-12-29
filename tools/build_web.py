@@ -75,7 +75,7 @@ web_js = r'''
   // 单图页：保存/分享文案与网页版提示
   setBtnText('save','下载图片');
   const stip=document.querySelector('#pageMain .tip');
-  if(stip) stip.innerHTML='<b>提示：</b>全部在本地浏览器处理，不上传；还原请保存 PNG；随机置乱需相同种子（Hilbert/Arnold 无需）。记录会自动存到「我的」页。';
+  if(stip) stip.innerHTML='<b>提示：</b>全部在本地浏览器处理，不上传；还原请保存 PNG；随机置乱需相同种子（Hilbert/Arnold 无需）。记录默认自动存入「历史记录」，可在历史记录页关闭自动保存或手动存入。';
   // 批量页提示与「保存到相册」→「下载」
   const btip=document.querySelector('#pageBatch .tip');
   if(btip) btip.innerHTML='<b>提示：</b>选好图后点「批量混淆」或「批量还原」；完成后点「全部下载」逐张保存（浏览器可能询问是否允许下载多个文件）。还原请保存 PNG，随机置乱需相同种子。';
@@ -124,7 +124,7 @@ web_js = r'''
       const b=it.querySelector('b'); if(!b) return;
       const nm=b.textContent.trim(), p=it.querySelector('p');
       if(nm==='数据与更新'&&p) p.innerHTML='网页版所有图片都在浏览器本地处理，不会上传；历史记录保存在本机浏览器中。建议定期保留本站数据，清理站点数据会同时清空历史记录。';
-      if(nm==='历史记录'&&p) p.textContent='处理结果会自动保存在本机浏览器的历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大。收藏的图片也会出现在「我的 → 我的收藏」中。';
+      if(nm==='历史记录'&&p) p.textContent='处理结果默认自动保存在本机浏览器的历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大。收藏的图片也会出现在「我的 → 我的收藏」中。';
       if(nm==='批量处理'&&p) p.textContent='批量页可一次多选图片，逐张混淆或还原；完成后可逐张下载保存（浏览器可能提示允许下载多个文件）。';
     });
     const lastTip=helpWrap.querySelector('.tip');
