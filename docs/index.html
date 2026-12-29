@@ -1087,8 +1087,19 @@
   .catMgrList{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow:auto;margin-bottom:12px}
   .catMgrItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12.5px;font-weight:700;color:var(--ink)}
   .catMgrItem .cate{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .catMgrItem button{border:0;background:transparent;color:var(--bp);font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer}
+  .catMgrItem .catBtns{flex:0 0 auto;display:flex;align-items:center;gap:2px}
+  .catMgrItem button{border:0;background:transparent;color:var(--bp);font-size:12px;font-weight:700;padding:5px 7px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .catMgrItem button.cedit{color:var(--b1)}
+  .catMgrItem button:active{background:var(--ac-soft,#eef2ff)}
+  .catMgrItem.editing{padding:5px 6px 5px 10px}
+  .catEditInput{flex:1;min-width:0;padding:8px 10px;font-size:12.5px;border-radius:8px;border:1px solid var(--b1);background:var(--surface);color:var(--ink);outline:none;box-shadow:0 0 0 2px var(--ac-ring)}
+  .catMgrItem button.csave{color:var(--b1)}
+  .catMgrItem button.ccancel{color:var(--muted)}
   .catMgrEmpty{font-size:12px;color:var(--muted);text-align:center;padding:10px 0}
+  .fldRow{display:flex;align-items:center;justify-content:space-between;margin-top:14px;margin-bottom:6px}
+  .fldRow label.fld{margin:0}
+  .catMgrLink{border:0;background:transparent;color:var(--b1);font-size:12px;font-weight:700;padding:3px 5px;border-radius:7px;cursor:pointer}
+  .catMgrLink:active{background:var(--ac-soft,#eef2ff)}
   .wrow.recFav{padding:10px 12px;gap:12px}
   .recFav .wthumb{width:54px;height:54px;flex:0 0 54px;border-radius:13px;object-fit:cover;background:#f0f1f4;border:1px solid var(--line);display:block}
   .recFav .wcode{gap:6px}
@@ -3167,7 +3178,7 @@
     <div class="vline" id="recEditSub">给图片起个名字，并归到自定义分类</div>
     <label class="fld">图片名称</label>
     <input type="text" id="recNameInput" maxlength="24" placeholder="例如：生日合照（留空使用默认名称）" autocomplete="off">
-    <label class="fld" style="margin-top:14px">所属分类</label>
+    <div class="fldRow"><label class="fld">所属分类</label><button type="button" class="catMgrLink" id="recCatMgrBtn">管理分类</button></div>
     <div class="catChips" id="recCatChips"></div>
     <div class="newCatRow">
       <input type="text" id="recNewCatInput" maxlength="12" placeholder="新建分类名称" autocomplete="off">
@@ -3183,7 +3194,7 @@
 <div class="modal" id="catMgrModal">
   <div class="mbox">
     <h3>分类管理</h3>
-    <div class="vline">自定义分类可用于整理和筛选历史记录</div>
+    <div class="vline">支持改名、删除；改名后已有记录会同步更新</div>
     <div class="catMgrList" id="catMgrList"></div>
     <div class="newCatRow">
       <input type="text" id="catMgrNew" maxlength="12" placeholder="输入新分类名称" autocomplete="off">
@@ -4064,30 +4075,92 @@ $('recEditSave').addEventListener('click',async()=>{
   }catch(e){status('保存失败');}
 });
 /* ===== 分类管理 ===== */
+let _catEditOld='';
+function recChipsSync(){ try{ if($('recEditModal')&&$('recEditModal').classList.contains('on')) recCatChipsPaint(); }catch(e){} }
 function catMgrPaint(){
   const box=$('catMgrList'); if(!box) return;
   if(!histCats.length){ box.innerHTML='<div class="catMgrEmpty">还没有自定义分类<br>在下方输入名称新建</div>'; return; }
-  box.innerHTML=histCats.map(c=>'<div class="catMgrItem"><span class="cate">'+escHtml(c)+'</span><button type="button" data-cdel="'+escHtml(c)+'">删除</button></div>').join('');
+  if(_catEditOld && histCats.indexOf(_catEditOld)<0) _catEditOld='';
+  box.innerHTML=histCats.map(c=>{
+    if(_catEditOld===c){
+      return '<div class="catMgrItem editing"><input class="catEditInput" id="catEditInput" maxlength="12" value="'+escHtml(c)+'" placeholder="输入新的分类名称" autocomplete="off">'
+        +'<button type="button" class="csave" data-csave="'+escHtml(c)+'">保存</button>'
+        +'<button type="button" class="ccancel">取消</button></div>';
+    }
+    return '<div class="catMgrItem"><span class="cate">'+escHtml(c)+'</span><span class="catBtns">'
+      +'<button type="button" class="cedit" data-cedit="'+escHtml(c)+'">改名</button>'
+      +'<button type="button" data-cdel="'+escHtml(c)+'">删除</button></span></div>';
+  }).join('');
+  const inp=box.querySelector('#catEditInput');
+  if(inp){
+    setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },40);
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){ e.preventDefault(); const b=box.querySelector('[data-csave]'); if(b) b.click(); }
+      else if(e.key==='Escape'){ e.preventDefault(); _catEditOld=''; catMgrPaint(); }
+    });
+  }
+  box.querySelectorAll('[data-cedit]').forEach(b=>b.addEventListener('click',()=>{ _catEditOld=b.dataset.cedit; catMgrPaint(); }));
+  box.querySelectorAll('.ccancel').forEach(b=>b.addEventListener('click',()=>{ _catEditOld=''; catMgrPaint(); }));
+  box.querySelectorAll('[data-csave]').forEach(b=>b.addEventListener('click',()=>{
+    const v=box.querySelector('#catEditInput')?box.querySelector('#catEditInput').value:'';
+    renameCat(b.dataset.csave,v);
+  }));
   box.querySelectorAll('[data-cdel]').forEach(b=>b.addEventListener('click',()=>{
     const c=b.dataset.cdel;
     histCats=histCats.filter(x=>x!==c); saveCats();
     if(HIST.cat===c) HIST.cat='all';
+    if(_catEditOld===c) _catEditOld='';
+    if(typeof _editCat!=='undefined' && _editCat===c) _editCat='';
     catMgrPaint(); histCatPaint(); renderRecs();
+    if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();
+    recChipsSync();
     status('已删除分类「'+c+'」');
   }));
 }
+async function renameCat(oldName,newRaw){
+  const n=String(newRaw||'').trim().slice(0,12);
+  if(!n){ status('请输入分类名称'); return false; }
+  const at=histCats.indexOf(oldName); if(at<0){ _catEditOld=''; catMgrPaint(); return false; }
+  if(n===oldName){ _catEditOld=''; catMgrPaint(); return true; }
+  if(histCats.indexOf(n)>=0){ status('分类已存在，请换一个名称'); return false; }
+  histCats[at]=n; saveCats();
+  if(HIST.cat===oldName) HIST.cat=n;
+  if(typeof _editCat!=='undefined' && _editCat===oldName) _editCat=n;
+  try{
+    const db=await openDB();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(STORE,'readwrite'), st=tx.objectStore(STORE);
+      const req=st.openCursor();
+      req.onsuccess=()=>{
+        const c=req.result; if(!c){ return; }
+        const r=c.value;
+        if(r && r.cat===oldName){ r.cat=n; try{ c.update(r); }catch(e){} }
+        c.continue();
+      };
+      req.onerror=()=>rej(req.error);
+      tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error);
+    });
+  }catch(e){ histCats[at]=oldName; saveCats(); status('改名失败，请重试'); _catEditOld=''; catMgrPaint(); return false; }
+  _catEditOld=''; catMgrPaint(); histCatPaint(); renderRecs();
+  if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();
+  recChipsSync();
+  status('分类已改名为「'+n+'」',true);
+  return true;
+}
 function openCatMgr(){
+  _catEditOld='';
   catMgrPaint();
   const inp=$('catMgrNew'); if(inp) inp.value='';
   $('catMgrModal').classList.add('on');
 }
-function closeCatMgr(){ const m=$('catMgrModal'); if(m) m.classList.remove('on'); }
+function closeCatMgr(){ _catEditOld=''; const m=$('catMgrModal'); if(m) m.classList.remove('on'); recChipsSync(); }
 $('catMgrDone').addEventListener('click',closeCatMgr);
 $('catMgrModal').addEventListener('click',e=>{ if(e.target===$('catMgrModal')) closeCatMgr(); });
 $('catMgrAdd').addEventListener('click',()=>{
   const inp=$('catMgrNew');
-  if(addCat(inp&&inp.value)){ if(inp) inp.value=''; catMgrPaint(); histCatPaint(); status('分类已添加',true); }
+  if(addCat(inp&&inp.value)){ if(inp) inp.value=''; catMgrPaint(); histCatPaint(); recChipsSync(); status('分类已添加',true); }
 });
+$('recCatMgrBtn').addEventListener('click',openCatMgr);
 $('catMgrNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('catMgrAdd').click(); } });
 
 async function restoreRec(id){
