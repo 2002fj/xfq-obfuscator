@@ -701,6 +701,15 @@
   #bqLightbox .lbbar button:active{background:rgba(255,255,255,.24)}
   #bqLightbox .lbbar .lbpct{min-width:54px;text-align:center;color:#e6ebf5;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
   #bqLightbox .lbbar .lbclose{background:linear-gradient(135deg,var(--b1),var(--b2));border-color:transparent;padding:0 16px}
+  /* v96：历史记录灯箱左右切换按钮 */
+  #bqLightbox .lbnav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:40px;height:40px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.22);background:rgba(18,22,34,.55);color:#fff;font-size:26px;font-weight:400;line-height:1;
+    display:none;align-items:center;justify-content:center;padding:0 0 4px;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+  #bqLightbox.hasGal .lbnav{display:flex}
+  #bqLightbox .lbnav[hidden]{display:none}
+  #bqLightbox .lbprev{left:8px}
+  #bqLightbox .lbnext{right:8px}
+  #bqLightbox .lbnav:active{background:rgba(255,255,255,.22)}
   .tjread .rdbox img:not([hidden]),.lkbox img[src],.bqprev img[src],.stage canvas.show,.bitem img,.rec img{cursor:zoom-in}
   /* ===== 全屏影院视频播放器 ===== */
   #vidFull{position:fixed;inset:0;background:radial-gradient(circle at 50% 38%,#1b2236,#080b13 76%);z-index:310;
@@ -3245,6 +3254,8 @@
     <img class="lbimg" id="lbImg" alt="" draggable="false">
     <div class="lbhint" id="lbHint">双指捏合 / 双击放大 · 放大后拖动 · 点空白关闭</div>
   </div>
+  <button type="button" class="lbnav lbprev" id="lbPrev" aria-label="上一张" title="上一张" hidden>‹</button>
+  <button type="button" class="lbnav lbnext" id="lbNext" aria-label="下一张" title="下一张" hidden>›</button>
   <div class="lbbar">
     <button type="button" id="lbZoomOut" title="缩小">−</button>
     <span class="lbpct" id="lbPct">100%</span>
@@ -3267,7 +3278,7 @@
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果会自动保存在本机历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果会自动保存在本机历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
       <div class="helpTitle">视频</div>
       <div class="helpCard">
@@ -4016,7 +4027,7 @@ function fmtTime(t){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
 }
 let _histDelegated=false;
-const HIST={q:'',algo:'all',fav:false,cat:'all'};
+const HIST={q:'',algo:'all',fav:false,cat:'all',list:[]};
 const CAT_KEY='xfq_hist_cats';
 let histCats=[];
 function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -4093,6 +4104,7 @@ async function renderRecs(){
   }else sum.style.display='none';
   $('reccount').textContent=all.length?('共 '+all.length+' 条 · '+fmtBytes(totalBytes)):'查看与还原';
   const recs=all.filter(histMatch);
+  HIST.list=recs;
   const hc=$('histCount');
   if(hc){
     if(all.length && (String(HIST.q||'').trim() || HIST.algo!=='all' || HIST.fav || HIST.cat!=='all')){ hc.hidden=false; hc.textContent='筛选出 '+recs.length+' / '+all.length+' 条'; }
@@ -4151,6 +4163,19 @@ async function renderRecs(){
   }
 }
 async function previewRec(id){
+  const list=Array.isArray(HIST.list)?HIST.list:[];
+  const idx=list.findIndex(x=>x.id===id);
+  if(idx>=0 && window.lbOpenGallery){
+    // 按当前历史列表顺序左右滑动切换，原图按需从 IndexedDB 读取，避免一次性占内存
+    window.lbOpenGallery(list.map(x=>({id:x.id,name:x.name||'',dec:x.dec})), idx, async(item)=>{
+      let r; try{ r=await reqP((await os('readonly')).get(item.id)); }catch(e){ return null; }
+      if(!r) return null;
+      const alt=(r.name?r.name:(r.dec?'还原图片':'混淆图片'))+' · 原图';
+      if(r.full instanceof Blob) return {blob:r.full,alt};
+      return {src:r.full||'',alt};
+    });
+    return;
+  }
   let r;try{r=await reqP((await os('readonly')).get(id));}catch(e){return;}
   if(!r||!window.lbOpen)return;
   window.lbOpen(recSrc(r.full),(r.name?r.name:(r.dec?'还原图片':'混淆图片'))+' · 原图');
@@ -5580,7 +5605,8 @@ $('bsave').addEventListener('click',()=>{
   })();
   cachePaint();
   /* ---------- 通用图片放大查看器（捏合 / 双击 / 拖动 / 按钮缩放） ---------- */
-  const LB={open:false,src:'',s:1,tx:0,ty:0,ox:0,oy:0,bw:0,bh:0,fit:1,touching:false,pinch:null,single:null,tap:null,lastTap:0,touchDoubleAt:0};
+  const LB={open:false,src:'',s:1,tx:0,ty:0,ox:0,oy:0,bw:0,bh:0,fit:1,touching:false,pinch:null,single:null,tap:null,lastTap:0,touchDoubleAt:0,
+    gal:null,galIndex:0,galTok:0,galUrl:'',swipe:null,dragX:0};
   const lbClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function lbStageSize(){
     const st=$('lbStage');
@@ -5600,7 +5626,7 @@ $('bsave').addEventListener('click',()=>{
     const im=$('lbImg'), pct=$('lbPct'); if(!im) return;
     im.style.left=LB.ox.toFixed(2)+'px'; im.style.top=LB.oy.toFixed(2)+'px';
     im.style.width=LB.bw.toFixed(2)+'px'; im.style.height=LB.bh.toFixed(2)+'px';
-    im.style.transform='translate('+LB.tx.toFixed(2)+'px,'+LB.ty.toFixed(2)+'px) scale('+LB.s.toFixed(4)+')';
+    im.style.transform='translate('+(LB.tx+(LB.dragX||0)).toFixed(2)+'px,'+LB.ty.toFixed(2)+'px) scale('+LB.s.toFixed(4)+')';
     if(pct) pct.textContent=Math.round(LB.fit*LB.s*100)+'%';
   }
   function lbClampPan(){
@@ -5611,6 +5637,7 @@ $('bsave').addEventListener('click',()=>{
     LB.ty=lbClamp(LB.ty+hy,-my,my)-hy;
   }
   function lbZoomTo(ns, ax, ay, baseS, baseTx, baseTy){
+    LB.dragX=0;
     const sz=lbStageSize();
     ns=lbClamp(ns,1,10);
     if(!(LB.bw>0)||!(LB.bh>0)){ return; }
@@ -5625,26 +5652,98 @@ $('bsave').addEventListener('click',()=>{
     lbClampPan(); lbPaint();
   }
   function lbPan(dx,dy){ LB.tx+=dx; LB.ty+=dy; lbClampPan(); lbPaint(); }
-  function lbReset(){ LB.s=1; LB.tx=0; LB.ty=0; lbPaint(); }
+  function lbReset(){ LB.s=1; LB.tx=0; LB.ty=0; LB.dragX=0; lbPaint(); }
+  function lbHintText(){
+    const g=LB.gal, hint=$('lbHint'); if(!hint) return;
+    if(g && g.items && g.items.length>1) hint.textContent=(LB.galIndex+1)+' / '+g.items.length+' · 左右滑动切换 · 双指放大 · 点空白关闭';
+    else hint.textContent='双指捏合 / 双击放大 · 放大后拖动 · 点空白关闭';
+  }
+  function lbGalUI(){
+    const g=LB.gal, ov=$('bqLightbox'), pv=$('lbPrev'), nx=$('lbNext');
+    const multi=!!(g && g.items && g.items.length>1);
+    if(ov) ov.classList.toggle('hasGal',multi);
+    if(pv) pv.hidden=!multi;
+    if(nx) nx.hidden=!multi;
+    lbHintText();
+  }
+  function lbGalClear(){
+    if(LB.galUrl){ try{ URL.revokeObjectURL(LB.galUrl); }catch(e){} LB.galUrl=''; }
+    LB.gal=null; LB.galIndex=0; LB.galTok++; LB.swipe=null; LB.dragX=0;
+    const ov=$('bqLightbox'); if(ov) ov.classList.remove('hasGal');
+    const pv=$('lbPrev'), nx=$('lbNext'); if(pv) pv.hidden=true; if(nx) nx.hidden=true;
+    lbHintText();
+  }
+  function lbPutImage(src, alt, blobUrl, tok){
+    const im=$('lbImg'); if(!im) return;
+    const oldUrl=LB.galUrl;
+    LB.galUrl=blobUrl||'';
+    LB.src=src; LB.s=1; LB.tx=0; LB.ty=0; LB.dragX=0; LB.swipe=null;
+    LB.pinch=null; LB.single=null; LB.tap=null; LB.lastTap=0; LB.touching=false; LB.bw=0; LB.bh=0;
+    im.classList.remove('grabbing');
+    im.alt=alt||'图片'; im.onerror=null;
+    im.onload=()=>{ if(LB.open && LB.galTok===tok && LB.src===src) lbMeasure(); };
+    im.src=src;
+    if(im.complete && im.naturalWidth && LB.galTok===tok) lbMeasure();
+    if(oldUrl && oldUrl!==LB.galUrl){ try{ URL.revokeObjectURL(oldUrl); }catch(e){} }
+  }
   function lbOpen(src, alt){
     if(!src) return;
     const ov=$('bqLightbox'), im=$('lbImg'); if(!ov||!im) return;
-    LB.open=true; LB.src=src; LB.s=1; LB.tx=0; LB.ty=0; LB.pinch=null; LB.single=null; LB.tap=null; LB.lastTap=0; LB.touching=false; LB.bw=0; LB.bh=0;
+    lbGalClear();
+    LB.open=true;
     try{ if(window.Android&&window.Android.setLbOpen) window.Android.setLbOpen(true); }catch(e){}
     ov.classList.add('on'); ov.setAttribute('aria-hidden','false');
-    im.alt=alt||'图片'; im.onerror=null;
-    im.onload=()=>{ if(LB.src===src && LB.open) lbMeasure(); };
-    im.src=src;
-    if(im.complete && im.naturalWidth) lbMeasure();
+    const tok=++LB.galTok;
+    lbPutImage(src, alt, '', tok);
+    lbGalUI();
   }
+  function lbLoadGalleryItem(i, tok){
+    const g=LB.gal; if(!g) return;
+    const n=g.items.length; i=((i%n)+n)%n;
+    let p;
+    try{ p=Promise.resolve(g.load(g.items[i], i)); }catch(e){ return; }
+    p.then(res=>{
+      if(!LB.open || LB.gal!==g || LB.galTok!==tok) return;
+      if(!res) return;
+      let src=res.src||'', blobUrl='';
+      if(res.blob){ try{ blobUrl=URL.createObjectURL(res.blob); src=blobUrl; }catch(e){ return; } }
+      if(!src) return;
+      LB.galIndex=i;
+      lbPutImage(src, res.alt||'图片', blobUrl, tok);
+      lbGalUI();
+    }).catch(()=>{});
+  }
+  function lbShowGal(i){
+    const g=LB.gal; if(!g || !g.items || !g.items.length) return;
+    LB.dragX=0; lbPaint();
+    const tok=++LB.galTok;
+    lbLoadGalleryItem(i, tok);
+  }
+  window.lbOpenGallery=function(items, index, load){
+    if(!Array.isArray(items) || !items.length || typeof load!=='function') return;
+    const ov=$('bqLightbox'), im=$('lbImg'); if(!ov||!im) return;
+    const wasOpen=LB.open;
+    lbGalClear();
+    if(!wasOpen){
+      LB.open=true;
+      try{ if(window.Android&&window.Android.setLbOpen) window.Android.setLbOpen(true); }catch(e){}
+    }
+    ov.classList.add('on'); ov.setAttribute('aria-hidden','false');
+    LB.gal={items:items.slice(), load:load};
+    LB.galIndex=(index>=0 && index<items.length)?index:0;
+    lbGalUI();
+    const tok=++LB.galTok;
+    lbLoadGalleryItem(LB.galIndex, tok);
+  };
   function lbClose(){
     const was=LB.open;
     LB.open=false; LB.src=''; LB.pinch=null; LB.single=null;
+    lbGalClear();
     try{ if(window.Android&&window.Android.setLbOpen) window.Android.setLbOpen(false); }catch(e){}
     const ov=$('bqLightbox'), im=$('lbImg'); if(!ov) return was;
     ov.classList.remove('on'); ov.setAttribute('aria-hidden','true');
     if(im){ im.onload=null; im.onerror=null; im.removeAttribute('src'); }
-    LB.s=1; LB.tx=0; LB.ty=0;
+    LB.s=1; LB.tx=0; LB.ty=0; LB.dragX=0;
     return was;
   }
   function lightbox(el){
@@ -5655,6 +5754,8 @@ $('bsave').addEventListener('click',()=>{
   $('lbZoomIn').addEventListener('click',e=>{ e.stopPropagation(); lbZoomTo(LB.s*1.4); });
   $('lbZoomOut').addEventListener('click',e=>{ e.stopPropagation(); lbZoomTo(LB.s/1.4); });
   $('lbFit').addEventListener('click',e=>{ e.stopPropagation(); lbReset(); });
+  $('lbPrev').addEventListener('click',e=>{ e.stopPropagation(); if(LB.gal&&LB.gal.items.length>1){ LB.lastTap=0; lbShowGal(LB.galIndex-1); } });
+  $('lbNext').addEventListener('click',e=>{ e.stopPropagation(); if(LB.gal&&LB.gal.items.length>1){ LB.lastTap=0; lbShowGal(LB.galIndex+1); } });
   $('lbPct').addEventListener('click',e=>{ e.stopPropagation(); lbReset(); });
   $('lbStage').addEventListener('click',e=>{ if(e.target && e.target.id==='lbImg') return; lbClose(); });
   $('lbImg').addEventListener('dblclick',e=>{
@@ -5684,13 +5785,15 @@ $('bsave').addEventListener('click',()=>{
     LB.touching=true;
     const t=e.touches;
     if(t.length>=2){
-      LB.pinch={dist:lbDist(t)||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null; LB.tap=null;
+      LB.pinch={dist:lbDist(t)||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null; LB.tap=null; LB.swipe=null; LB.dragX=0;
     } else if(t.length===1){
       const now=Date.now(), x=t[0].clientX, y=t[0].clientY;
       if(now-LB.lastTap<300 && LB.lastX!=null && Math.hypot(x-LB.lastX,y-LB.lastY)<28){
-        LB.lastTap=0; LB.touchDoubleAt=now; LB.tap=null; lbZoomTo(LB.s<1.5?2.5:1, x, y); LB.single=null;
+        LB.lastTap=0; LB.touchDoubleAt=now; LB.tap=null; LB.swipe=null; LB.dragX=0; lbZoomTo(LB.s<1.5?2.5:1, x, y); LB.single=null;
       } else {
-        LB.lastTap=now; LB.lastX=x; LB.lastY=y; LB.single={x:x,y:y};
+        LB.lastTap=now; LB.lastX=x; LB.lastY=y; LB.single={x:x,y:y}; LB.dragX=0;
+        const canSwipe=!!(LB.gal && LB.gal.items && LB.gal.items.length>1 && LB.s<=1.001);
+        LB.swipe=canSwipe?{x:x,y:y,dx:0,dy:0,t:now,dir:0}:null;
         // 记录本次单击：松手时若没移动且点在空白处（非图片），关闭查看器（touchstart 的 preventDefault 会屏蔽 click）
         LB.tap={x:x,y:y,t:now,blank:!(e.target && e.target.id==='lbImg')};
       }
@@ -5703,11 +5806,24 @@ $('bsave').addEventListener('click',()=>{
     if(t.length>=2 && LB.pinch){
       const d=lbDist(t), m=lbMid(t), p=LB.pinch;
       lbZoomTo(p.s*d/p.dist, m.x, m.y, p.s, p.tx, p.ty);
-      LB.pinch={dist:d||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null;
+      LB.pinch={dist:d||1, s:LB.s, tx:LB.tx, ty:LB.ty}; LB.single=null; LB.swipe=null; LB.dragX=0;
     } else if(t.length===1 && LB.single && LB.s>1){
       lbPan(t[0].clientX-LB.single.x, t[0].clientY-LB.single.y);
       LB.single.x=t[0].clientX; LB.single.y=t[0].clientY;
       if(LB.tap && Math.hypot(t[0].clientX-LB.tap.x, t[0].clientY-LB.tap.y)>12) LB.tap=null;
+    } else if(t.length===1 && LB.swipe){
+      const dx=t[0].clientX-LB.swipe.x, dy=t[0].clientY-LB.swipe.y;
+      LB.swipe.dx=dx; LB.swipe.dy=dy;
+      if(!LB.swipe.dir && (Math.abs(dx)>8 || Math.abs(dy)>8)){
+        LB.swipe.dir=Math.abs(dx)>=Math.abs(dy)?1:-1;
+      }
+      if(LB.swipe.dir===1){
+        LB.dragX=dx*0.42;
+        if(LB.tap && Math.abs(dx)>12) LB.tap=null;
+        lbPaint();
+      } else if(LB.swipe.dir===-1 && LB.tap && Math.abs(dy)>12){
+        LB.tap=null;
+      }
     }
     if(t.length>=2) LB.tap=null;
     if(e.cancelable) e.preventDefault();
@@ -5716,9 +5832,22 @@ $('bsave').addEventListener('click',()=>{
     if(!LB.open) return;
     if(e.touches.length<2) LB.pinch=null;
     if(e.touches.length===0){
-      LB.single=null;
+      const sw=LB.swipe; LB.swipe=null; LB.single=null;
+      let switched=false;
+      if(sw && LB.gal && LB.gal.items && LB.gal.items.length>1 && sw.dir===1){
+        const dx=sw.dx||0, dy=sw.dy||0, dt=Date.now()-sw.t;
+        const horiz=Math.abs(dx)>Math.abs(dy)*1.2;
+        const threshold=Math.max(42,Math.min(80,(lbStageSize().w||360)*0.14));
+        const fast=dt<320 && Math.abs(dx)>28;
+        if(e.type!=='touchcancel' && horiz && (Math.abs(dx)>=threshold || fast)){
+          LB.dragX=0; LB.tap=null; LB.lastTap=0;
+          switched=true;
+          lbShowGal(LB.galIndex + (dx<0?1:-1));
+        }
+      }
+      if(!switched && LB.dragX){ LB.dragX=0; lbPaint(); }
       const tap=LB.tap; LB.tap=null;
-      if(tap && e.type!=='touchcancel' && tap.blank && Date.now()-tap.t<450){ lbClose(); return; }
+      if(!switched && tap && e.type!=='touchcancel' && tap.blank && Date.now()-tap.t<450){ lbClose(); return; }
       setTimeout(()=>{ LB.touching=false; },60);
     }
   };
@@ -5742,6 +5871,8 @@ $('bsave').addEventListener('click',()=>{
     else if(e.key==='+' || e.key==='=') lbZoomTo(LB.s*1.4);
     else if(e.key==='-') lbZoomTo(LB.s/1.4);
     else if(e.key==='0') lbReset();
+    else if(e.key==='ArrowLeft' && LB.gal && LB.gal.items.length>1) lbShowGal(LB.galIndex-1);
+    else if(e.key==='ArrowRight' && LB.gal && LB.gal.items.length>1) lbShowGal(LB.galIndex+1);
   });
   let lbBlobUrl=null;
   window.lbOpen=function(src,alt){

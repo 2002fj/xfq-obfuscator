@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 80,
   "versionName": "5.10.8",
-  "changelog": "1. 修复所有页面都能被手动缩放的问题：锁定页面比例并禁止双指/双击缩放，同时在 WebView 原生层关闭页面缩放；图夹完整观看的大图查看器内仍可双指缩放与双击放大。",
+  "changelog": "1. 历史记录缩略图放大后支持左右滑动切换上一张 / 下一张（按当前列表顺序，也支持两侧箭头和键盘方向键）；未放大时左右滑动切换，放大后拖动查看细节。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.8.apk",
   "size": 593903,
   "apkSha256": "5bfe2de6c7afb5bfb876390e232c3e2819c28033461985b11e6221aee88f144c",
-  "pageVersion": 95,
+  "pageVersion": 96,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "d499c53e8efa7f4f6cbfc6b8fe6a42eb"
+  "pageMd5": "39e0d563781685b42668ad374ca025cd"
 }
