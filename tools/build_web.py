@@ -133,3 +133,12 @@ html = html.replace('</body>', web_js, 1)
 os.makedirs(os.path.dirname(DST), exist_ok=True)
 open(DST, 'w', encoding='utf-8').write(html)
 print('web/index.html built:', len(html), 'bytes')
+# GitHub Pages 镜像目录：与 web/ 同步（仓库设置 Pages 源为 main 分支 /docs）
+import shutil
+DOCS = os.path.join(ROOT, 'docs')
+os.makedirs(DOCS, exist_ok=True)
+for f in ['index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', '_headers']:
+    src = os.path.join(ROOT, 'web', f)
+    if os.path.exists(src):
+        shutil.copyfile(src, os.path.join(DOCS, f))
+print('docs/ synced for GitHub Pages')

@@ -1,0 +1,13 @@
+{
+  "name": "小番茄图片混淆（网页版）",
+  "short_name": "小番茄混淆",
+  "description": "本地浏览器图片像素混淆与还原，图片不上传",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
