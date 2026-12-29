@@ -2334,6 +2334,39 @@
   .fmtopt.on .aock{background:var(--b1);border-color:var(--b1)}
   .fmtopt.on .aock .icx{opacity:1}
 
+  /* v88：自绘下拉菜单（替代底部弹层；保存格式/算法选择/历史筛选共用，仍非原生 select） */
+  .pmenuMask{position:fixed;inset:0;z-index:140;background:transparent}
+  .pmenuMask[hidden],.pmenu[hidden]{display:none!important}
+  .pmenu{position:fixed;z-index:141;min-width:170px;max-width:calc(100vw - 20px);background:var(--surface,#fff);border:1px solid var(--v2-line,#e5e7eb);border-radius:16px;box-shadow:0 18px 44px -12px rgba(15,23,42,.32),0 4px 12px rgba(15,23,42,.10);padding:6px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;opacity:0;transform:translateY(-5px) scale(.975);transform-origin:top center;transition:opacity .14s ease,transform .16s cubic-bezier(.22,.8,.26,1)}
+  .pmenu.on{opacity:1;transform:none}
+  .pmenu.up{transform:translateY(5px) scale(.975);transform-origin:bottom center}
+  .pmenu.up.on{transform:none}
+  html.dark .pmenu{background:#141b2e;border-color:#2a3552;box-shadow:0 18px 44px -12px rgba(0,0,0,.65),0 4px 12px rgba(0,0,0,.35)}
+  html.glass .pmenu{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.88);box-shadow:0 18px 44px -12px rgba(49,46,129,.28),0 4px 12px rgba(49,46,129,.12)}
+  .popt{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;border:0;background:transparent;padding:8px 9px;border-radius:11px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink);transition:background-color .12s ease}
+  .popt:hover{background:var(--v2-soft,#f4f6fb)}
+  .popt:active{transform:scale(.992)}
+  .popt.on{background:var(--ac-soft)}
+  .popt:focus-visible{outline:2px solid var(--b1);outline-offset:-2px}
+  .popt .poico{flex:0 0 28px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--v2-in,#f2f4f8);color:var(--ac-ink,#4f46e5);border:1px solid var(--v2-line,#e7eaf2)}
+  .popt .poico .icx{width:16px;height:16px}
+  .popt .potxt{flex:1 1 auto;min-width:0;display:block}
+  .popt .porow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .popt .poname{font-size:13px;font-weight:800;line-height:1.3;white-space:nowrap}
+  .popt .potag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:999px;background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line);line-height:1.35;white-space:nowrap}
+  .popt .podesc{display:block;font-size:10.5px;color:var(--muted,#8a90a0);line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .popt .pock{flex:0 0 18px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;color:var(--b1);opacity:0}
+  .popt .pock .icx{width:13px;height:13px}
+  .popt.on .pock{opacity:1}
+  html.dark .popt:hover{background:#1b2440}
+  html.dark .popt.on{background:var(--ac-soft)}
+  html.dark .popt .poico{background:#1a2338;border-color:#2a3552}
+  html.glass .popt:hover{background:rgba(255,255,255,.5)}
+  html.glass .popt .poico{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.85)}
+  .algpick .apcar,.fmtpick .fmtCar{transition:transform .18s ease}
+  .algpick.open .apcar,.fmtpick.open .fmtCar{transform:rotate(180deg)}
+  @media (prefers-reduced-motion: reduce){.pmenu{transition:none!important}}
+
 </style>
 <script>
 (function(){
@@ -2431,7 +2464,7 @@
             <button class="tab on" data-t="r">处理结果</button>
             <button class="tab" data-t="o">原图</button>
           </div>
-          <button type="button" class="fmtMini fmtpick" id="fmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="dialog"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="fmtMini fmtpick" id="fmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <input type="hidden" id="fmt" value="png">
         </div>
         <div class="pacts">
@@ -2445,7 +2478,7 @@
       <div class="title">② 算法与参数</div>
       <label class="fld">混淆算法</label>
       <input type="hidden" id="algo" value="hilbert">
-      <button type="button" class="algpick" id="algoPick" aria-haspopup="dialog" aria-label="选择混淆算法"></button>
+      <button type="button" class="algpick" id="algoPick" aria-haspopup="listbox" aria-expanded="false" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="seedrow">
         <label class="fld">种子密钥（还原需输入相同值）</label>
         <input type="text" id="seed" value="2024" inputmode="numeric">
@@ -2478,7 +2511,7 @@
         <div id="bBody" hidden>
           <div class="bgrid" id="bgrid" hidden></div>
           <div class="bfoot" id="bfoot" hidden>
-            <button type="button" class="fmtMini fmtpick" id="bfmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="dialog"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="fmtMini fmtpick" id="bfmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <input type="hidden" id="bfmt" value="png">
             <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> <span id="bsaveTxt">全部保存到相册</span></button>
           </div>
@@ -2490,7 +2523,7 @@
       <div class="title">② 算法与参数</div>
       <label class="fld">混淆算法（对全部图片生效）</label>
       <input type="hidden" id="balgo" value="hilbert">
-      <button type="button" class="algpick" id="balgoPick" aria-haspopup="dialog" aria-label="选择混淆算法"></button>
+      <button type="button" class="algpick" id="balgoPick" aria-haspopup="listbox" aria-expanded="false" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="bseedrow">
         <label class="fld">种子密钥（还原需输入相同值）</label>
         <input type="text" id="bseed" value="2024" inputmode="numeric">
@@ -2700,7 +2733,7 @@
     <div class="histTools">
       <input type="text" id="histSearch" placeholder="搜索日期 / 算法 / 混淆或还原" autocomplete="off" autocapitalize="off" spellcheck="false">
       <input type="hidden" id="histAlgo" value="all">
-      <button type="button" class="algpick histpick" id="histPick" aria-haspopup="dialog" aria-label="按算法筛选"></button>
+      <button type="button" class="algpick histpick" id="histPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按算法筛选"></button>
     </div>
     <div class="histCount" id="histCount" hidden></div>
     <div class="recSum" id="recSum" style="display:none"></div>
@@ -3031,26 +3064,8 @@
 <div class="loading" id="loading"><div><div class="spin"></div><p>正在处理像素…</p></div></div>
 
 <!-- v83：算法选择弹层（自绘底部弹层，替代原生 select 系统列表） -->
-<div class="algmask" id="algMask" hidden>
-  <div class="algpanel" role="dialog" aria-modal="true" aria-labelledby="algTitle">
-    <div class="alggrip"></div>
-    <div class="algh">
-      <div class="alght"><b id="algTitle">选择混淆算法</b><span id="algSub"></span></div>
-      <button type="button" class="algx" id="algX" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="algopts" id="algOpts" role="listbox" aria-labelledby="algTitle"></div>
-  </div>
-</div>
-<div class="algmask" id="fmtMask" hidden>
-  <div class="algpanel" role="dialog" aria-modal="true" aria-labelledby="fmtTitle">
-    <div class="alggrip"></div>
-    <div class="algh">
-      <div class="alght"><b id="fmtTitle">保存格式</b><span id="fmtSub">PNG 无损可完美还原；JPEG 体积更小但有损</span></div>
-      <button type="button" class="algx" id="fmtX" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="algopts" id="fmtOpts" role="listbox" aria-labelledby="fmtTitle"></div>
-  </div>
-</div>
+<div class="pmenuMask" id="pickMask" hidden></div>
+<div class="pmenu" id="pickMenu" hidden role="listbox" aria-label="选项列表"></div>
 <div class="status" id="status"><span class="dot"></span><span id="stxt">就绪</span></div>
 
 <!-- 更新弹窗 -->
@@ -7414,7 +7429,6 @@ const APICK={
   balgo:{inputEl:'balgo',btnEl:'balgoPick',title:'选择混淆算法',sub:'对批量列表里的全部图片生效',filter:false},
   histAlgo:{inputEl:'histAlgo',btnEl:'histPick',title:'按算法筛选',sub:'只影响历史记录的显示，不改变算法参数',filter:true}
 };
-let algSheetFor='';
 function algPickPaint(key){
   const cfg=APICK[key],btn=$(cfg.btnEl),inp=$(cfg.inputEl); if(!btn||!inp) return;
   const src=cfg.filter?ALG_ALL:ALG_META;
@@ -7426,73 +7440,97 @@ function algPickPaint(key){
     +'<span class="apcar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>';
   btn.setAttribute('aria-label',cfg.title+'：'+nm);
 }
-function algSheetOpen(key){
-  const cfg=APICK[key]; if(!cfg) return;
-  const mask=$('algMask'),box=$('algOpts'); if(!mask||!box) return;
-  algSheetFor=key;
-  const inp=$(cfg.inputEl); const cur=inp?inp.value:'';
-  const src=cfg.filter?ALG_ALL:ALG_META;
-  $('algTitle').textContent=cfg.title; $('algSub').textContent=cfg.sub;
-  box.innerHTML='';
-  Object.keys(src).forEach(k=>{
-    const m=src[k];
+let pickTrigger=null;
+function pickOpenOn(trigger){
+  const m=$('pickMenu');
+  return !!(m && !m.hidden && m.classList.contains('on') && pickTrigger===trigger);
+}
+function openPickMenu(trigger, items, cur, onPick, opts){
+  const menu=$('pickMenu'), mask=$('pickMask'); if(!menu||!trigger) return;
+  if(pickOpenOn(trigger)){ closePickMenu(); return; }
+  if(!menu.hidden) closePickMenu(true);
+  if(pickTrigger){ pickTrigger.classList.remove('open'); pickTrigger.setAttribute('aria-expanded','false'); pickTrigger=null; }
+  menu.innerHTML='';
+  (items||[]).forEach(it=>{
     const b=document.createElement('button'); b.type='button';
-    b.className='algopt'+(k===cur?' on':''); b.dataset.v=k;
-    b.setAttribute('role','option'); b.setAttribute('aria-selected',k===cur?'true':'false');
-    const nm=cfg.filter?(ALG_FILTER_NAME[k]||m.name):m.name;
-    b.innerHTML='<span class="aoico">'+__ic(m.ico)+'</span>'
-      +'<span class="aotxt"><span class="aorow"><span class="aoname">'+nm+'</span>'+(m.tag?'<span class="aotag">'+m.tag+'</span>':'')+'</span><span class="aodesc">'+m.desc+'</span></span>'
-      +'<span class="aock" aria-hidden="true">'+__ic('check')+'</span>';
-    b.addEventListener('click',()=>algSheetPick(k));
-    box.appendChild(b);
+    b.className='popt'+(it.v===cur?' on':''); b.dataset.v=it.v;
+    b.setAttribute('role','option'); b.setAttribute('aria-selected',it.v===cur?'true':'false');
+    b.innerHTML=(it.ico?'<span class="poico">'+__ic(it.ico)+'</span>':'')
+      +'<span class="potxt"><span class="porow"><span class="poname">'+it.name+'</span>'+(it.tag?'<span class="potag">'+it.tag+'</span>':'')+'</span>'+(it.desc?'<span class="podesc">'+it.desc+'</span>':'')+'</span>'
+      +'<span class="pock" aria-hidden="true">'+__ic('check')+'</span>';
+    b.addEventListener('click',()=>{ try{ onPick&&onPick(it.v); }finally{ closePickMenu(); } });
+    menu.appendChild(b);
   });
-  box.scrollTop=0;
+  pickTrigger=trigger;
+  trigger.classList.add('open'); trigger.setAttribute('aria-expanded','true');
   mask.hidden=false;
-  requestAnimationFrame(()=>mask.classList.add('on'));
+  menu.hidden=false; menu.classList.remove('on','up');
+  menu.style.visibility='hidden'; menu.style.maxHeight='none'; menu.style.top='0px';
+  const r=trigger.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;
+  const wantW=Math.max(r.width, (opts&&opts.width)||220);
+  const w=Math.min(vw-20, Math.max(170, wantW));
+  menu.style.width=Math.round(w)+'px';
+  // 优先左对齐到按钮左缘；右侧空间不够时改为右对齐到按钮右缘，避免菜单跑出屏幕
+  let left=(r.left+w<=vw-10)?r.left:(r.right-w);
+  left=Math.max(10, Math.min(vw-10-w, left));
+  menu.style.left=Math.round(left)+'px';
+  // 估算自然高度：下方不够且上方更宽裕时向上展开，否则限制在视口内滚动
+  const natural=menu.scrollHeight+2;
+  const below=Math.max(80, vh-r.bottom-14);
+  const above=Math.max(80, r.top-14);
+  const up=(natural>below && above>below);
+  const avail=up?above:below;
+  const maxH=Math.min(360, avail);
+  menu.style.maxHeight=Math.round(maxH)+'px';
+  const ah=menu.offsetHeight;
+  let top=up ? (r.top-8-ah) : (r.bottom+8);
+  top=Math.max(10, Math.min(vh-ah-10, top));
+  menu.style.top=Math.round(top)+'px';
+  if(up) menu.classList.add('up');
+  menu.style.visibility='';
+  requestAnimationFrame(()=>{ menu.classList.add('on'); });
   try{ window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(true); }catch(e){}
 }
-function algSheetPick(k){
-  const cfg=APICK[algSheetFor]; if(!cfg) return;
-  const inp=$(cfg.inputEl);
-  if(inp && inp.value!==k){ inp.value=k; try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
-  algPickPaint(algSheetFor);
-  algSheetClose();
-}
-function algSheetClose(){
-  const mask=$('algMask'); if(!mask||mask.hidden) return false;
-  mask.classList.remove('on');
-  setTimeout(()=>{ if(!mask.classList.contains('on')) mask.hidden=true; },240);
-  algSheetFor='';
+function closePickMenu(instant){
+  const menu=$('pickMenu'), mask=$('pickMask'); if(!menu||menu.hidden) return false;
+  if(pickTrigger){ pickTrigger.classList.remove('open'); pickTrigger.setAttribute('aria-expanded','false'); pickTrigger=null; }
+  menu.classList.remove('on');
+  if(mask) mask.hidden=true;
+  if(instant) menu.hidden=true;
+  else setTimeout(()=>{ if(!menu.classList.contains('on')) menu.hidden=true; },150);
   try{
     const subOpen=(typeof anySubOverlayOn==='function')?anySubOverlayOn():false;
     window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(subOpen);
   }catch(e){}
   return true;
 }
+function algSheetOpen(key){
+  const cfg=APICK[key]; if(!cfg) return;
+  const btn=$(cfg.btnEl); if(!btn) return;
+  if(pickOpenOn(btn)){ closePickMenu(); return; }
+  const inp=$(cfg.inputEl); const cur=inp?inp.value:'';
+  const src=cfg.filter?ALG_ALL:ALG_META;
+  const items=Object.keys(src).map(k=>{
+    const m=src[k];
+    const nm=cfg.filter?(ALG_FILTER_NAME[k]||m.name):m.name;
+    return {v:k,name:nm,tag:m.tag,desc:m.desc,ico:m.ico};
+  });
+  openPickMenu(btn, items, cur, (k)=>{
+    if(inp && inp.value!==k){ inp.value=k; try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+    algPickPaint(key);
+  }, {width:cfg.filter?286:Math.max(250, btn.getBoundingClientRect().width)});
+}
+function algSheetClose(){ return closePickMenu(); }
 Object.keys(APICK).forEach(key=>{
   const btn=$(APICK[key].btnEl);
-  if(btn) btn.addEventListener('click',()=>algSheetOpen(key));
+  if(btn){
+    btn.setAttribute('aria-expanded','false');
+    btn.addEventListener('click',()=>algSheetOpen(key));
+  }
   algPickPaint(key);
 });
-(function(){
-  const mask=$('algMask'); if(!mask) return;
-  mask.addEventListener('click',e=>{ if(e.target===mask) algSheetClose(); });
-  const x=$('algX'); if(x) x.addEventListener('click',algSheetClose);
-  document.addEventListener('keydown',e=>{ if((e.key==='Escape'||e.key==='Backspace') && !mask.hidden) algSheetClose(); });
-})();
-// 原生返回键：弹层打开时经 closeHist 入口先关弹层，再恢复原有返回层级
-(function(){
-  const prev=window.closeHist;
-  window.closeHist=function(){
-    const fm=$('fmtMask');
-    if(fm && !fm.hidden && fmtSheetClose()) return;
-    const mask=$('algMask');
-    if(mask && !mask.hidden && algSheetClose()) return;
-    return prev && prev.apply(this,arguments);
-  };
-})();
 
-/* ===== v87：保存格式底部弹层（单图 fmt / 批量 bfmt 共用，替换原生 select） ===== */
+/* ===== v87/v88：保存格式选择（自绘按钮 + 下拉菜单，非原生 select） ===== */
 const FMT_META={
   png:{name:'PNG 无损',short:'PNG 无损',tag:'推荐',desc:'像素零损失，混淆图可完美还原',ico:'image'},
   jpeg:{name:'JPEG 有损',short:'JPEG 有损',tag:'体积小',desc:'体积更小，但像素会被压缩，不适合还原',ico:'download'}
@@ -7501,7 +7539,6 @@ const FPICK={
   fmt:{inputEl:'fmt',btnEl:'fmtPick'},
   bfmt:{inputEl:'bfmt',btnEl:'bfmtPick'}
 };
-let fmtSheetFor='';
 function fmtPickPaint(key){
   const cfg=FPICK[key],btn=$(cfg.btnEl),inp=$(cfg.inputEl); if(!btn||!inp) return;
   const v=FMT_META[inp.value]?inp.value:'png';
@@ -7512,57 +7549,52 @@ function fmtPickPaint(key){
 }
 function fmtSheetOpen(key){
   const cfg=FPICK[key]; if(!cfg) return;
-  const mask=$('fmtMask'),box=$('fmtOpts'); if(!mask||!box) return;
-  try{ if(typeof algSheetClose==='function') algSheetClose(); }catch(e){}
-  fmtSheetFor=key;
+  const btn=$(cfg.btnEl); if(!btn) return;
+  if(pickOpenOn(btn)){ closePickMenu(); return; }
   const inp=$(cfg.inputEl); const cur=inp&&FMT_META[inp.value]?inp.value:'png';
-  box.innerHTML='';
-  Object.keys(FMT_META).forEach(k=>{
+  const items=Object.keys(FMT_META).map(k=>{
     const m=FMT_META[k];
-    const b=document.createElement('button'); b.type='button';
-    b.className='algopt fmtopt'+(k===cur?' on':''); b.dataset.v=k;
-    b.setAttribute('role','option'); b.setAttribute('aria-selected',k===cur?'true':'false');
-    b.innerHTML='<span class="aoico">'+__ic(m.ico)+'</span>'
-      +'<span class="aotxt"><span class="aorow"><span class="aoname">'+m.name+'</span>'+(m.tag?'<span class="aotag">'+m.tag+'</span>':'')+'</span><span class="aodesc">'+m.desc+'</span></span>'
-      +'<span class="aock" aria-hidden="true">'+__ic('check')+'</span>';
-    b.addEventListener('click',()=>fmtSheetPick(k));
-    box.appendChild(b);
+    return {v:k,name:m.name,tag:m.tag,desc:m.desc,ico:m.ico};
   });
-  box.scrollTop=0;
-  mask.hidden=false;
-  requestAnimationFrame(()=>mask.classList.add('on'));
-  try{ window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(true); }catch(e){}
+  openPickMenu(btn, items, cur, (k)=>{
+    if(inp && inp.value!==k){ inp.value=k; try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+    fmtPickPaint(key);
+  }, {width:292});
 }
-function fmtSheetPick(k){
-  const cfg=FPICK[fmtSheetFor]; if(!cfg) return;
-  const inp=$(cfg.inputEl);
-  if(inp && inp.value!==k){ inp.value=k; try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
-  fmtPickPaint(fmtSheetFor);
-  fmtSheetClose();
-}
-function fmtSheetClose(){
-  const mask=$('fmtMask'); if(!mask||mask.hidden) return false;
-  mask.classList.remove('on');
-  setTimeout(()=>{ if(!mask.classList.contains('on')) mask.hidden=true; },240);
-  fmtSheetFor='';
-  try{
-    const subOpen=(typeof anySubOverlayOn==='function')?anySubOverlayOn():false;
-    window.Android&&window.Android.setHistOpen&&window.Android.setHistOpen(subOpen);
-  }catch(e){}
-  return true;
-}
+function fmtSheetClose(){ return closePickMenu(); }
 Object.keys(FPICK).forEach(key=>{
   const btn=$(FPICK[key].btnEl);
-  if(btn) btn.addEventListener('click',()=>fmtSheetOpen(key));
+  if(btn){
+    btn.setAttribute('aria-expanded','false');
+    btn.addEventListener('click',()=>fmtSheetOpen(key));
+  }
   fmtPickPaint(key);
 });
 (function(){
-  const mask=$('fmtMask'); if(!mask) return;
-  mask.addEventListener('click',e=>{ if(e.target===mask) fmtSheetClose(); });
-  const x=$('fmtX'); if(x) x.addEventListener('click',fmtSheetClose);
-  document.addEventListener('keydown',e=>{ if((e.key==='Escape'||e.key==='Backspace') && !mask.hidden) fmtSheetClose(); });
+  const mask=$('pickMask'); if(mask) mask.addEventListener('click',()=>closePickMenu());
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'||e.key==='Backspace'){
+      const m=$('pickMenu'); if(m&&!m.hidden) closePickMenu();
+    }
+  });
+  function onAnyScroll(e){
+    const m=$('pickMenu'); if(!m||m.hidden) return;
+    if(e && e.target && m.contains(e.target)) return; // 菜单自身内部滚动不关闭
+    closePickMenu();
+  }
+  window.addEventListener('scroll',onAnyScroll,true);
+  document.addEventListener('scroll',onAnyScroll,true);
+  window.addEventListener('resize',()=>{ const m=$('pickMenu'); if(m&&!m.hidden) closePickMenu(); });
 })();
-
+// 原生返回键：下拉菜单打开时经 closeHist 入口先关菜单，再恢复原有返回层级
+(function(){
+  const prev=window.closeHist;
+  window.closeHist=function(){
+    const m=$('pickMenu');
+    if(m && !m.hidden && closePickMenu()) return;
+    return prev && prev.apply(this,arguments);
+  };
+})();
 })();
 
 </script>
