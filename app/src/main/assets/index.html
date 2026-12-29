@@ -1089,6 +1089,14 @@
   .catMgrItem .cate{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .catMgrItem button{border:0;background:transparent;color:var(--bp);font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer}
   .catMgrEmpty{font-size:12px;color:var(--muted);text-align:center;padding:10px 0}
+  .wrow.recFav{padding:10px 12px;gap:12px}
+  .recFav .wthumb{width:54px;height:54px;flex:0 0 54px;border-radius:13px;object-fit:cover;background:#f0f1f4;border:1px solid var(--line);display:block}
+  .recFav .wcode{gap:6px}
+  .recFav .wcodeTxt{letter-spacing:0;font-size:14px}
+  .recFav .wmeta{flex-wrap:wrap;gap:4px 6px}
+  .recFav .rcat{flex:0 0 auto;font-size:9.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;color:var(--ac-ink);background:var(--ac-soft);border:1px solid var(--ac-line);white-space:nowrap}
+  #favEmptyGo{background:var(--ac-soft);color:var(--ac-ink);border:1px solid var(--ac-line);box-shadow:none}
+  html.dark .recFav .wthumb{background:#1b2337;border-color:var(--line)}
   .histCount{font-size:11.5px;color:var(--muted);padding:8px 16px 0}
   .recDay{font-size:11.5px;font-weight:800;color:var(--muted);padding:6px 2px 0;letter-spacing:.3px}
   .clr.arm,.subgo.arm{background:#ffe7e7;border-color:#ffc2c2;color:#e11d48}
@@ -2664,7 +2672,7 @@
       <div class="tile" id="favCard" role="button" title="我的收藏">
         <div class="tileIco tic-fav"><svg class="icx" aria-hidden="true"><use href="#i-star" xlink:href="#i-star"/></svg></div>
         <div class="tileName">我的收藏</div>
-        <div class="tileSub" id="favCount">表情包与图夹</div>
+        <div class="tileSub" id="favCount">图片、表情包与图夹</div>
         <span class="tileGo" aria-hidden="true">›</span>
       </div>
       <div class="tile" id="extBqCard" role="button" title="表情包水印">
@@ -2795,12 +2803,13 @@
   <div class="subbody">
     <div class="bqwalltools" style="padding:10px 14px 2px">
       <div class="sortseg" id="favSeg">
-        <button type="button" data-f="bq" class="on">表情包 <i id="favNmLight">0</i></button>
+        <button type="button" data-f="rec" class="on">图片 <i id="favNmLightRec">0</i></button>
+        <button type="button" data-f="bq">表情包 <i id="favNmLight">0</i></button>
         <button type="button" data-f="tj">图夹 <i id="favNmLightTj">0</i></button>
       </div>
     </div>
     <div class="bqwlist" id="favList"></div>
-    <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>收藏仅保存在本机，不会同步云端。点「打开」查看：表情包需联网读取云端；图夹已缓存可直接打开，未缓存时再联网解密。</p>
+    <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>收藏仅保存在本机，不会同步云端。图片收藏保存在本机历史记录中，取消收藏不会删除图片；表情包需联网读取云端；图夹已缓存可直接打开，未缓存时再联网解密。</p>
   </div>
 </div>
 
@@ -3080,7 +3089,7 @@
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果会自动保存在本机历史中，可按日期、算法搜索或筛选；点记录可恢复继续处理，长按或点图片可放大。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>处理结果会自动保存在本机历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
       <div class="helpTitle">视频</div>
       <div class="helpCard">
@@ -3386,7 +3395,7 @@ function switchPage(p){
   if(window.__paintNav) window.__paintNav(true);
   window.scrollTo(0,0);
   syncMiniBar();
-  if(p==='rec'){renderRecs();}
+  if(p==='rec'){renderRecs(); if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();}
   if(p==='video'){ refreshVideoAvailability(); }
 }
 /* ===== 迷你顶栏：页面上滚超过大标题后浮现 ===== */
@@ -3605,6 +3614,7 @@ function closeHist(){
   try{ if(window.closeTj) window.closeTj(); }catch(e){}
   $('pageHist').classList.remove('on');
   try{ if(window.Android&&window.Android.setHistOpen) window.Android.setHistOpen(false); }catch(e){}
+  if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();
 }
 $('histCard').addEventListener('click',openHist);
 $('extBqCard').addEventListener('click',()=>{if(window.openBq)window.openBq();});
@@ -3858,7 +3868,7 @@ function histCatPaint(){
 }
 function histFavPaint(){
   const btn=$('histFavBtn'); if(!btn) return;
-  btn.innerHTML=__ic('star')+'<span>'+(HIST.fav?'只看收藏':'全部记录')+'</span>';
+  btn.innerHTML=__ic('star')+'<span>只看收藏</span>';
   btn.classList.toggle('on',HIST.fav);
   btn.setAttribute('aria-pressed',HIST.fav?'true':'false');
 }
@@ -3916,7 +3926,11 @@ async function renderRecs(){
     return;
   }
   if(!recs.length){
-    box.innerHTML='<div class="noRec"><span class="e">'+__ic('search')+'</span>没有找到匹配的记录<br>换个关键词，或调整筛选条件</div>';
+    if(HIST.fav && !String(HIST.q||'').trim() && HIST.algo==='all' && HIST.cat==='all'){
+      box.innerHTML='<div class="noRec"><span class="e">'+__ic('star')+'</span>还没有收藏记录<br>点记录右侧的星标即可收藏喜欢的图片</div>';
+    } else {
+      box.innerHTML='<div class="noRec"><span class="e">'+__ic('search')+'</span>没有找到匹配的记录<br>换个关键词，或调整筛选条件</div>';
+    }
     return;
   }
   let html='',lastDay='';
@@ -3976,6 +3990,15 @@ function hintBtn(id){
   el.classList.remove('hint');void el.offsetWidth;el.classList.add('hint');
   setTimeout(()=>el.classList.remove('hint'),2800);
 }
+async function setRecFav(id,fav){
+  const store=await os('readwrite');
+  const r=await reqP(store.get(id)); if(!r) return false;
+  if(!!r.fav===!!fav) return true;
+  r.fav=!!fav;
+  await reqP(store.put(r));
+  return true;
+}
+window.setRecFav=setRecFav;
 async function toggleFav(id){
   try{
     const store=await os('readwrite');
@@ -3983,6 +4006,7 @@ async function toggleFav(id){
     r.fav=!r.fav;
     await reqP(store.put(r));
     await renderRecs();
+    if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();
     status(r.fav?'已收藏':'已取消收藏',true);
   }catch(e){status('操作失败');}
 }
@@ -4979,7 +5003,7 @@ $('bsave').addEventListener('click',()=>{
 
   /* ---------- 我的收藏（纯本地 localStorage，绝不上传云端） ---------- */
   const FAV_KEY='xfq_fav_v1';
-  const FAV={bq:[],tj:[],tab:'bq',open:false};
+  const FAV={bq:[],tj:[],rec:[],tab:'rec',open:false};
   const FAV_STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
   function favCode(kind,code){
     let c=String(code||'').trim();
@@ -4991,7 +5015,7 @@ $('bsave').addEventListener('click',()=>{
     try{ const o=JSON.parse(localStorage.getItem(FAV_KEY)||'{}');
       ['bq','tj'].forEach(k=>{ const a=(o&&o[k]); FAV[k]=Array.isArray(a)?a.filter(x=>x&&favCode(k,x.code)).map(x=>({code:favCode(k,x.code),t:Number(x.t)||0})):[]; });
     }catch(e){ FAV.bq=[]; FAV.tj=[]; }
-    try{ FAV.tab=localStorage.getItem('xfq_fav_tab')==='tj'?'tj':'bq'; }catch(e){ FAV.tab='bq'; }
+    try{ const tv=localStorage.getItem('xfq_fav_tab'); FAV.tab=(tv==='tj'||tv==='bq'||tv==='rec')?tv:'rec'; }catch(e){ FAV.tab='rec'; }
   }
   function favSave(){
     try{ localStorage.setItem(FAV_KEY,JSON.stringify({bq:FAV.bq,tj:FAV.tj})); }catch(e){}
@@ -5012,10 +5036,12 @@ $('bsave').addEventListener('click',()=>{
       const k=b.getAttribute('data-fav'), c=favCode(k,b.getAttribute('data-fav-code')||'');
       b.classList.toggle('on',favHas(k,c));
     });
-    const n=$('favCount'); if(n) n.textContent=(FAV.bq.length+FAV.tj.length)?('已收藏 '+(FAV.bq.length+FAV.tj.length)+' 项'):'表情包与图夹';
-    const n1=$('favNmLight'), n2=$('favNmLightTj');
-    if(n1) n1.textContent=String(FAV.bq.length);
-    if(n2) n2.textContent=String(FAV.tj.length);
+    const rn=(FAV.rec||[]).length, bn=FAV.bq.length, tn=FAV.tj.length, tot=rn+bn+tn;
+    const n=$('favCount'); if(n) n.textContent=tot?('已收藏 '+tot+' 项（图片 '+rn+'）'):'图片、表情包与图夹';
+    const n0=$('favNmLightRec'), n1=$('favNmLight'), n2=$('favNmLightTj');
+    if(n0) n0.textContent=String(rn);
+    if(n1) n1.textContent=String(bn);
+    if(n2) n2.textContent=String(tn);
   }
   function favBtnEl(kind,code,cls){
     const c=favCode(kind,code);
@@ -5040,9 +5066,74 @@ $('bsave').addEventListener('click',()=>{
     });
     favPaint();
   }
+  function favRecLoad(){
+    let p;
+    try{ p=(typeof getRecsMeta==='function')?getRecsMeta():Promise.resolve([]); }catch(e){ p=Promise.resolve([]); }
+    return Promise.resolve(p).then(all=>{
+      FAV.rec=(all||[]).filter(r=>r&&r.fav);
+      favPaint();
+      if(FAV.open && FAV.tab==='rec') favRender();
+      return FAV.rec;
+    }).catch(()=>{ FAV.rec=[]; favPaint(); return FAV.rec; });
+  }
+  window.favRefreshRecs=favRecLoad;
+  async function favRecRemove(id){
+    try{
+      if(typeof window.setRecFav!=='function') return;
+      await window.setRecFav(id,false);
+      await favRecLoad();
+      tip('已取消收藏');
+    }catch(e){ tip('操作失败'); }
+  }
+  function favRecOpenHist(){
+    favClosePage();
+    try{
+      HIST.fav=true; HIST.cat='all'; HIST.algo='all'; HIST.q='';
+      const hs=$('histSearch'); if(hs) hs.value='';
+      const ha=$('histAlgo'); if(ha){ ha.value='all'; try{ ha.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+      if(typeof histFavPaint==='function') histFavPaint();
+      if(typeof histCatPaint==='function') histCatPaint();
+      openHist();
+    }catch(e){}
+  }
+  function favRecRender(box){
+    const arr=FAV.rec||[];
+    if(!arr.length){
+      box.innerHTML='<div class="emptySm" style="padding:34px 16px;line-height:1.9">还没有收藏图片记录<br>在历史记录里点亮星标即可收藏（仅保存在本机）<br><button type="button" class="btn ghost" id="favEmptyGo" style="display:inline-flex;margin-top:12px;min-height:38px;padding:0 18px;font-size:12.5px">去历史记录看看</button></div>';
+      const go=$('favEmptyGo'); if(go) go.addEventListener('click',()=>{ favClosePage(); HIST.fav=false; if(typeof histFavPaint==='function') histFavPaint(); openHist(); });
+      return;
+    }
+    const frag=document.createDocumentFragment();
+    arr.forEach(r=>{
+      const row=document.createElement('div'); row.className='wrow recFav'; row.dataset.id=r.id;
+      const img=document.createElement('img'); img.className='wthumb'; img.loading='lazy'; img.alt='缩略图'; img.src=r.tb||''; row.appendChild(img);
+      const main=document.createElement('div'); main.className='wmain';
+      const wc=document.createElement('div'); wc.className='wcode';
+      const nm=String(r.name||'').trim();
+      const title=document.createElement('span'); title.className='wcodeTxt'; title.textContent=nm||(r.dec?'还原图片':'混淆图片');
+      const op=document.createElement('span'); op.className='wtype'; op.textContent=r.dec?'还原':'混淆';
+      wc.appendChild(title); wc.appendChild(op);
+      const meta=document.createElement('div'); meta.className='wmeta';
+      const mt=document.createElement('span'); mt.className='wmetaTxt';
+      mt.textContent=fmtTime(r.t)+(r.sz?' · '+fmt(r.sz):'');
+      meta.appendChild(mt);
+      let rc=''; try{ rc=(typeof recCatOf==='function')?recCatOf(r):''; }catch(e){}
+      if(rc){ const c=document.createElement('span'); c.className='rcat'; c.textContent=rc; meta.appendChild(c); }
+      main.appendChild(wc); main.appendChild(meta); row.appendChild(main);
+      const act=document.createElement('div'); act.className='wact';
+      const un=document.createElement('span'); un.className='wfav on'; un.innerHTML=FAV_STAR; un.title='取消收藏'; un.setAttribute('role','button');
+      un.addEventListener('click',e=>{ e.stopPropagation(); favRecRemove(r.id); });
+      const go=document.createElement('span'); go.className='wgo'; go.textContent='查看 ›';
+      act.appendChild(un); act.appendChild(go); row.appendChild(act);
+      row.addEventListener('click',favRecOpenHist);
+      frag.appendChild(row);
+    });
+    box.appendChild(frag);
+  }
   function favRender(){
     const box=$('favList'); if(!box) return;
     document.querySelectorAll('#favSeg button').forEach(b=>b.classList.toggle('on',b.getAttribute('data-f')===FAV.tab));
+    if(FAV.tab==='rec'){ box.innerHTML=''; favRecRender(box); return; }
     const arr=FAV[FAV.tab]||[];
     box.innerHTML='';
     if(!arr.length){
@@ -5083,7 +5174,7 @@ $('bsave').addEventListener('click',()=>{
   function favOpenPage(){
     FAV.open=true;
     const pg=$('pageFav'); if(pg) pg.classList.add('on');
-    favPaint(); favRender();
+    favPaint(); favRender(); favRecLoad();
     try{ window.Android.setHistOpen(true); }catch(e){}
   }
   function favClosePage(){
@@ -6114,22 +6205,28 @@ $('bsave').addEventListener('click',()=>{
   $('favBack').addEventListener('click',()=>{ favClosePage(); });
   $('favSeg').addEventListener('click',e=>{
     const b=e.target.closest?e.target.closest('button'):null; if(!b) return;
-    const f=b.getAttribute('data-f')==='tj'?'tj':'bq'; if(f===FAV.tab) return;
+    const f=b.getAttribute('data-f'); if(f!=='rec'&&f!=='bq'&&f!=='tj') return; if(f===FAV.tab) return;
     FAV.tab=f; try{ localStorage.setItem('xfq_fav_tab',f); }catch(x){}
     favRender(); const lb=$('favList'); if(lb) lb.scrollTop=0;
   });
   let favClearArm=0;
-  $('favClear').addEventListener('click',()=>{
-    const n=FAV.bq.length+FAV.tj.length;
+  $('favClear').addEventListener('click',async()=>{
+    const n=(FAV.rec||[]).length+FAV.bq.length+FAV.tj.length;
     if(!n){ tip('还没有收藏'); return; }
     if(Date.now()-favClearArm<3000){
-      favClearArm=0; FAV.bq=[]; FAV.tj=[]; favSave(); favPaint(); favRender(); favPaintTop();
+      favClearArm=0; FAV.bq=[]; FAV.tj=[]; favSave();
+      const ids=(FAV.rec||[]).map(r=>r.id);
+      for(const id of ids){ try{ if(typeof window.setRecFav==='function') await window.setRecFav(id,false); }catch(e){} }
+      FAV.rec=[];
+      favPaint(); favRender(); favPaintTop();
+      if(typeof window.favRefreshRecs==='function' && FAV.open) { /* 已本地清空，无需重新读取 */ }
       tip('已清空本机收藏');
     } else {
       favClearArm=Date.now(); tip('再点一次「清空」确认删除全部 '+n+' 条收藏');
     }
   });
   favPaint();
+  favRecLoad();
 
   /* ================= 图夹（仅云端记录墙查看） ================= */
   const TJ_HK='xfq_tj_cloud_cache_v1', TJ_ATK='xfq_tj_cloud_at';

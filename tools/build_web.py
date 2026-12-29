@@ -21,14 +21,20 @@ head_add = '''<link rel="manifest" href="./manifest.webmanifest">
   /* 网页版：隐藏依赖 Android 原生桥的入口 */
   .tb[data-p="video"]{display:none!important}
   #pageVideo{display:none!important}
-  #verCard,#favCard,#extBqCard,#extTjCard,#cacheCard,#recSum,#pageChgBtn{display:none!important}
-  #histCard{grid-column:1/-1}
+  #verCard,#extBqCard,#extTjCard,#cacheCard,#recSum,#pageChgBtn{display:none!important}
+  #favSeg{display:none!important}
 </style>
 </head>'''
 html = html.replace('</head>', head_add, 1)
 
 # 3) 移除底部导航的视频入口（页面 DOM 保留但被 CSS 隐藏，switchPage 不报错）
 html = re.sub(r'\s*<button class="tb" data-p="video"[^>]*>.*?</button>\s*', '\n  ', html, count=1, flags=re.S)
+
+# 3.4) 网页版我的收藏默认且仅显示本机历史图片收藏
+html = html.replace("const FAV={bq:[],tj:[],rec:[],tab:'rec',open:false};",
+                    "const FAV={bq:[],tj:[],rec:[],tab:'rec',open:false};")
+html = html.replace("const tv=localStorage.getItem('xfq_fav_tab'); FAV.tab=(tv==='tj'||tv==='bq'||tv==='rec')?tv:'rec';",
+                    "FAV.tab='rec';")
 
 # 3.5) 批量页有效图片数量：App 里按原生缓存序号 idx 判断，网页版用内存 dataURL(src) 也要算有效
 html = html.replace("const usable=batchList.filter(x=>x.idx!=null).length;",
@@ -53,9 +59,12 @@ web_js = r'''
     vb.replaceWith(c);
   }
   // 移除原生功能入口
-  ['favCard','extBqCard','extTjCard','cacheCard','verCard'].forEach(id=>{const e=$(id); if(e) e.remove();});
+  ['extBqCard','extTjCard','cacheCard','verCard'].forEach(id=>{const e=$(id); if(e) e.remove();});
   const ac=$('autoCheck'); if(ac){ const row=ac.closest('.listrow'); if(row) row.remove(); }
   const pc=$('pageChgBtn'); if(pc) pc.remove();
+  // 网页版我的收藏只展示本机历史图片收藏
+  const ftip=document.querySelector('#pageFav .tip');
+  if(ftip) ftip.innerHTML='<b>说明：</b>收藏仅保存在本机浏览器，不会同步云端。取消收藏或清空收藏不会删除历史记录中的图片。';
   // 我的页文案
   const rp=$('pageRec');
   if(rp){
@@ -115,7 +124,7 @@ web_js = r'''
       const b=it.querySelector('b'); if(!b) return;
       const nm=b.textContent.trim(), p=it.querySelector('p');
       if(nm==='数据与更新'&&p) p.innerHTML='网页版所有图片都在浏览器本地处理，不会上传；历史记录保存在本机浏览器中。建议定期保留本站数据，清理站点数据会同时清空历史记录。';
-      if(nm==='历史记录'&&p) p.textContent='处理结果会自动保存在本机浏览器的历史中，可按日期、算法搜索或筛选；点记录可恢复继续处理，点图片可放大。';
+      if(nm==='历史记录'&&p) p.textContent='处理结果会自动保存在本机浏览器的历史中，可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点记录可恢复继续处理，点图片可放大。收藏的图片也会出现在「我的 → 我的收藏」中。';
       if(nm==='批量处理'&&p) p.textContent='批量页可一次多选图片，逐张混淆或还原；完成后可逐张下载保存（浏览器可能提示允许下载多个文件）。';
     });
     const lastTip=helpWrap.querySelector('.tip');
