@@ -747,6 +747,7 @@
   #mwFull .rdbox img{-webkit-user-drag:none;user-select:none}
   #mwFull .rdbox img{cursor:zoom-in}
   .mwfullbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:36px}
+  .mwfullbar[hidden]{display:none}
   .mwfullbar button{flex:0 0 auto;width:38px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:17px;font-weight:800;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
   .mwfullbar button:disabled{opacity:.35;cursor:default}
   .mwfullpos{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--b1);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -6979,18 +6980,7 @@ $('bsave').addEventListener('click',()=>{
   }
   function mwCardOpen(w){
     if(!w || w.status!=='done' || !Array.isArray(w.files) || !w.files.length) return;
-    const files=w.files;
-    if(files.length===1){
-      const f=files[0], nm=f.name||'文件', id=String(f.id||'');
-      if(isImgName(nm)){
-        let u=''; try{ u=window.Android.tjRaw(id)||window.Android.tjThumb(id,'1800')||''; }catch(e){}
-        if(u){ try{ lbOpen(u,nm); }catch(e){} return; }
-      }
-      if(isVidName(nm)){
-        let u=''; try{ u=window.Android.tjContentUri(id)||''; }catch(e){}
-        mwVideoOpen(id,nm,u); return;
-      }
-    }
+    // 单图 / 单视频窗口也先进入「完整观看」预览页，再点预览图放大，不直接跳全屏放大
     mwFullOpen(w);
   }
   function mwFileThumb(f){
@@ -7278,6 +7268,10 @@ $('bsave').addEventListener('click',()=>{
           const im=document.createElement('img'); im.src=u; im.alt=nm; im.title='点击继续放大'; im.draggable=false;
           im.onclick=()=>{ if(mwFullSwiped) return; try{ lbOpen(u,nm); }catch(e){} };
           stage.appendChild(im);
+          const zb=document.createElement('button'); zb.type='button'; zb.className='rdzoom';
+          zb.innerHTML=__ic('maximize')+' 放大';
+          zb.addEventListener('click',e=>{ e.stopPropagation(); if(mwFullSwiped) return; try{ lbOpen(u,nm); }catch(x){} });
+          stage.appendChild(zb);
         } else stage.innerHTML='<div class="rdmsg">图片预览失败，可点保存后查看</div>';
       } else if(isVidName(nm)){
         let u=''; try{ u=window.Android.tjContentUri(id)||''; }catch(e){}
@@ -7309,7 +7303,8 @@ $('bsave').addEventListener('click',()=>{
     const bar=$('mwFullPos'), nn=$('mwFullName'), st=$('mwFullSt'), sv=$('mwFullSave');
     if(bar) bar.textContent=(i+1)+' / '+n;
     if(nn) nn.textContent=nm;
-    if(sv){ sv.hidden=false; sv.onclick=()=>{ try{ window.Android.tjSaveCached(id,nm); }catch(e){ tip('保存失败'); } }; }
+    const fbar=document.querySelector('#mwFull .mwfullbar'); if(fbar) fbar.hidden=(n<2);
+    if(sv){ sv.hidden=(n<2); sv.onclick=()=>{ try{ window.Android.tjSaveCached(id,nm); }catch(e){ tip('保存失败'); } }; }
     const pv=$('mwFullPrev'), nx=$('mwFullNext');
     if(pv) pv.disabled=i<=0;
     if(nx) nx.disabled=i>=n-1;
