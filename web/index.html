@@ -1668,6 +1668,51 @@
   #vSlot.hasRes{height:auto;min-height:clamp(250px,34vh,292px)}
   #vSlot.hasRes #vresultCard{height:auto}
   #vSlot.hasRes #vresultCard .vplayer{flex:none;width:100%;height:auto;aspect-ratio:var(--v-ar,16/9);max-height:min(56vh,460px);min-height:0}
+  /* v101：处理中预览占位，替代原先隐藏结果卡后留下的空白区域 */
+  #vSlot #vresultCard #vproc{position:relative;flex:none;width:100%;min-height:clamp(190px,29vh,245px);margin:8px 0;border-radius:16px;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;
+    background:radial-gradient(110% 130% at 50% 0%,#f4f0ff 0%,#eef2ff 48%,#f9faff 100%);
+    border:1px solid #e1e5ff;box-shadow:inset 0 1px 0 #fff,0 10px 24px -18px rgba(79,70,229,.55)}
+  #vSlot #vresultCard #vproc[hidden],#vSlot #vresultCard #vplayer[hidden]{display:none!important}
+  #vSlot #vresultCard #vproc::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(320px 120px at 50% 110%,rgba(124,58,237,.12),transparent 70%),
+      linear-gradient(90deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);
+    transform:translateX(-100%);animation:vpSweep 2.4s ease-in-out infinite}
+  @keyframes vpSweep{55%,100%{transform:translateX(100%)}}
+  @keyframes vpBeat{50%{transform:scale(1.06);box-shadow:0 12px 26px -10px rgba(124,58,237,.9)}}
+  @keyframes vpShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .vprocIco{position:relative;width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 10px 22px -10px rgba(124,58,237,.75);animation:vpBeat 1.7s ease-in-out infinite}
+  .vprocIco .icx{width:23px;height:23px}
+  .vprocTitle{position:relative;display:flex;align-items:baseline;gap:7px;font-size:14px;font-weight:800;color:#2f2a54;letter-spacing:.2px;line-height:1.3}
+  .vprocTitle em{font-style:normal;font-size:19px;font-weight:800;color:#7c3aed;font-variant-numeric:tabular-nums}
+  .vprocBar{position:relative;width:min(76%,230px);height:6px;border-radius:999px;background:#e3e6f8;overflow:hidden}
+  .vprocBar>i{position:relative;display:block;height:100%;width:0;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,#7c3aed,#6366f1,#db2777);transition:width .25s ease}
+  .vprocBar>i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:vpShine 1.3s linear infinite}
+  .vprocSub{position:relative;font-size:11px;color:#6d7390;line-height:1.45;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+  .vprocHint{position:relative;font-size:10px;color:#9ca3bd;line-height:1.4;text-align:center}
+  html.dark #vSlot #vresultCard #vproc{background:radial-gradient(110% 130% at 50% 0%,#1e2148 0%,#151b33 50%,#11172b 100%);border-color:#2c3762;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px -18px rgba(0,0,0,.8)}
+  html.dark .vprocTitle{color:#eef0ff}
+  html.dark .vprocTitle em{color:#c4b5fd}
+  html.dark .vprocBar{background:#252d4d}
+  html.dark #vSlot #vresultCard #vproc::before{opacity:.22}
+  html.dark .vprocSub{color:#b3bad6}
+  html.dark .vprocHint{color:#8d96b5}
+  html.glass #vSlot #vresultCard #vproc{background:radial-gradient(110% 130% at 50% 0%,rgba(255,255,255,.62) 0%,rgba(238,236,255,.42) 52%,rgba(255,255,255,.34) 100%);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 28px -18px rgba(79,70,229,.4);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+  /* v101：结果视频无法页内解码时，用可点击的全屏播放入口替代空白视频框 */
+  #vSlot #vresultCard #vfallback{flex:none;width:100%;min-height:clamp(190px,29vh,245px);margin:8px 0;border-radius:16px;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:18px 16px;cursor:pointer;
+    background:radial-gradient(120% 130% at 50% 0%,#f5f1ff 0%,#eef2ff 55%,#f9faff 100%);border:1px solid #e1e5ff;box-shadow:inset 0 1px 0 #fff,0 10px 24px -18px rgba(79,70,229,.45)}
+  #vSlot #vresultCard #vfallback[hidden]{display:none!important}
+  #vSlot #vresultCard #vfallback:active{transform:scale(.995);background:#eef0ff}
+  #vSlot #vresultCard #vfallback .vfIco{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 10px 22px -10px rgba(124,58,237,.75)}
+  #vSlot #vresultCard #vfallback .vfIco .icx{width:21px;height:21px}
+  #vSlot #vresultCard #vfallback b{font-size:14px;font-weight:800;color:#2f2a54;letter-spacing:.2px}
+  #vSlot #vresultCard #vfallback span{font-size:11px;color:#7c8197;line-height:1.5;text-align:center}
+  html.dark #vSlot #vresultCard #vfallback{background:radial-gradient(120% 130% at 50% 0%,#1e2148 0%,#151b33 55%,#11172b 100%);border-color:#2c3762;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  html.dark #vSlot #vresultCard #vfallback b{color:#eef0ff}
+  html.dark #vSlot #vresultCard #vfallback span{color:#a7aecb}
+  html.glass #vSlot #vresultCard #vfallback{background:radial-gradient(110% 130% at 50% 0%,rgba(255,255,255,.62) 0%,rgba(238,236,255,.42) 52%,rgba(255,255,255,.34) 100%);border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
   /* 顶部重做（仅玻璃主题）：通透品牌栏，橙色只做点睛 */
   html.glass header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:calc(5px + var(--sbh,0px)) 10px 0;
     padding:9px 12px;border-radius:22px;overflow:visible;color:#1d2333;
@@ -2801,6 +2846,18 @@
           <div id="vresultCard" hidden>
             <div class="vrinfo" id="vrinfo">—</div>
             <video class="vplayer" id="vplayer" controls playsinline preload="metadata"></video>
+            <div class="vproc" id="vproc" hidden>
+              <div class="vprocIco"><svg class="icx" aria-hidden="true"><use href="#i-film" xlink:href="#i-film"/></svg></div>
+              <div class="vprocTitle"><span id="vprocTitle">正在处理视频</span><em id="vprocPct">0%</em></div>
+              <div class="vprocBar"><i id="vprocFill"></i></div>
+              <div class="vprocSub" id="vprocSub">正在准备视频…</div>
+              <div class="vprocHint" id="vprocHint">保持页面开启，完成后自动显示结果</div>
+            </div>
+            <div class="vfallback" id="vfallback" hidden role="button" aria-label="全屏播放视频">
+              <div class="vfIco"><svg class="icx" aria-hidden="true"><use href="#i-maximize" xlink:href="#i-maximize"/></svg></div>
+              <b>页内预览暂不可用</b>
+              <span>视频已处理完成，点击这里全屏播放</span>
+            </div>
             <div class="grid" id="vresBtns" hidden>
               <button class="btn green" id="vsave"><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 保存到相册</button>
               <button class="btn ghost" id="vplay"><svg class="icx" aria-hidden="true"><use href="#i-maximize" xlink:href="#i-maximize"/></svg> 全屏播放</button>
@@ -3695,6 +3752,7 @@ function pauseOtherVideos(except){
   try{ document.querySelectorAll('video').forEach(v=>{ if(v===except) return; try{ if(!v.paused) v.pause(); }catch(e){} }); }catch(e){}
 }
 let vPath='', vName='', vBusy=false, vPicking=false, vOut='', vRot=0;
+let vSrcInfo=null; // v101：记住原视频尺寸/时长，处理失败或取消时恢复原预览
 let vMeta=null, vHistBusy=false, vHistSaved=false; // v100：视频结果手动存入历史记录（不受自动保存开关控制）
 // 视频真实显示尺寸：MP4 的 rotation=90/270 时编码宽高是横向的，展示给用户要交换
 function vDispDim(w,h,rot){ w=Number(w)||0; h=Number(h)||0; if(((Number(rot)||0)%180+180)%180===90){ const t=w; w=h; h=t; } return [w,h]; }
@@ -3717,16 +3775,64 @@ function vHistPaint(){
   btn.disabled=!!vHistBusy;
   btn.innerHTML=__ic('history')+' 存入历史记录';
 }
+function vOriginalInfo(){
+  const d=vSrcInfo||{};
+  return '原视频 · '+(d.w||'?')+'×'+(d.h||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0);
+}
+function vProcUpdate(pct,msg){
+  pct=Math.max(0,Math.min(100,parseInt(pct,10)||0));
+  const fill=$('vprocFill'), pctEl=$('vprocPct'), sub=$('vprocSub');
+  if(fill) fill.style.width=pct+'%';
+  if(pctEl) pctEl.textContent=pct+'%';
+  if(sub){
+    if(msg){
+      const clean=String(msg).replace(/^正在/,'').replace(/[….。]+$/,'');
+      sub.textContent=clean?('正在'+clean+'…'):'正在逐帧处理…';
+    }else{
+      sub.textContent=pct>0?'正在逐帧四叶草置换…':'正在准备视频…';
+    }
+  }
+}
+function vSetProc(on,dec,pct,msg){
+  const proc=$('vproc'), vp=$('vplayer'), card=$('vresultCard'), fb=$('vfallback');
+  if(!proc) return;
+  if(on){
+    if(card) card.hidden=false;
+    if(fb) fb.hidden=true;
+    if(vp) vp.hidden=true;
+    proc.hidden=false;
+    const tt=$('vprocTitle'), hint=$('vprocHint');
+    if(tt) tt.textContent=dec?'正在还原视频':'正在混淆视频';
+    if(hint) hint.textContent='保持页面开启，完成后自动显示'+(dec?'还原':'混淆')+'结果';
+    vProcUpdate(pct,msg);
+  }else{
+    proc.hidden=true;
+    if(fb) fb.hidden=true;
+    if(vp) vp.hidden=false;
+  }
+}
+function vSetFallback(on){
+  const fb=$('vfallback'), vp=$('vplayer');
+  if(vp) vp.hidden=!!on;
+  if(fb) fb.hidden=!on;
+}
+function vPlayResult(){
+  if(!vOut){ $('vsavestat').textContent='请先处理视频'; return; }
+  if(window.vfOpen){ window.vfOpen('file://'+vOut,'视频处理结果',()=>{ try{ window.Android.playVideo(vOut); }catch(e){} }); return; }
+  try{ window.Android.playVideo(vOut); }catch(e){ $('vsavestat').textContent='无法播放：'+e.message; }
+}
 function vProcess(dec){
   if(!hasVNative()){ vStatus('请先更新到 v4.7 安装包'); return; }
   if(vBusy) return;
   if(!vPath){ vStatus('请先选择视频'); return; }
   vBusy=true; vOut=''; vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
   $('vbar').style.width='0%';
-  $('vresultCard').hidden=true;
   $('vresBtns').hidden=true;
   $('vsavestat').textContent='';
-  const vp=$('vplayer'); try{ vp.pause(); vp.removeAttribute('src'); vp.load(); }catch(e){}
+  const vp=$('vplayer'); try{ vp.pause(); }catch(e){}
+  $('vrinfo').textContent=(dec?'正在还原视频':'正在混淆视频')+' · 原视频已载入，处理中请稍候';
+  vSetProc(true,dec,0);
+  try{ vp.removeAttribute('src'); vp.load(); }catch(e){}
   $('vcancel').style.display='block';
   vUpdateBtns();
   vStatus((dec?'正在还原':'正在混淆')+'… 0%');
@@ -3740,6 +3846,7 @@ window.onVideoPicked=function(json){
   if(!d||!d.ok){ vUpdateBtns(); vStatus('未选择视频或读取失败'+(d&&d.error?'：'+d.error:'')); return; }
   vPath=d.path||''; vName=d.name||'视频'; vRot=Number(d.rotation)||0;
   const vd0=vDispDim(d.w,d.h,vRot);
+  vSrcInfo={w:vd0[0]||d.w||0,h:vd0[1]||d.h||0,durationMs:d.durationMs||0,size:d.size||0};
   $('vname').textContent=vName;
   $('vinf').textContent=(vd0[0]||'?')+'×'+(vd0[1]||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0);
   const vd=$('vdrop'); if(vd) vd.hidden=true;
@@ -3748,8 +3855,9 @@ window.onVideoPicked=function(json){
   const vslot=$('vSlot'); if(vslot) vslot.classList.add('hasRes');
   // 选好即预览原视频，处理完成后同一位置换成结果
   vOut=''; vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
+  vSetProc(false);
   const vp0=$('vplayer'); try{ vp0.style.removeProperty('--v-ar'); }catch(e){}
-  $('vrinfo').textContent='原视频 · '+(vd0[0]||'?')+'×'+(vd0[1]||'?')+' · '+vFmtDur(d.durationMs||0)+' · '+vFmtSize(d.size||0)+'\n点「混淆视频」或「还原视频」开始处理';
+  $('vrinfo').textContent=vOriginalInfo()+'\n点「混淆视频」或「还原视频」开始处理';
   $('vsavestat').textContent='';
   $('vresBtns').hidden=true;
   try{ vp0.src='file://'+vPath; vp0.load(); }catch(e){}
@@ -3760,6 +3868,7 @@ window.onVideoPicked=function(json){
 window.onVideoProgress=function(pct,msg){
   pct=parseInt(pct,10)||0;
   $('vbar').style.width=Math.max(0,Math.min(100,pct))+'%';
+  if(vBusy) vProcUpdate(pct,msg);
   vStatus((msg||'正在处理')+' · '+pct+'%');
 };
 window.onVideoDone=function(json){
@@ -3768,6 +3877,15 @@ window.onVideoDone=function(json){
   if(!r||!r.ok){
     $('vbar').style.width='0%';
     vMeta=null; vHistBusy=false; vHistSaved=false; vHistPaint();
+    vSetProc(false);
+    $('vresBtns').hidden=true;
+    $('vresultCard').hidden=false;
+    if(vPath){
+      const vp=$('vplayer');
+      try{ vp.style.removeProperty('--v-ar'); vp.src='file://'+vPath; vp.load(); }catch(e){}
+      $('vrinfo').textContent=vOriginalInfo()+'\n点「混淆视频」或「还原视频」重新开始';
+    }
+    $('vsavestat').textContent=r&&r.cancelled?'已取消，可重新处理':'处理失败，可点击按钮重试';
     vStatus(r&&r.cancelled?'已取消处理':'处理失败：'+((r&&r.error)||'未知错误'));
     return;
   }
@@ -3783,7 +3901,11 @@ window.onVideoDone=function(json){
   $('vrinfo').textContent=lines.join('\n');
   $('vsavestat').textContent='';
   const vp=$('vplayer');
-  try{ vp.src='file://'+vOut; vp.load(); }catch(e){}
+  vSetProc(false);
+  try{
+    if(rd[0]&&rd[1]) vp.style.setProperty('--v-ar', rd[0]+' / '+rd[1]);
+    vp.src='file://'+vOut; vp.load();
+  }catch(e){}
   $('vresBtns').hidden=false;
   $('vresultCard').hidden=false;
   vStatus(kind+'完成，可直接播放预览',true);
@@ -3848,12 +3970,9 @@ window.onVideoHistSaved=async function(json){
     $('vsavestat').textContent='保存失败：'+(e&&e.message||'存储不可用');
   }
 };
-$('vplay').addEventListener('click',()=>{
-  if(!vOut){ $('vsavestat').textContent='请先处理视频'; return; }
-  if(window.vfOpen){ window.vfOpen('file://'+vOut,'视频处理结果',()=>{ try{ window.Android.playVideo(vOut); }catch(e){} }); return; }
-  try{ window.Android.playVideo(vOut); }catch(e){ $('vsavestat').textContent='无法播放：'+e.message; }
-});
-$('vplayer').addEventListener('dblclick',()=>{ if(vOut&&window.vfOpen) window.vfOpen('file://'+vOut,'视频处理结果',()=>{ try{ window.Android.playVideo(vOut); }catch(e){} }); });
+$('vplay').addEventListener('click',vPlayResult);
+$('vfallback').addEventListener('click',vPlayResult);
+$('vplayer').addEventListener('dblclick',()=>{ if(vOut) vPlayResult(); });
 // v76：按视频真实宽高设置预览区比例（竖屏 3:4 / 9:16 不再被固定槽位压成细条）
 $('vplayer').addEventListener('loadedmetadata',function(){
   try{
@@ -3861,7 +3980,20 @@ $('vplayer').addEventListener('loadedmetadata',function(){
     if(vw>0&&vh>0) this.style.setProperty('--v-ar', vw+' / '+vh);
   }catch(e){}
 });
-$('vplayer').addEventListener('error',()=>{ $('vsavestat').textContent= vOut ? '页内播放失败，可点「全屏播放」' : '此视频无法页内预览，可直接点「混淆视频」处理'; });
+$('vplayer').addEventListener('error',()=>{
+  if(vBusy) return;
+  if(vOut){
+    vSetFallback(true);
+    $('vsavestat').textContent='页内预览暂不可用，点击预览区或「全屏播放」查看';
+  }else{
+    $('vsavestat').textContent='此视频无法页内预览，可直接点「混淆视频」处理';
+  }
+});
+$('vplayer').addEventListener('loadeddata',()=>{
+  if(vBusy||!vOut) return;
+  vSetFallback(false);
+  if($('vsavestat').textContent.indexOf('页内预览暂不可用')===0) $('vsavestat').textContent='';
+});
 refreshVideoAvailability();
 
 /* ===== 历史记录二级页 ===== */
