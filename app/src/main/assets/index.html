@@ -746,6 +746,8 @@
   #mwFull .rdbox{flex:1 1 auto;min-height:240px;cursor:default;touch-action:pan-y}
   #mwFull .rdbox img{-webkit-user-drag:none;user-select:none}
   #mwFull .rdbox img{cursor:zoom-in}
+  /* v98：从多窗口打开的图夹查看页（复用标准查看页，不显示上一条/下一条） */
+  #tjViewPg.mwwin #tjPrev,#tjViewPg.mwwin #tjNext{display:none}
   .mwfullbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:36px}
   .mwfullbar[hidden]{display:none}
   .mwfullbar button{flex:0 0 auto;width:38px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:17px;font-weight:800;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
@@ -3279,7 +3281,7 @@
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与多窗口</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「多窗口」每个图夹开一张卡片纯平铺，可切换 1 列 / 2 列，多个窗口逐个排队解密；解密完成后卡片左上角圆点勾选窗口，底部固定栏「保存当前 / 全部保存」，点卡片或预览图即可进入完整观看，多文件可左右滑动切换并保存。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与多窗口</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「多窗口」每个图夹开一张卡片纯平铺，可切换 1 列 / 2 列，多个窗口逐个排队解密；解密完成后卡片左上角圆点勾选窗口，底部固定栏「保存当前 / 全部保存」，点卡片直接进入图夹查看页：多张图片以缩略图网格展示（点缩略图放大），单图先显示预览页再点「放大」。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>看过的图夹会缓存在本机私有目录，再次打开可秒开；在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
       </div>
       <div class="helpTitle">通用</div>
@@ -6980,7 +6982,8 @@ $('bsave').addEventListener('click',()=>{
   }
   function mwCardOpen(w){
     if(!w || w.status!=='done' || !Array.isArray(w.files) || !w.files.length) return;
-    // 单图 / 单视频窗口也先进入「完整观看」预览页，再点预览图放大，不直接跳全屏放大
+    // 复用图夹查看页：多图显示缩略图网格，单图显示预览页，不使用多窗口自己的大图轮播
+    if(typeof window.tjOpenWindow==='function'){ window.tjOpenWindow(w); return; }
     mwFullOpen(w);
   }
   function mwFileThumb(f){
@@ -7780,6 +7783,36 @@ $('bsave').addEventListener('click',()=>{
     TJ.summary=st?st.textContent:'';
     tip('解密完成，共 '+files.length+' 个文件');
   }
+  /* v98：多窗口卡片直接复用标准图夹查看页（文件已在窗口中解密缓存，不再重复请求） */
+  function tjOpenWindow(w){
+    if(!w || !Array.isArray(w.files) || !w.files.length) return;
+    if(TJ.readOpen) tjReadClose();
+    const files=w.files.map(f=>({name:String(f.name||'文件'),size:Number(f.size)||0,id:String(f.id),has:1}));
+    const code=String(w.code||'');
+    const label=String(w.label||code);
+    tjReadClear();
+    TJ.readOpen=true; TJ.busy=false; TJ.code=code; TJ.nav=null;
+    TJ.batchCodes=[]; TJ.batchPos=0; TJ.autoNext=false; clearTimeout(TJ.autoTimer);
+    TJ.savingAll=false; TJ.savePend=null; TJ.saveOk=0; TJ.saveFail=0; TJ.saveIdx=0;
+    TJ.files=files; TJ.cur={}; TJ.curId=''; TJ.curName=''; TJ.summary='';
+    TJ.job=0; TJ.jobStrict=false; TJ.netDone=true; TJ.stream=false; TJ.total=files.length; TJ.got=files.length;
+    TJ.live={}; TJ.liveRetry={}; tjLiveStop(); TJ.livePlaying=false; TJ.liveCur=''; TJ.liveName='';
+    const pg=$('tjViewPg');
+    if(pg){
+      pg.hidden=false; pg.classList.add('mwwin');
+      const bd=pg.querySelector('.lkbd'); if(bd) bd.scrollTop=0;
+    }
+    const cd=$('tjViewCode'); if(cd) cd.textContent=label||code||'图夹查看';
+    const fw=$('tjViewFavWrap');
+    if(fw){ fw.innerHTML=''; try{ if(code) fw.appendChild(favTopBtn('tj',code)); }catch(e){} }
+    const pwd=$('tjViewPwd'); if(pwd) pwd.value='';
+    const bar=$('tjProgN'); if(bar){ bar.hidden=true; }
+    tjBatchPosPaint();
+    try{ window.Android.setHistOpen(true); }catch(e){}
+    if(files.length===1) tjRenderSingle(files[0]);
+    else tjRenderMulti(files);
+  }
+  window.tjOpenWindow=tjOpenWindow;
   function tjPendingGrid(n){
     const list=$('tjOutList'); if(!list) return;
     list.innerHTML=''; list.style.display='grid';
@@ -8052,7 +8085,7 @@ $('bsave').addEventListener('click',()=>{
     TJ.code=''; TJ.nav=null;
     TJ.batchCodes=[]; TJ.batchPos=0; TJ.autoNext=false; clearTimeout(TJ.autoTimer);
     tjBatchPosPaint();
-    const pg=$('tjViewPg'); if(pg) pg.hidden=true;
+    const pg=$('tjViewPg'); if(pg){ pg.classList.remove('mwwin'); pg.hidden=true; }
     const v=$('tjV'); try{ v.pause(); v.removeAttribute('src'); v.load(); v.onerror=null; v.ondblclick=null; }catch(e){}
     const i=$('tjI'); try{ i.removeAttribute('src'); }catch(e){}
     const list=$('tjOutList'); if(list){ list.innerHTML=''; list.style.display='none'; }
