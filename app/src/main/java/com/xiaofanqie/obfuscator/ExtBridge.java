@@ -384,11 +384,12 @@ public class ExtBridge {
         act.runOnUiThread(new Runnable() {
             @Override public void run() {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    // v5.10.10：走系统文件选择器，支持图片/视频，避开系统「照片选择器」缩略图空白
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
                     intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-                    act.startActivityForResult(Intent.createChooser(intent, "选择图片或视频"), MainActivity.REQ_PICK_BQB);
+                    act.startActivityForResult(intent, MainActivity.REQ_PICK_BQB);
                 } catch (Throwable e) {
                     toast("没有可用的选择器");
                 }
