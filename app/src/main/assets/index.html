@@ -1050,6 +1050,45 @@
   .histTools{display:flex;gap:8px;align-items:center;padding:10px 14px 2px}
   .histTools input[type=text]{flex:1;min-width:0;padding:10px 12px;font-size:13px;border-radius:11px}
   .histTools select{flex:0 0 auto;width:auto;max-width:112px;padding:10px 8px;font-size:12px;border-radius:11px}
+  .histTools2{display:flex;gap:8px;align-items:center;padding:8px 14px 2px}
+  .histBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 10px;
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;border-radius:11px;
+    cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.15s}
+  .histBtn .icx{width:14px;height:14px;flex:0 0 14px}
+  .histBtn.on{border-color:var(--b1);color:var(--b1);background:var(--ac-soft, #eef2ff)}
+  html.dark .histBtn{background:#141b2e;border-color:var(--line);color:var(--muted)}
+  html.dark .histBtn.on{color:var(--b1);background:var(--ac-soft,#1c2440)}
+  .rec .op .opname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec .op .ren{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:0;
+    border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
+  .rec .op .ren .icx{width:14px;height:14px}
+  .rec .op .ren:active{background:var(--ac-soft,#eef2ff);color:var(--b1)}
+  .rec .op{display:flex;align-items:center;min-width:0}
+  .rec .opmini{display:inline-block;font-size:11px;color:var(--muted);background:#f2f3f6;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:middle;font-weight:600}
+  .rec .catmini{display:inline-block;font-size:10px;color:var(--ac-ink,var(--b1));background:var(--ac-soft,#eef0ff);border:1px solid var(--ac-line,#dfe4ff);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle;font-weight:700}
+  .rec .racts{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch;gap:7px}
+  .rec .racts .favbtn{width:100%;min-height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);
+    background:#f7f8fb;border-radius:10px;color:#b0b5c2;cursor:pointer;padding:0}
+  .rec .racts .favbtn .icx{width:16px;height:16px}
+  .rec .racts .favbtn.on{color:#f59e0b;border-color:#f7d9a5;background:#fff7e6}
+  .rec .racts .del{padding:8px 12px;min-height:34px;font-size:12.5px}
+  html.dark .rec .racts .favbtn{background:#1e2740;border-color:var(--line);color:#8892a6}
+  html.dark .rec .racts .favbtn.on{background:#3a2c14;border-color:#6b5225;color:#fbbf24}
+  html.dark .rec .opmini{background:#252d3a;color:#a9b3c4}
+  .catChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;max-height:128px;overflow:auto}
+  .catChip{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;
+    padding:8px 12px;border-radius:10px;cursor:pointer}
+  .catChip.on{border-color:var(--b1);color:var(--b1);background:var(--ac-soft,#eef2ff)}
+  .newCatRow{display:flex;gap:8px;margin-bottom:14px}
+  .newCatRow input{flex:1;min-width:0;padding:9px 11px;font-size:12.5px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);outline:none}
+  .miniAdd{flex:0 0 auto;border:0;border-radius:10px;padding:0 14px;background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;font-size:12.5px;font-weight:800;cursor:pointer}
+  .recEditBox label.fld{display:block;margin:0 0 6px}
+  .recEditBox input[type=text]{width:100%;padding:11px 12px;border-radius:11px;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);outline:none}
+  .catMgrList{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow:auto;margin-bottom:12px}
+  .catMgrItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12.5px;font-weight:700;color:var(--ink)}
+  .catMgrItem .cate{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .catMgrItem button{border:0;background:transparent;color:var(--bp);font-size:12px;font-weight:700;padding:4px 6px;cursor:pointer}
+  .catMgrEmpty{font-size:12px;color:var(--muted);text-align:center;padding:10px 0}
   .histCount{font-size:11.5px;color:var(--muted);padding:8px 16px 0}
   .recDay{font-size:11.5px;font-weight:800;color:var(--muted);padding:6px 2px 0;letter-spacing:.3px}
   .clr.arm,.subgo.arm{background:#ffe7e7;border-color:#ffc2c2;color:#e11d48}
@@ -2422,6 +2461,7 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="12.5" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H5.5A2.5 2.5 0 0 0 3 6v7a2.5 2.5 0 0 0 2.5 2.5H8"/></symbol>
 <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v5.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V13z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.8"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2l10.3-10.3a2.1 2.1 0 0 0 0-3L16.6 4.8a2.1 2.1 0 0 0-3 0L3.3 15.1V20z"/><path d="M13.6 6.8l3.6 3.6"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
 <symbol id="i-clover" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="15" cy="9" r="3.2"/><circle cx="9" cy="15" r="3.2"/><circle cx="15" cy="15" r="3.2"/><path d="M12 14c0 3.5 0 5.5-1.2 7"/></symbol>
 <symbol id="i-tomato-mono" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.6"/><path d="M12 3.5l1.9 3.4 3.6-1-1.5 3 2.4 2.2-3.1.4L12 14.5 8.7 11.5l-3.1-.4 2.4-2.2-1.5-3 3.6 1L12 3.5z"/><rect x="10.2" y="11.4" width="3" height="3" rx=".7"/><rect x="13.8" y="14.4" width="2.4" height="2.4" rx=".5"/></symbol>
@@ -2731,9 +2771,13 @@
   </div>
   <div class="subbody">
     <div class="histTools">
-      <input type="text" id="histSearch" placeholder="搜索日期 / 算法 / 混淆或还原" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="text" id="histSearch" placeholder="搜索名称 / 分类 / 日期 / 算法" autocomplete="off" autocapitalize="off" spellcheck="false">
       <input type="hidden" id="histAlgo" value="all">
       <button type="button" class="algpick histpick" id="histPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按算法筛选"></button>
+    </div>
+    <div class="histTools2">
+      <button type="button" class="histBtn" id="histFavBtn" aria-pressed="false"></button>
+      <button type="button" class="histBtn" id="histCatPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按分类筛选"></button>
     </div>
     <div class="histCount" id="histCount" hidden></div>
     <div class="recSum" id="recSum" style="display:none"></div>
@@ -3094,6 +3138,39 @@
     <div class="vline" id="chgModalVer"></div>
     <ul class="chgList" id="chgModalList"></ul>
     <div class="mact"><button class="btn orange" id="chgModalOk">知道了</button></div>
+  </div>
+</div>
+
+<!-- 编辑历史记录（名称 / 分类） -->
+<div class="modal" id="recEditModal">
+  <div class="mbox recEditBox">
+    <h3>编辑记录</h3>
+    <div class="vline" id="recEditSub">给图片起个名字，并归到自定义分类</div>
+    <label class="fld">图片名称</label>
+    <input type="text" id="recNameInput" maxlength="24" placeholder="例如：生日合照（留空使用默认名称）" autocomplete="off">
+    <label class="fld" style="margin-top:14px">所属分类</label>
+    <div class="catChips" id="recCatChips"></div>
+    <div class="newCatRow">
+      <input type="text" id="recNewCatInput" maxlength="12" placeholder="新建分类名称" autocomplete="off">
+      <button type="button" class="miniAdd" id="recNewCatBtn">添加</button>
+    </div>
+    <div class="mact">
+      <button class="btn ghost" id="recEditCancel" type="button">取消</button>
+      <button class="btn orange" id="recEditSave" type="button">保存</button>
+    </div>
+  </div>
+</div>
+<!-- 分类管理 -->
+<div class="modal" id="catMgrModal">
+  <div class="mbox">
+    <h3>分类管理</h3>
+    <div class="vline">自定义分类可用于整理和筛选历史记录</div>
+    <div class="catMgrList" id="catMgrList"></div>
+    <div class="newCatRow">
+      <input type="text" id="catMgrNew" maxlength="12" placeholder="输入新分类名称" autocomplete="off">
+      <button type="button" class="miniAdd" id="catMgrAdd">添加</button>
+    </div>
+    <div class="mact"><button class="btn orange" id="catMgrDone" type="button">完成</button></div>
   </div>
 </div>
 
@@ -3694,7 +3771,7 @@ async function getRecsMeta(){
         const c=req.result;
         if(!c){res();return;}
         const r=c.value;
-        list.push({id:r.id,algo:r.algo,seed:r.seed,dec:r.dec,t:r.t,tb:r.tb,batch:r.batch,sz:recSize(r)});
+        list.push({id:r.id,algo:r.algo,seed:r.seed,dec:r.dec,t:r.t,tb:r.tb,batch:r.batch,sz:recSize(r),name:r.name||'',fav:!!r.fav,cat:r.cat||''});
         c.continue();
       };
       req.onerror=()=>rej(req.error);
@@ -3752,7 +3829,39 @@ function fmtTime(t){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
 }
 let _histDelegated=false;
-const HIST={q:'',algo:'all'};
+const HIST={q:'',algo:'all',fav:false,cat:'all'};
+const CAT_KEY='xfq_hist_cats';
+let histCats=[];
+function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function loadCats(){
+  try{
+    const a=JSON.parse(localStorage.getItem(CAT_KEY)||'[]');
+    histCats=Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).slice(0,30):[];
+  }catch(e){ histCats=[]; }
+}
+function saveCats(){ try{ localStorage.setItem(CAT_KEY,JSON.stringify(histCats)); }catch(e){} }
+function addCat(name){
+  const n=String(name||'').trim().slice(0,12);
+  if(!n){ status('请输入分类名称'); return false; }
+  if(histCats.indexOf(n)>=0){ status('分类已存在'); return false; }
+  if(histCats.length>=30){ status('分类已达上限（30 个）'); return false; }
+  histCats.push(n); saveCats(); return true;
+}
+function recCatOf(r){ return (r&&r.cat&&histCats.indexOf(r.cat)>=0)?r.cat:''; }
+function histCatPaint(){
+  const btn=$('histCatPick'); if(!btn) return;
+  const cur=(HIST.cat!=='all'&&histCats.indexOf(HIST.cat)>=0)?HIST.cat:'all';
+  if(cur==='all') HIST.cat='all';
+  btn.innerHTML=__ic('folder')+'<span>'+(cur==='all'?'全部分类':escHtml(cur))+'</span>';
+  btn.classList.toggle('on',cur!=='all');
+  btn.setAttribute('aria-label','按分类筛选：'+(cur==='all'?'全部分类':cur));
+}
+function histFavPaint(){
+  const btn=$('histFavBtn'); if(!btn) return;
+  btn.innerHTML=__ic('star')+'<span>'+(HIST.fav?'只看收藏':'全部记录')+'</span>';
+  btn.classList.toggle('on',HIST.fav);
+  btn.setAttribute('aria-pressed',HIST.fav?'true':'false');
+}
 const HIST_ALG={hilbert:'Hilbert 曲线',gilbert:'Gilbert 曲线',arnold:'Arnold 仿射',random:'随机置乱'};
 function histAlgName(a){ return HIST_ALG[a]||'—'; }
 function histDayKey(t){ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -3768,9 +3877,12 @@ function histDayLabel(t){
 }
 function histMatch(r){
   if(HIST.algo!=='all' && r.algo!==HIST.algo) return false;
+  if(HIST.fav && !r.fav) return false;
+  const rc=recCatOf(r);
+  if(HIST.cat!=='all' && rc!==HIST.cat) return false;
   const q=String(HIST.q||'').trim().toLowerCase();
   if(!q) return true;
-  const txt=[fmtTime(r.t),r.dec?'还原图片':'混淆图片',histAlgName(r.algo),String(r.seed||''),r.batch?'批量':''].join(' ').toLowerCase();
+  const txt=[r.name||'',rc,fmtTime(r.t),r.dec?'还原图片':'混淆图片',histAlgName(r.algo),String(r.seed||''),r.batch?'批量':''].join(' ').toLowerCase();
   return txt.indexOf(q)>=0;
 }
 async function renderRecs(){
@@ -3796,7 +3908,7 @@ async function renderRecs(){
   const recs=all.filter(histMatch);
   const hc=$('histCount');
   if(hc){
-    if(all.length && (String(HIST.q||'').trim() || HIST.algo!=='all')){ hc.hidden=false; hc.textContent='筛选出 '+recs.length+' / '+all.length+' 条'; }
+    if(all.length && (String(HIST.q||'').trim() || HIST.algo!=='all' || HIST.fav || HIST.cat!=='all')){ hc.hidden=false; hc.textContent='筛选出 '+recs.length+' / '+all.length+' 条'; }
     else hc.hidden=true;
   }
   if(!all.length){
@@ -3812,12 +3924,18 @@ async function renderRecs(){
     const dk=histDayKey(r.t);
     if(dk!==lastDay){ lastDay=dk; html+='<div class="recDay">'+histDayLabel(r.t)+'</div>'; }
     const op=r.dec?'还原图片':'混淆图片';
+    const nm=String(r.name||'').trim();
     const tag=r.batch?'<span class="batchtag">批量</span>':'';
     const sz='<span class="sz">'+fmtBytes(r.sz)+'</span>';
+    const rc=recCatOf(r);
+    const catTag=rc?'<span class="catmini">'+escHtml(rc)+'</span>':'';
     html+=`<div class="rec" data-id="${r.id}">
       <img src="${r.tb}" alt="缩略图" loading="lazy">
-      <div class="info"><div class="op">${op}${tag}</div><div class="tm">${fmtTime(r.t)}${sz}</div><div class="alg">${histAlgName(r.algo)}</div></div>
-      <button class="del" data-del="${r.id}">删除</button>
+      <div class="info"><div class="op"><span class="opname">${nm?escHtml(nm):op}</span>${tag}<button class="ren" data-ren="${r.id}" type="button" aria-label="重命名或设置分类" title="重命名 / 分类">${__ic('edit')}</button></div><div class="tm">${nm?'<span class="opmini">'+op+'</span>':''}${fmtTime(r.t)}${sz}</div><div class="alg">${histAlgName(r.algo)}${catTag}</div></div>
+      <div class="racts">
+        <button class="favbtn${r.fav?' on':''}" data-fav="${r.id}" type="button" aria-label="${r.fav?'取消收藏':'收藏'}" title="${r.fav?'取消收藏':'收藏'}">${__ic('star')}</button>
+        <button class="del" data-del="${r.id}">删除</button>
+      </div>
     </div>`;
   });
   box.innerHTML=html;
@@ -3825,6 +3943,10 @@ async function renderRecs(){
   if(!_histDelegated){
     _histDelegated=true;
     box.addEventListener('click',e=>{
+      const ren=e.target.closest('.ren');
+      if(ren){e.stopPropagation();openRecEdit(+ren.dataset.ren);return;}
+      const fav=e.target.closest('.favbtn');
+      if(fav){e.stopPropagation();toggleFav(+fav.dataset.fav);return;}
       const del=e.target.closest('.del');
       if(del){e.stopPropagation();deleteRec(+del.dataset.del);return;}
       const im=e.target.closest('img');
@@ -3840,7 +3962,7 @@ async function renderRecs(){
 async function previewRec(id){
   let r;try{r=await reqP((await os('readonly')).get(id));}catch(e){return;}
   if(!r||!window.lbOpen)return;
-  window.lbOpen(recSrc(r.full),(r.dec?'还原图片':'混淆图片')+' · 原图');
+  window.lbOpen(recSrc(r.full),(r.name?r.name:(r.dec?'还原图片':'混淆图片'))+' · 原图');
 }
 async function deleteRec(id){
   try{
@@ -3854,6 +3976,87 @@ function hintBtn(id){
   el.classList.remove('hint');void el.offsetWidth;el.classList.add('hint');
   setTimeout(()=>el.classList.remove('hint'),2800);
 }
+async function toggleFav(id){
+  try{
+    const store=await os('readwrite');
+    const r=await reqP(store.get(id)); if(!r)return;
+    r.fav=!r.fav;
+    await reqP(store.put(r));
+    await renderRecs();
+    status(r.fav?'已收藏':'已取消收藏',true);
+  }catch(e){status('操作失败');}
+}
+/* ===== 编辑记录：重命名 / 归属分类 ===== */
+let _editId=null,_editCat='';
+function recCatChipsPaint(){
+  const box=$('recCatChips'); if(!box) return;
+  let html='<button type="button" class="catChip'+(_editCat===''?' on':'')+'" data-cat="">未分类</button>';
+  histCats.forEach(c=>{
+    html+='<button type="button" class="catChip'+(_editCat===c?' on':'')+'" data-cat="'+escHtml(c)+'">'+escHtml(c)+'</button>';
+  });
+  box.innerHTML=html;
+  box.querySelectorAll('.catChip').forEach(b=>b.addEventListener('click',()=>{ _editCat=b.dataset.cat||''; recCatChipsPaint(); }));
+}
+async function openRecEdit(id){
+  let r; try{ r=await reqP((await os('readonly')).get(id)); }catch(e){ return; }
+  if(!r) return;
+  _editId=id; _editCat=recCatOf(r);
+  const inp=$('recNameInput'); if(inp) inp.value=r.name||'';
+  const ni=$('recNewCatInput'); if(ni) ni.value='';
+  const sub=$('recEditSub'); if(sub) sub.textContent=(r.dec?'还原图片':'混淆图片')+' · '+fmtTime(r.t);
+  recCatChipsPaint();
+  $('recEditModal').classList.add('on');
+  setTimeout(()=>{ try{ inp&&inp.focus(); }catch(e){} },120);
+}
+function closeRecEdit(){ const m=$('recEditModal'); if(m) m.classList.remove('on'); _editId=null; }
+$('recEditCancel').addEventListener('click',closeRecEdit);
+$('recEditModal').addEventListener('click',e=>{ if(e.target===$('recEditModal')) closeRecEdit(); });
+$('recNewCatBtn').addEventListener('click',()=>{
+  const inp=$('recNewCatInput');
+  if(addCat(inp&&inp.value)){ _editCat=String(inp.value).trim().slice(0,12); if(inp) inp.value=''; recCatChipsPaint(); }
+});
+$('recNewCatInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('recNewCatBtn').click(); } });
+$('recEditSave').addEventListener('click',async()=>{
+  if(_editId==null) return;
+  const nm=String(($('recNameInput')&&$('recNameInput').value)||'').trim().slice(0,24);
+  try{
+    const store=await os('readwrite');
+    const r=await reqP(store.get(_editId)); if(!r){ closeRecEdit(); return; }
+    if(nm) r.name=nm; else delete r.name;
+    if(_editCat) r.cat=_editCat; else delete r.cat;
+    await reqP(store.put(r));
+    closeRecEdit();
+    await renderRecs();
+    status('已保存',true);
+  }catch(e){status('保存失败');}
+});
+/* ===== 分类管理 ===== */
+function catMgrPaint(){
+  const box=$('catMgrList'); if(!box) return;
+  if(!histCats.length){ box.innerHTML='<div class="catMgrEmpty">还没有自定义分类<br>在下方输入名称新建</div>'; return; }
+  box.innerHTML=histCats.map(c=>'<div class="catMgrItem"><span class="cate">'+escHtml(c)+'</span><button type="button" data-cdel="'+escHtml(c)+'">删除</button></div>').join('');
+  box.querySelectorAll('[data-cdel]').forEach(b=>b.addEventListener('click',()=>{
+    const c=b.dataset.cdel;
+    histCats=histCats.filter(x=>x!==c); saveCats();
+    if(HIST.cat===c) HIST.cat='all';
+    catMgrPaint(); histCatPaint(); renderRecs();
+    status('已删除分类「'+c+'」');
+  }));
+}
+function openCatMgr(){
+  catMgrPaint();
+  const inp=$('catMgrNew'); if(inp) inp.value='';
+  $('catMgrModal').classList.add('on');
+}
+function closeCatMgr(){ const m=$('catMgrModal'); if(m) m.classList.remove('on'); }
+$('catMgrDone').addEventListener('click',closeCatMgr);
+$('catMgrModal').addEventListener('click',e=>{ if(e.target===$('catMgrModal')) closeCatMgr(); });
+$('catMgrAdd').addEventListener('click',()=>{
+  const inp=$('catMgrNew');
+  if(addCat(inp&&inp.value)){ if(inp) inp.value=''; catMgrPaint(); histCatPaint(); status('分类已添加',true); }
+});
+$('catMgrNew').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('catMgrAdd').click(); } });
+
 async function restoreRec(id){
   let r;try{r=await reqP((await os('readonly')).get(id));}catch(e){return;}
   if(!r)return;
@@ -3874,6 +4077,24 @@ $('histSearch').addEventListener('input',e=>{
   _histQTimer=setTimeout(()=>{ HIST.q=v; renderRecs(); },130);
 });
 $('histAlgo').addEventListener('change',e=>{ HIST.algo=e.target.value||'all'; renderRecs(); });
+$('histFavBtn').addEventListener('click',()=>{ HIST.fav=!HIST.fav; histFavPaint(); renderRecs(); });
+$('histCatPick').addEventListener('click',()=>{
+  const btn=$('histCatPick');
+  if(pickOpenOn(btn)){ closePickMenu(); return; }
+  const items=[{v:'all',name:'全部分类',tag:'',desc:'显示所有分类的历史记录',ico:'folder'}];
+  histCats.forEach(c=>items.push({v:'c:'+c,name:escHtml(c),tag:'',desc:'只看「'+escHtml(c)+'」分类',ico:'folder'}));
+  items.push({v:'__new__',name:'＋ 新建分类',tag:'',desc:'创建新的自定义分类',ico:'plus'});
+  items.push({v:'__manage__',name:'管理分类',tag:'',desc:'删除或整理已有分类',ico:'list'});
+  openPickMenu(btn,items,HIST.cat==='all'?'all':'c:'+HIST.cat,(v)=>{
+    if(v==='__new__'){ openCatMgr(); setTimeout(()=>{ try{ $('catMgrNew').focus(); }catch(e){} },180); return; }
+    if(v==='__manage__'){ openCatMgr(); return; }
+    HIST.cat=(v&&v.indexOf('c:')===0)?v.slice(2):'all';
+    histCatPaint(); renderRecs();
+  },{width:286});
+});
+loadCats();
+histCatPaint();
+histFavPaint();
 $('clearRec').addEventListener('click',async()=>{
   const btn=$('clearRec');
   let all=[]; try{ all=await getRecsMeta(); }catch(e){}
@@ -3921,7 +4142,7 @@ async function upgradeRecordsToBlob(){
       const t=db.transaction(STORE,'readwrite'),s=t.objectStore(STORE);
       toFix.forEach(r=>{
         const blob=dataURLtoBlob(r.full);
-        s.put({id:r.id,algo:r.algo,seed:r.seed,dec:r.dec,t:r.t,tb:r.tb,batch:r.batch,full:blob,sz:blob.size});
+        s.put(Object.assign({},r,{full:blob,sz:blob.size}));
       });
       t.oncomplete=res;t.onerror=()=>rej(t.error);
     });
@@ -4005,7 +4226,7 @@ async function exportHistory(){
         if(!window.Android.exportAddChunk(name,b64,first,last))throw new Error('写入图片失败');
         first=false;off+=CHUNK;
       }while(off<blob.size);
-      manifest.push({file:name,algo:r.algo,seed:r.seed,dec:!!r.dec,op:r.dec?'还原':'混淆',t:r.t,batch:!!r.batch,sz:blob.size});
+      manifest.push({file:name,algo:r.algo,seed:r.seed,dec:!!r.dec,op:r.dec?'还原':'混淆',t:r.t,batch:!!r.batch,sz:blob.size,name:r.name||'',fav:!!r.fav,cat:r.cat||''});
       exported++;
       setBtn('正在打包 '+exported+'/'+all.length+'…');
       await new Promise(res=>setTimeout(res,0));
@@ -4092,7 +4313,11 @@ window.onImportPicked=async function(j){
         const blob=await importZipEntry(name,f.size,CHUNK);
         if(!blob.size)throw new Error('空图片');
         const tb=await makeThumbFromBlob(blob);
-        await reqP((await os('readwrite')).add({algo,seed,dec,t,tb,batch,full:blob,sz:blob.size}));
+        const nr={algo,seed,dec,t,tb,batch,full:blob,sz:blob.size};
+        if(m&&m.name) nr.name=String(m.name).slice(0,24);
+        if(m&&m.fav) nr.fav=true;
+        if(m&&m.cat) nr.cat=String(m.cat).slice(0,12);
+        await reqP((await os('readwrite')).add(nr));
         existing.add(key);added++;
         status('正在导入 '+added+' 条…');
       }catch(e){failed++;}
@@ -7504,6 +7729,7 @@ function closePickMenu(instant){
   }catch(e){}
   return true;
 }
+try{ window.pickOpenOn=pickOpenOn; window.openPickMenu=openPickMenu; window.closePickMenu=closePickMenu; }catch(e){}
 function algSheetOpen(key){
   const cfg=APICK[key]; if(!cfg) return;
   const btn=$(cfg.btnEl); if(!btn) return;
