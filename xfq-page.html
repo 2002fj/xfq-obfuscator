@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>小番茄图片混淆 v5.10.1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8D%85%3C/text%3E%3C/svg%3E">
 <style>
@@ -534,6 +534,8 @@
   html.glass .wrow.sel{background:rgba(255,244,230,.86)}
   .tjbatchpos{margin:4px 14px 6px;padding:6px 10px;border-radius:8px;background:rgba(59,130,246,.12);color:var(--b1);font-size:11.5px;font-weight:800}
   .tjbatchpos[hidden]{display:none}
+  /* v95：锁定整页手势缩放（仅图夹大图查看器内部保留自己的双指缩放） */
+  html,body{touch-action:pan-x pan-y}
   /* 图夹：多窗口工作台 */
   .tjmulti{background:#edf0f5}
   .tjmulti .bqovhead{gap:6px}
@@ -5714,6 +5716,17 @@ $('bsave').addEventListener('click',()=>{
   lbStageEl.addEventListener('touchend',lbTouchEnd);
   lbStageEl.addEventListener('touchcancel',lbTouchEnd);
   window.addEventListener('resize',()=>{ if(LB.open){ lbMeasure(); lbReset(); } });
+  // v95：禁止整页被手势/双击缩放；大图查看器 #lbStage 的双指缩放仍由上面的 LB 逻辑处理
+  (function(){
+    const stopZoom=e=>{ if(e.cancelable) e.preventDefault(); };
+    ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,stopZoom,{passive:false}));
+    document.addEventListener('touchmove',e=>{
+      if(!e.touches || e.touches.length<2) return;
+      const t=e.target;
+      if(t && t.closest && t.closest('#lbStage')) return;
+      if(e.cancelable) e.preventDefault();
+    },{passive:false});
+  })();
   document.addEventListener('keydown',e=>{
     if(!LB.open) return;
     if(e.key==='Escape' || e.key==='Backspace') lbClose();

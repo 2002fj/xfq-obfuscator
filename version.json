@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 79,
   "versionName": "5.10.7",
-  "changelog": "1. 图夹多窗口改为方案 B：卡片专注展示与勾选（左上角圆形勾选），页面底部固定栏统一「保存当前 / 全部保存」，点卡片或预览图进入完整观看；顶部支持 1 列 / 2 列、添加窗口与更多菜单，适配深色与玻璃主题。",
+  "changelog": "1. 修复所有页面都能被手动缩放的问题：锁定页面比例并禁止双指/双击缩放，同时在 WebView 原生层关闭页面缩放；图夹完整观看的大图查看器内仍可双指缩放与双击放大。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.7.apk",
   "size": 581615,
   "apkSha256": "43e78b163d9703c2d78a93c3e3092af4fb7788ae4a191b0c47fa83706609825f",
-  "pageVersion": 94,
+  "pageVersion": 95,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "871383b1c3f08cceb79b50ee8b579481"
+  "pageMd5": "d499c53e8efa7f4f6cbfc6b8fe6a42eb"
 }

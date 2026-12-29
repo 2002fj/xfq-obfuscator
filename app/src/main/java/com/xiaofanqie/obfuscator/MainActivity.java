@@ -163,6 +163,10 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setDomStorageEnabled(true);
+        // 禁止 WebView 自带的双指 / 双击页面缩放；图夹大图查看器内部由网页自己的触摸逻辑缩放
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
             // 页面为本地打包资源，关闭跨文件 URL / 跨域访问，收缩文件域权限；
             // 本地素材与 file:// 视频仍通过 AllowFileAccess 加载。
