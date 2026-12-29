@@ -1126,7 +1126,15 @@ public class MainActivity extends Activity {
                 if (r == null) continue;
                 JSONObject info = (JSONObject) r[0];
                 String base = (String) r[1];
-                if (best == null || info.optInt("versionCode", 0) > best.optInt("versionCode", 0)) {
+                // 同时比较 APK versionCode 与页面 pageVersion：
+                // 纯页面热更新时 versionCode 不变，若只看 versionCode，缓存滞后的 CDN 清单先返回就会被误当成最新
+                int ic = info.optInt("versionCode", 0), bc = best == null ? -1 : best.optInt("versionCode", 0);
+                int ip = info.optInt("pageVersion", 0), bp = best == null ? -1 : best.optInt("pageVersion", 0);
+                boolean newer = (best == null || ic > bc || (ic == bc && ip > bp));
+                boolean same = (best != null && ic == bc && ip == bp);
+                // 版本相同时优先采用实时回源镜像（raw / gh-proxy），避免留在滞后的 CDN 清单上
+                boolean betterMirror = same && isLiveMirror(base) && !isLiveMirror(bestBase);
+                if (newer || betterMirror) {
                     best = info; bestBase = base;
                 }
                 // 代理/直连类镜像是实时回源的，结果必然最新：采用后不再空等其它慢镜像
