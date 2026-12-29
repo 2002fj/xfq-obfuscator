@@ -1086,6 +1086,11 @@ public class MainActivity extends Activity {
                 || base.startsWith("https://raw.githubusercontent.com/"));
     }
 
+    // raw.githubusercontent.com 在国内移动网络下经常无法直连：只用于取清单，不用于下载文件
+    private static boolean isRawMirror(String base) {
+        return base != null && base.startsWith("https://raw.githubusercontent.com/");
+    }
+
     // 并行请求所有镜像抓取 version.json，返回 {info, base}；取 versionCode 最大的那份（规避 CDN 缓存滞后）
     private Object[] fetchManifestAuto() throws Exception {
         final String prefer = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_MIRROR, "");
@@ -1148,10 +1153,13 @@ public class MainActivity extends Activity {
             throw new Exception(lastErr != null && lastErr.getMessage() != null
                     ? ("全部更新源不可达（" + lastErr.getMessage() + "）") : "全部更新源不可达，请检查网络");
         }
-        activeMirrorBase = bestBase;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_UPDATE_MIRROR, bestBase).apply();
-        best.put("apkUrl", rewriteToMirror(best.optString("apkUrl", ""), bestBase));
-        best.put("pageUrl", rewriteToMirror(best.optString("pageUrl", ""), bestBase));
+        // 下载地址不要改写到 raw.githubusercontent.com（国内常被阻断，表现为 Failed to connect to raw...）
+        String dlBase = bestBase;
+        if (isRawMirror(dlBase)) dlBase = MIRROR_BASES[0];
+        activeMirrorBase = dlBase;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_UPDATE_MIRROR, dlBase).apply();
+        best.put("apkUrl", rewriteToMirror(best.optString("apkUrl", ""), dlBase));
+        best.put("pageUrl", rewriteToMirror(best.optString("pageUrl", ""), dlBase));
         return new Object[]{best, bestBase};
     }
 
@@ -1419,6 +1427,7 @@ public class MainActivity extends Activity {
                         cands.add(pageUrl);
                         if (rel != null) {
                             for (String b : MIRROR_BASES) {
+                                if (isRawMirror(b)) continue; // raw 直链国内常被阻断，不作为页面下载候选
                                 String u = b + rel;
                                 if (!cands.contains(u)) cands.add(u);
                             }
@@ -1585,8 +1594,9 @@ public class MainActivity extends Activity {
                         if (prefer == null || !Arrays.asList(MIRROR_BASES).contains(prefer)) {
                             prefer = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_UPDATE_MIRROR, "");
                         }
-                        if (prefer != null && Arrays.asList(MIRROR_BASES).contains(prefer)) candidates.add(prefer + rel);
+                        if (prefer != null && Arrays.asList(MIRROR_BASES).contains(prefer) && !isRawMirror(prefer)) candidates.add(prefer + rel);
                         for (String b : MIRROR_BASES) {
+                            if (isRawMirror(b)) continue; // 跳过国内常被阻断的 raw 直链
                             String u = b + rel;
                             if (!candidates.contains(u)) candidates.add(u);
                         }
