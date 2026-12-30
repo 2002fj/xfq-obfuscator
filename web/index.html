@@ -2064,6 +2064,7 @@
   .setlist .verCard{gap:10px}
   .setlist .verCard .vico{width:40px;height:40px;flex:0 0 40px;border-radius:13px;box-shadow:none}
   .vico.cache{background:linear-gradient(135deg,#14b8a6,#0d9488)}
+  .vico.dislike{background:linear-gradient(135deg,#fb7185,#f43f5e)}
   .vico.upd{background:linear-gradient(135deg,#6366f1,#818cf8)}
   .vico.qa{background:linear-gradient(135deg,#64748b,#94a3b8)}
   .setlist .verCard .vk{font-size:14px;font-weight:800;color:var(--ink)}
@@ -2300,16 +2301,17 @@
   .tjqcard .bstat{text-align:left;margin-top:8px;padding:0 2px;font-size:12px}
   .tjqhist{padding:8px 0 0;border-top:1px solid var(--v2-line);margin-top:8px}
   #pageFav .bqwalltools{background:transparent;border:0;box-shadow:none;margin:0;padding:12px 14px 2px!important}
-  #favSeg{
+  #favSeg,#dislikeSeg{
     display:flex;width:100%;gap:2px;padding:4px;border-radius:18px;
     background:var(--surface);border:1px solid var(--v2-line);box-shadow:var(--shadow);
   }
-  #favSeg button{
+  #favSeg button,#dislikeSeg button{
     flex:1 1 0;height:38px;min-height:38px;padding:0 8px;border:0;border-radius:14px;background:transparent;
     color:var(--muted);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   }
-  #favSeg button.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;box-shadow:0 8px 16px -10px rgba(var(--ac-rgb),.7)}
-  #favSeg button i{font-style:normal;font-size:11px;opacity:.8}
+  #favSeg button.on,#dislikeSeg button.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;box-shadow:0 8px 16px -10px rgba(var(--ac-rgb),.7)}
+  #favSeg button i,#dislikeSeg button i{font-style:normal;font-size:11px;opacity:.8}
+  #pageDislike .bqwalltools{background:transparent;border:0;box-shadow:none;margin:0;padding:12px 14px 2px!important}
 
   /* 8) 图夹缓存 */
   .cacheSummary,.cacheLimit,.cacheRow{
@@ -3004,6 +3006,18 @@
           <span class="listGo" aria-hidden="true">›</span>
         </div>
       </div>
+      <div class="listrow" id="dislikeCard" role="button" title="管理已加入不喜欢的内容">
+        <div class="verCard">
+          <div class="vl">
+            <div class="vico dislike"><svg class="icx" aria-hidden="true"><use href="#i-x" xlink:href="#i-x"/></svg></div>
+            <div class="listTxt">
+              <div class="vk">不喜欢管理</div>
+              <div class="vd" id="dislikeSub">管理已隐藏的表情包和图夹</div>
+            </div>
+          </div>
+          <span class="listGo" aria-hidden="true">›</span>
+        </div>
+      </div>
       <div class="listrow">
         <div class="verCard">
           <div class="vl">
@@ -3113,6 +3127,25 @@
     </div>
     <div id="cacheList"></div>
     <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>新图夹默认只是临时预览（不会自动保存），在查看页点右上角「缓存」存入的图夹会暂存在本机私有目录（不会被「清理垃圾」误删），下次打开秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。超过 <b id="cacheTipMax">600MB</b> 自动删除最久未看的（至少保留最近一个），也可在这里单独删除。</p>
+  </div>
+</div>
+
+<!-- ===== 不喜欢管理二级页 ===== -->
+<div class="subpage" id="pageDislike">
+  <div class="subhead">
+    <button class="subback" id="dislikeBack">‹ 返回</button>
+    <div class="subtitle">不喜欢管理</div>
+    <div class="subactions"><button class="clr" id="dislikeClear">清空</button></div>
+  </div>
+  <div class="subbody">
+    <div class="bqwalltools" style="padding:10px 14px 2px">
+      <div class="sortseg" id="dislikeSeg">
+        <button type="button" data-d="bq" class="on">表情包 <i id="dislikeNmBq">0</i></button>
+        <button type="button" data-d="tj">图夹 <i id="dislikeNmTj">0</i></button>
+      </div>
+    </div>
+    <div class="bqwlist" id="dislikeList"></div>
+    <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>这里列出已加入「不喜欢」而隐藏的表情包和图夹，仅保存在本机。点「恢复」会重新显示在对应列表里（不会自动恢复收藏）；「清空」只清除当前分类的不喜欢记录。</p>
   </div>
 </div>
 
@@ -3696,7 +3729,7 @@ function switchPage(p){
   if(window.__paintNav) window.__paintNav(true);
   window.scrollTo(0,0);
   syncMiniBar();
-  if(p==='rec'){renderRecs(); if(typeof window.favRefreshRecs==='function') window.favRefreshRecs();}
+  if(p==='rec'){renderRecs(); if(typeof window.favRefreshRecs==='function') window.favRefreshRecs(); try{ if(window.dislikeRefreshEntry) window.dislikeRefreshEntry(); }catch(e){}}
   if(p==='video'){ refreshVideoAvailability(); }
 }
 /* ===== 迷你顶栏：页面上滚超过大标题后浮现 ===== */
@@ -4034,6 +4067,7 @@ function closeHist(){
   try{ if(window.closeTjMulti && window.closeTjMulti()) return; }catch(e){}
   if(window.closeHelp && window.closeHelp()) return;
   if(window.closeFav && window.closeFav()) return;
+  if(window.closeDislike && window.closeDislike()) return;
   if(window.closeCache && window.closeCache()) return;
   try{ if(window.closeBq) window.closeBq(); }catch(e){}
   try{ if(window.closeTj) window.closeTj(); }catch(e){}
@@ -6586,6 +6620,7 @@ $('bHistSave').addEventListener('click',async()=>{
       tip('已加入不喜欢，表情包列表不再显示');
     }
     try{ if(BQC.wallOpen) bqWallRender(); }catch(e){}
+    try{ dislikePaintEntry(); }catch(e){}
   }
   function bqLikeN(code){ const r=BQC.likes[code]; return r?Math.max(0,Number(r.n)||0):0; }
   function likeNumTxt(n){ n=Math.max(0,Number(n)||0); return n>99?'99+':String(n); } // v81：超过 99 显示 99+
@@ -7234,6 +7269,7 @@ $('bHistSave').addEventListener('click',async()=>{
     }
     try{ if(tjOpen) tjWallRender(); }catch(e){}
     try{ tjMetaPaint(); }catch(e){}
+    try{ dislikePaintEntry(); }catch(e){}
   }
   /* ---------- 图夹墙：新增标记（每次同步新增的条目，看过后自动消除；仅本机记录） ---------- */
   function tjSeenLoad(){ try{ const o=JSON.parse(localStorage.getItem(TJ_SEEN)||'null'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
@@ -9001,6 +9037,119 @@ $('bHistSave').addEventListener('click',async()=>{
   $('tjViewGo').addEventListener('click',tjSubmitPwd);
   $('tjViewPwd').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); tjSubmitPwd(); } });
 
+
+  /* ================= 不喜欢管理（仅本机记录，统一管理表情包与图夹） ================= */
+  const DM={tab:'bq',open:false};
+  let dmClearArm=0,dmClearTimer=0;
+  function dmRead(kind){
+    const key=kind==='bq'?BQC_DISLIKE:TJ_DISLIKE;
+    try{ const o=JSON.parse(localStorage.getItem(key)||'{}'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; }
+  }
+  function dmWrite(kind,o){
+    const key=kind==='bq'?BQC_DISLIKE:TJ_DISLIKE;
+    try{ localStorage.setItem(key,JSON.stringify(o||{})); }catch(e){}
+    if(kind==='bq') BQC.disliked=o||{}; else TJ.disliked=o||{};
+  }
+  function dmCounts(){
+    return {bq:Object.keys(dmRead('bq')).length,tj:Object.keys(dmRead('tj')).length};
+  }
+  function dislikePaintEntry(){
+    const c=dmCounts(), tot=c.bq+c.tj;
+    const el=$('dislikeSub');
+    if(el) el.textContent=tot?('已隐藏 '+tot+' 项 · 表情包 '+c.bq+' · 图夹 '+c.tj):'管理已隐藏的表情包和图夹';
+    const nb=$('dislikeNmBq'), nt=$('dislikeNmTj');
+    if(nb) nb.textContent=String(c.bq);
+    if(nt) nt.textContent=String(c.tj);
+  }
+  function dislikeRestore(kind,code){
+    const o=dmRead(kind);
+    if(!(code in o)) return;
+    delete o[code]; dmWrite(kind,o);
+    tip('已恢复显示：'+code);
+    try{ if(kind==='bq' && typeof BQC!=='undefined' && BQC.wallOpen) bqWallRender(); }catch(e){}
+    try{ if(kind==='tj' && typeof TJ!=='undefined' && TJ.list && typeof tjWallRender==='function' && tjOpen) tjWallRender(); }catch(e){}
+    dislikeRender();
+  }
+  function dislikeRender(){
+    const box=$('dislikeList'); if(!box) return;
+    dislikePaintEntry();
+    const kind=DM.tab;
+    document.querySelectorAll('#dislikeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.d===kind));
+    const o=dmRead(kind);
+    const arr=Object.keys(o).map(code=>({code:code,t:Number(o[code])||0})).sort((a,b)=>b.t-a.t);
+    box.innerHTML='';
+    if(!arr.length){
+      box.innerHTML='<div class="emptySm" style="padding:42px 12px;line-height:1.8">还没有不喜欢的'+(kind==='bq'?'表情包':'图夹')+'<br>在观看页点底部「不喜欢」后会出现在这里，可点「恢复」重新显示</div>';
+      return;
+    }
+    const frag=document.createDocumentFragment();
+    arr.forEach(it=>{
+      const row=document.createElement('div'); row.className='wrow'; row.dataset.code=it.code;
+      const main=document.createElement('div'); main.className='wmain';
+      const wc=document.createElement('div'); wc.className='wcode';
+      const codeTxt=document.createElement('span'); codeTxt.className='wcodeTxt'; codeTxt.textContent=it.code;
+      wc.appendChild(codeTxt);
+      const meta=document.createElement('div'); meta.className='wmeta';
+      const mt=document.createElement('span'); mt.className='wmetaTxt';
+      mt.textContent=(kind==='bq'?'表情包':'图夹')+(it.t?' · 加入于 '+fmtTime(it.t):'');
+      meta.appendChild(mt);
+      main.appendChild(wc); main.appendChild(meta);
+      const act=document.createElement('div'); act.className='wact';
+      const btn=document.createElement('span'); btn.className='wgo'; btn.setAttribute('role','button'); btn.textContent='恢复';
+      btn.addEventListener('click',e=>{ e.stopPropagation(); dislikeRestore(kind,it.code); });
+      act.appendChild(btn);
+      row.appendChild(main); row.appendChild(act);
+      frag.appendChild(row);
+    });
+    box.appendChild(frag);
+  }
+  function dislikeOpenPage(){
+    DM.open=true;
+    const pg=$('pageDislike'); if(pg) pg.classList.add('on');
+    const sb=pg&&pg.querySelector('.subbody'); if(sb) sb.scrollTop=0;
+    dislikeRender();
+    const cb=$('dislikeClear'); if(cb){ cb.classList.remove('arm'); cb.textContent='清空'; }
+    dmClearArm=0;
+    try{ window.Android.setHistOpen(true); }catch(e){}
+  }
+  function dislikeClosePage(){
+    if(!DM.open) return false;
+    DM.open=false;
+    const pg=$('pageDislike'); if(pg) pg.classList.remove('on');
+    try{ window.Android.setHistOpen(false); }catch(e){}
+    return true;
+  }
+  window.closeDislike=dislikeClosePage;
+  window.dislikeRefreshEntry=dislikePaintEntry;
+  $('dislikeCard').addEventListener('click',dislikeOpenPage);
+  $('dislikeBack').addEventListener('click',dislikeClosePage);
+  $('dislikeSeg').addEventListener('click',e=>{
+    const b=e.target.closest?e.target.closest('button'):null; if(!b) return;
+    const d=b.getAttribute('data-d'); if((d!=='bq'&&d!=='tj') || d===DM.tab) return;
+    DM.tab=d;
+    $('dislikeClear').classList.remove('arm'); $('dislikeClear').textContent='清空'; dmClearArm=0;
+    dislikeRender(); const lb=$('dislikeList'); if(lb) lb.scrollTop=0;
+  });
+  $('dislikeClear').addEventListener('click',()=>{
+    const kind=DM.tab, o=dmRead(kind), n=Object.keys(o).length, btn=$('dislikeClear');
+    if(!n){ tip('当前分类没有不喜欢的内容'); return; }
+    if(Date.now()-dmClearArm<3500){
+      dmClearArm=0; clearTimeout(dmClearTimer);
+      if(btn){ btn.classList.remove('arm'); btn.textContent='清空'; }
+      dmWrite(kind,{});
+      try{ if(kind==='bq' && BQC.wallOpen) bqWallRender(); }catch(e){}
+      try{ if(kind==='tj' && tjOpen) tjWallRender(); }catch(e){}
+      dislikeRender();
+      tip('已清空不喜欢的'+(kind==='bq'?'表情包':'图夹')+'，对应列表会恢复显示');
+    } else {
+      dmClearArm=Date.now();
+      if(btn){ btn.classList.add('arm'); btn.textContent='再点确认'; }
+      tip('再点一次「清空」确认移除当前分类的全部 '+n+' 条不喜欢记录');
+      clearTimeout(dmClearTimer);
+      dmClearTimer=setTimeout(()=>{ dmClearArm=0; if(btn){ btn.classList.remove('arm'); btn.textContent='清空'; } },3500);
+    }
+  });
+  dislikePaintEntry();
 
 /* ===== v83：算法选择自绘弹层（替代原生 select 系统列表） ===== */
 const ALG_META={
