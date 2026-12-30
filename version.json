@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 83,
   "versionName": "5.10.11",
-  "changelog": "1. 图夹查看页移除底部重复的「保存」按钮：单文件时保留右上角「全部保存」，底部不再重复显示保存入口。",
+  "changelog": "1. 图夹缓存改为手动保存：查看页右上角新增「缓存」按钮，点击后变为「已缓存」并保留到本机（下次打开秒开）；未点「缓存」的图夹退出查看、切换上下条或关闭多窗口卡片/工作台时自动清理临时文件。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.11.apk",
   "size": 602095,
   "apkSha256": "b51634ef07142baabc6a7351a4ed46ab924ba4ca5cca228dbeae0b1a3a96ed56",
-  "pageVersion": 103,
+  "pageVersion": 104,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "533a74cd939892b8f6acbb0c5749b49c"
+  "pageMd5": "c94d5eb27cce1c19e447bccdd27f0785"
 }
