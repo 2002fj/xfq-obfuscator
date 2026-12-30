@@ -2705,6 +2705,99 @@
   html.glass #tjMultiPg .mwdb.pri{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
   html.glass #tjMultiPg .mwdock{background:rgba(255,255,255,.82);border-top-color:rgba(255,255,255,.9)}
 
+  /* ===== v112：图夹「同屏查看」===== */
+  #tjMultiPg{display:flex;flex-direction:column;background:
+    radial-gradient(circle at 12% 0%,rgba(224,231,255,.85),transparent 42%),
+    radial-gradient(circle at 100% 12%,rgba(255,229,240,.5),transparent 38%),
+    #f5f7ff}
+  html.dark #tjMultiPg{background:#0b1020}
+  html.glass #tjMultiPg{background:linear-gradient(180deg,rgba(248,245,252,.96),rgba(238,236,248,.98))}
+  #tjMultiPg .bqovhead{padding:calc(10px + var(--sbh,0px)) 10px 6px;gap:6px;align-items:center}
+  #tjMultiPg .mwlayoutbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 11px;border:0;border-radius:999px;background:var(--surface,#fff);color:var(--b1);font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(45,55,120,.08);cursor:pointer}
+  #tjMultiPg .mwlayoutbtn .icx{width:13px;height:13px;vertical-align:0}
+  #tjMultiPg .mwmenu{right:10px;top:calc(100% - 2px);min-width:144px;padding:5px;border-radius:13px;gap:2px}
+  #tjMultiPg .mwmenu button{min-height:38px;height:38px;border-radius:9px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #tjMultiPg .mwmenu button.on{color:var(--b1);background:rgba(79,70,229,.08)}
+  #tjMultiPg .mwmenu button.on:before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;flex:0 0 auto;display:none}
+  #tjMultiPg .mwmenu button i{font-style:normal;font-size:8.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--b1),var(--b2));padding:1px 5px;border-radius:999px}
+  #tjMultiPg .mwhint{flex:0 0 auto;text-align:center;font-size:11px;color:var(--muted);padding:0 14px 7px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tjMultiPg .mwstage{flex:1;min-height:0;padding:2px 10px 8px;gap:8px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);align-content:stretch;overflow:hidden;overscroll-behavior:contain}
+  #tjMultiPg .mwstage[data-count="1"]{grid-template-columns:1fr}
+  #tjMultiPg .mwstage.mwone{display:flex;flex-direction:column;overflow-y:auto;gap:9px}
+  #tjMultiPg .mwstage.mwone .mwins{flex:0 0 auto;height:360px}
+  #tjMultiPg .mwins{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid rgba(228,233,255,.95);border-radius:18px;box-shadow:0 10px 26px rgba(54,64,130,.10);overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  #tjMultiPg .mwins.sel{border-color:#6366f1;box-shadow:0 0 0 2px rgba(99,102,241,.16),0 10px 26px rgba(54,64,130,.12)}
+  #tjMultiPg .mwhead{flex:0 0 auto;display:flex;align-items:flex-start;gap:5px;padding:9px 9px 7px;background:transparent;border-bottom:0}
+  #tjMultiPg .mwtitlebox{flex:1;min-width:0;line-height:1.15;cursor:pointer}
+  #tjMultiPg .mwtitle{display:block;min-width:0;font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  #tjMultiPg .mwmeta{margin-top:3px;display:flex;align-items:center;gap:4px;font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;min-width:0}
+  #tjMultiPg .mwmeta span{flex:0 0 auto}
+  #tjMultiPg .mwst{flex:0 0 auto;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:999px;background:#eef2ff;color:var(--b1)}
+  #tjMultiPg .mwst.run{background:#fff2e8;color:var(--b1)}
+  #tjMultiPg .mwst.err{background:#ffecec;color:#e04444}
+  #tjMultiPg .mwcur{flex:0 0 auto;font-size:8px;font-weight:800;color:#fff;background:#111827;padding:1px 5px;border-radius:999px}
+  #tjMultiPg .mwbadge{flex:0 0 auto;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:999px}
+  #tjMultiPg .mwbadge.temp{background:#eef2ff;color:#4f46e5}
+  #tjMultiPg .mwbadge.cache{background:#ecfdf5;color:#059669}
+  #tjMultiPg .mwcnt{flex:0 0 auto;font-size:9.5px;color:var(--muted);font-weight:700}
+  #tjMultiPg .mwcode{flex:0 1 auto;display:block;margin:0;min-width:0;max-width:96px;font-size:9.5px;color:var(--muted);letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #tjMultiPg .mwmeta span[hidden]{display:none!important}
+  #tjMultiPg .mwpclose{flex:0 0 26px;width:26px;height:26px;min-height:26px;padding:0;border:0;border-radius:50%;background:#f1f4fb;color:#7b86a3;display:grid;place-items:center;cursor:pointer}
+  #tjMultiPg .mwpclose .icx{width:12px;height:12px;stroke-width:2.4;vertical-align:0}
+  #tjMultiPg .mwbody{flex:1;min-height:0;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:0;background:transparent}
+  #tjMultiPg .mwstate{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 14px;text-align:center}
+  #tjMultiPg .mwstate[hidden]{display:none!important}
+  #tjMultiPg .mwmsg{margin:0;font-size:11px;color:var(--muted);line-height:1.5;word-break:break-word}
+  #tjMultiPg .mwbar{margin:0;width:78%;height:5px;border-radius:999px;background:#eef1f7;overflow:hidden}
+  #tjMultiPg .mwbar[hidden]{display:none!important}
+  #tjMultiPg .mwbar i{display:block;height:100%;width:2%;border-radius:999px;background:linear-gradient(90deg,var(--b1),var(--b2));transition:width .15s}
+  #tjMultiPg .mwpwd{flex:0 0 auto;display:flex;gap:6px;align-items:center;padding:0 9px 10px}
+  #tjMultiPg .mwpwd[hidden]{display:none!important}
+  #tjMultiPg .mwpwd input{flex:1;min-width:0;height:34px;padding:0 9px;font-size:12px;border-radius:9px;background:#f6f8fc}
+  #tjMultiPg .mwpwd button{flex:0 0 auto;height:34px;padding:0 12px;border:0;border-radius:9px;background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+  #tjMultiPg .mwgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(64px,1fr);gap:5px;padding:0 7px 7px;overflow-y:auto;overscroll-behavior:contain}
+  #tjMultiPg .mwgrid[hidden]{display:none!important}
+  #tjMultiPg .mwstage.mwone .mwgrid{grid-template-columns:repeat(3,1fr)}
+  #tjMultiPg .mwstage[data-count="1"] .mwgrid{grid-template-columns:repeat(3,1fr)}
+  #tjMultiPg .mwth{position:relative;display:block;width:100%;height:100%;min-height:64px;padding:0;border:0;border-radius:9px;overflow:hidden;background:#dbe3f5;cursor:pointer}
+  #tjMultiPg .mwth img{display:block;width:100%;height:100%;object-fit:cover}
+  #tjMultiPg .mwth .mwph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:4px;font-size:10px;color:#7a8497;background:#e9eef9;text-align:center;word-break:break-all}
+  #tjMultiPg .mwth .mwvid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:rgba(15,23,42,.58);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;padding-left:1px}
+  #tjMultiPg .mwth .mwmorex{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.48);color:#fff;font-size:15px;font-weight:800}
+  #tjMultiPg .mwaddcell{min-width:0;min-height:0;border:1.5px dashed rgba(99,102,241,.42);border-radius:18px;background:rgba(255,255,255,.55);color:#4f46e5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:800;cursor:pointer}
+  #tjMultiPg .mwaddcell .icx{width:22px;height:22px;vertical-align:0}
+  #tjMultiPg .mwpagebar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px 6px}
+  #tjMultiPg .mwpagebar[hidden]{display:none!important}
+  #tjMultiPg .mwpagebar button{flex:0 0 30px;width:30px;height:30px;min-height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface,#fff);color:var(--ink);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer}
+  #tjMultiPg .mwpagebar button:disabled{opacity:.35;cursor:default}
+  #tjMultiPg .mwpagebar span{min-width:44px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+  #tjMultiPg .mwdock{flex:0 0 auto;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(245,247,255,0),rgba(245,247,255,.96) 30%);border-top:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #tjMultiPg .mwdock[hidden]{display:none!important}
+  #tjMultiPg .mwdockrow{display:flex;align-items:center;gap:9px;margin:0;padding:0;min-width:0}
+  #tjMultiPg .mwdb{flex:1;height:48px;min-height:48px;padding:0 8px;border-radius:15px;border:1px solid #e3e8fb;background:#fff;color:#4f46e5;font-size:14px;font-weight:800;box-shadow:0 4px 12px rgba(45,55,120,.06);cursor:pointer}
+  #tjMultiPg .mwdb#mwDockSave{flex:.85}
+  #tjMultiPg .mwdb.pri{border-color:transparent;background:linear-gradient(135deg,#4f46e5,#3b82f6);color:#fff;box-shadow:0 7px 18px rgba(59,90,246,.30)}
+  #tjMultiPg .mwdb:disabled{opacity:.45;box-shadow:none;cursor:default}
+  /* 同屏查看：深色 / 玻璃主题 */
+  html.dark #tjMultiPg .mwins{background:#141b2e;border-color:var(--line)}
+  html.dark #tjMultiPg .mwins.sel{border-color:#818cf8;box-shadow:0 0 0 2px rgba(129,140,248,.18)}
+  html.dark #tjMultiPg .mwpclose{background:#232c40;color:#aeb8ca}
+  html.dark #tjMultiPg .mwth{background:#232b38}
+  html.dark #tjMultiPg .mwth .mwph{background:#232b38;color:#a9b3c4}
+  html.dark #tjMultiPg .mwaddcell{background:rgba(20,27,46,.55);border-color:#3b4a70;color:#a5b4fc}
+  html.dark #tjMultiPg .mwdb{background:#1b2337;border-color:var(--line);color:#e6ecf8}
+  html.dark #tjMultiPg .mwdb.pri{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
+  html.dark #tjMultiPg .mwdock{background:linear-gradient(180deg,rgba(14,20,36,0),rgba(14,20,36,.96) 30%)}
+  html.dark #tjMultiPg .mwlayoutbtn{background:#1b2337;color:#a5b4fc}
+  html.dark #tjMultiPg .mwbar{background:#232c40}
+  html.dark #tjMultiPg .mwpwd input{background:#1b2337;border-color:var(--line);color:var(--ink)}
+  html.glass #tjMultiPg .mwins{background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.88);backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8)}
+  html.glass #tjMultiPg .mwins.sel{border-color:#6366f1}
+  html.glass #tjMultiPg .mwdock{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.86) 30%)}
+  html.glass #tjMultiPg .mwlayoutbtn,html.glass #tjMultiPg .mwdb{background:rgba(255,255,255,.78)}
+  html.glass #tjMultiPg .mwdb.pri{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
+  html.glass #tjMultiPg .mwaddcell{background:rgba(255,255,255,.52)}
+
 </style>
 <script>
 (function(){
@@ -3003,7 +3096,7 @@
       <div class="tile" id="extTjCard" role="button" title="图夹隐写">
         <div class="tileIco tic-tj"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div>
         <div class="tileName">图夹</div>
-        <div class="tileSub">批量 · 多窗口查看</div>
+        <div class="tileSub">批量 · 同屏查看</div>
         <span class="tileGo" aria-hidden="true">›</span>
       </div>
     </div>
@@ -3335,13 +3428,13 @@
       <div class="tjbatchbtns">
         <button type="button" id="tjBatchAll">全选当前</button>
         <button type="button" id="tjBatchCancel">退出批量</button>
-        <button type="button" id="tjBatchWin" disabled>多窗口</button>
+        <button type="button" id="tjBatchWin" disabled>同屏查看</button>
         <button type="button" id="tjBatchGo" class="on" disabled>批量查看</button>
       </div>
     </div>
     <div class="bqwlist" id="tjCloudList"><div class="emptySm" style="padding:42px 12px">正在同步…</div></div>
-    <p class="tip tjtip" style="margin:8px 14px 0"><b>说明：</b>输入图夹码即可查询；云端列表支持批量与多窗口查看，查看页右上角手动「缓存」，底部「不喜欢」可隐藏记录。<button type="button" class="tipMoreBtn" id="tjTipBtn" aria-expanded="false">查看完整说明</button></p>
-    <p class="tip tjtip" id="tjTipMore" style="margin:0 14px 20px" hidden>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（按钮变为「已缓存」），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/多窗口选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播，多窗口平铺（可切 1 列 / 2 列），卡片左上角圆形勾选要操作的窗口，底部统一「保存当前 / 全部保存」；点卡片或预览图进入完整观看（多文件可左右滑动切换、点图片继续放大）。</p>
+    <p class="tip tjtip" style="margin:8px 14px 0"><b>说明：</b>输入图夹码即可查询；云端列表支持批量与同屏查看，查看页右上角手动「缓存」，底部「不喜欢」可隐藏记录。<button type="button" class="tipMoreBtn" id="tjTipBtn" aria-expanded="false">查看完整说明</button></p>
+    <p class="tip tjtip" id="tjTipMore" style="margin:0 14px 20px" hidden>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（按钮变为「已缓存」），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/同屏查看选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播；同屏查看把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接展示完整缩略图网格，点窗格可放大进入图夹查看，点窗格标题栏可切换当前窗格；顶部「布局」可切换两列网格 / 单列纵向或添加图夹，底部「保存当前 / 全部保存」按当前窗格或全部窗格保存文件。</p>
   </div>
 </div>
 
@@ -3379,32 +3472,32 @@
   </div>
 </div>
 
-<!-- ===== 图夹：多窗口工作台（方案 B：卡片只展示 + 底部集中保存） ===== -->
+<!-- ===== 图夹：同屏查看（多窗格同时展示 + 底部保存当前 / 全部保存） ===== -->
 <div class="bqov tjmulti" id="tjMultiPg" hidden>
   <div class="bqovhead">
     <button class="subback" id="mwBack">‹ 返回</button>
-    <div class="bqovtit" id="mwTitle">多窗口 0</div>
+    <div class="bqovtit" id="mwTitle">同屏查看 0</div>
     <div class="mwtools">
-      <div class="mwseg" id="mwSeg" role="group" aria-label="每排窗口数量">
-        <button type="button" id="mwCol1" data-col="1">1列</button>
-        <button type="button" id="mwCol2" data-col="2" class="on">2列</button>
-      </div>
-      <button type="button" id="mwAdd" class="mwicon" aria-label="添加图夹" title="添加图夹"><svg class="icx" aria-hidden="true"><use href="#i-plus" xlink:href="#i-plus"/></svg></button>
-      <button type="button" id="mwMore" class="mwicon" aria-label="更多" title="更多"><span class="mwmore-dots"><i></i><i></i><i></i></span></button>
+      <button type="button" id="mwLayoutBtn" class="mwlayoutbtn" aria-haspopup="true" aria-expanded="false"><svg class="icx" aria-hidden="true"><use href="#i-grid" xlink:href="#i-grid"/></svg><span>布局</span></button>
     </div>
     <div class="mwmenu" id="mwMenu" hidden>
+      <button type="button" id="mwCol2" class="on"><span>两列网格</span><i>推荐</i></button>
+      <button type="button" id="mwCol1"><span>单列纵向</span></button>
+      <button type="button" id="mwAdd"><span>＋ 添加图夹</span></button>
       <button type="button" id="mwCloseAll" class="danger">全部关闭</button>
     </div>
   </div>
+  <div class="mwhint" id="mwHint">点窗格放大 · 点标题选中当前窗格</div>
   <div class="mwstage" id="mwStage"></div>
+  <div class="mwpagebar" id="mwPageBar" hidden>
+    <button type="button" id="mwPrevPage" aria-label="上一页">‹</button>
+    <span id="mwPageInfo">1 / 1</span>
+    <button type="button" id="mwNextPage" aria-label="下一页">›</button>
+  </div>
   <div class="mwdock" id="mwDock" hidden>
     <div class="mwdockrow">
-      <div class="mwdthumb" id="mwDockThumb"></div>
-      <div class="mwdinfo"><b><i>当前</i><span id="mwDockName">未选择窗口</span></b><small id="mwDockSub">点卡片左上角勾选窗口</small></div>
-      <div class="mwdacts">
-        <button type="button" class="mwdb" id="mwDockSave" disabled>保存当前</button>
-        <button type="button" class="mwdb pri" id="mwDockAll" disabled>全部保存</button>
-      </div>
+      <button type="button" class="mwdb" id="mwDockSave" disabled>保存当前</button>
+      <button type="button" class="mwdb pri" id="mwDockAll" disabled>全部保存</button>
     </div>
   </div>
   <div class="mwpick" id="mwPick" hidden>
@@ -3529,7 +3622,7 @@
       <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与多窗口</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「多窗口」每个图夹开一张卡片纯平铺，可切换 1 列 / 2 列，多个窗口逐个排队解密；解密完成后卡片左上角圆点勾选窗口，底部固定栏「保存当前 / 全部保存」，点卡片直接进入图夹查看页：多张图片以缩略图网格展示（点缩略图放大），单图先显示预览页再点「放大」。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与同屏查看</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「同屏查看」把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接显示完整缩略图网格，多个窗格逐个排队解密；点窗格放大进入图夹查看页，点窗格标题栏可切换当前窗格，顶部「布局」可切两列网格 / 单列纵向或添加图夹，底部固定栏「保存当前 / 全部保存」按当前窗格或全部窗格保存。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
       </div>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>通用</span><i class="helpChev">▾</i></button>
@@ -7752,92 +7845,127 @@ $('bHistSave').addEventListener('click',async()=>{
     },800);
   }
   /* ---------- 图夹：多窗口工作台（单任务串行，回调按 job 分流到对应窗口） ---------- */
-  const MW={open:false,wins:[],queue:[],active:null,seq:0,cols:2,job:0,jobStrict:false,full:null,sel:null};
+  const MW={open:false,wins:[],queue:[],active:null,seq:0,cols:2,page:0,job:0,jobStrict:false,full:null,sel:null,saving:false};
   function mwJobOk(job){
     if(job===undefined) return true;
     if(MW.jobStrict) return MW.job>0 && Number(job)===MW.job;
     return true;
   }
   function mwTitlePaint(){
-    const t=$('mwTitle'); if(t) t.textContent='多窗口 '+MW.wins.length+(MW.active?' · 解密中':'');
+    const t=$('mwTitle');
+    if(t) t.textContent='同屏查看 '+MW.wins.length+(MW.active?' · 解密中':'');
     const b1=$('mwCol1'), b2=$('mwCol2');
     if(b1) b1.classList.toggle('on', MW.cols===1);
     if(b2) b2.classList.toggle('on', MW.cols!==1);
+    const lb=$('mwLayoutBtn');
+    if(lb){ const mn=$('mwMenu'); lb.setAttribute('aria-expanded', mn && !mn.hidden ? 'true' : 'false'); }
   }
   function mwSt(w,text,cls){
     const s=w.el&&w.el.querySelector('.mwst'); if(!s) return;
-    s.textContent=text; s.className='mwst'+(cls?' '+cls:'');
+    const done=(text==='完成');
+    s.textContent=text; s.className='mwst'+(cls?' '+cls:''); s.hidden=done;
+    const state=w.el&&w.el.querySelector('.mwstate'), grid=w.el&&w.el.querySelector('.mwgrid');
+    if(done){ if(state) state.hidden=true; if(grid) grid.hidden=false; }
+    else { if(grid) grid.hidden=true; if(state) state.hidden=false; }
     mwSelPaint();
   }
   function mwMsg(w,text,show){
     const m=w.el&&w.el.querySelector('.mwmsg'); if(!m) return;
     m.textContent=text||''; m.hidden=!show;
+    if(show){ const state=w.el.querySelector('.mwstate'); if(state) state.hidden=false; }
   }
   function mwBar(w,pct,show){
     const b=w.el&&w.el.querySelector('.mwbar'); if(!b) return;
     b.hidden=!show;
+    if(show){ const state=w.el.querySelector('.mwstate'); if(state) state.hidden=false; }
     const fill=b.querySelector('i'); if(fill) fill.style.width=Math.max(2,Math.min(100,Number(pct)||0))+'%';
+  }
+  function mwPageSlice(){
+    const n=MW.wins.length;
+    if(MW.cols===1) return {list:MW.wins.slice(),pages:1,page:0};
+    const pages=Math.max(1,Math.ceil(n/4));
+    MW.page=Math.max(0,Math.min(pages-1,Number(MW.page)||0));
+    return {list:MW.wins.slice(MW.page*4,MW.page*4+4),pages:pages,page:MW.page};
   }
   function mwRelayout(){
     const st=$('mwStage'); if(!st) return;
-    const cols=MW.cols===1?1:2;
-    st.style.setProperty('--mw-cols', cols);
-    st.classList.toggle('mwone', cols===1);
-    let ph=st.querySelector('.mwemptyauto');
+    const col1=MW.cols===1;
+    st.classList.toggle('mwone',col1);
+    while(st.firstChild) st.removeChild(st.firstChild);
+    const slice=mwPageSlice();
+    if(!col1 && MW.sel && slice.list.indexOf(MW.sel)<0 && slice.list.length) MW.sel=slice.list[0];
     if(!MW.wins.length){
-      if(!ph){ ph=document.createElement('div'); ph.className='mwempty mwemptyauto'; ph.innerHTML='还没有窗口<br>点右上角「＋」添加图夹'; st.appendChild(ph); }
-    } else if(ph) ph.remove();
+      const ph=document.createElement('div'); ph.className='mwempty mwemptyauto';
+      ph.innerHTML='还没有打开的图夹<br>点右上角「布局 → 添加图夹」或从图夹列表批量打开';
+      st.appendChild(ph);
+    } else {
+      slice.list.forEach(w=>{ if(w.el) st.appendChild(w.el); });
+      if(!col1 && MW.wins.length===3 && slice.list.length===3){
+        const add=document.createElement('button'); add.type='button'; add.className='mwaddcell';
+        add.innerHTML=__ic('plus')+'<span>添加图夹</span>';
+        add.addEventListener('click',mwPickOpen);
+        st.appendChild(add);
+      }
+    }
+    st.dataset.count=String(slice.list.length);
+    const bar=$('mwPageBar');
+    const paging=!col1 && MW.wins.length>4;
+    if(bar) bar.hidden=!paging;
+    if(paging){
+      const info=$('mwPageInfo'); if(info) info.textContent=(slice.page+1)+' / '+slice.pages;
+      const pv=$('mwPrevPage'), nx=$('mwNextPage');
+      if(pv) pv.disabled=slice.page<=0;
+      if(nx) nx.disabled=slice.page>=slice.pages-1;
+    }
+    mwSelPaint();
   }
   function mwSelect(w){
     if(!w || MW.wins.indexOf(w)<0) return;
     MW.sel=w; mwSelPaint();
   }
+  function mwCachePaint(w){
+    if(!w || !w.el) return;
+    const badge=w.el.querySelector('.mwbadge'); if(!badge) return;
+    if(w.status!=='done'){ badge.hidden=true; return; }
+    const pending=w.cachePending;
+    const saved=pending ? !!pending.saved : true;
+    badge.hidden=false;
+    badge.textContent=saved?'已缓存':'临时';
+    badge.className='mwbadge '+(saved?'cache':'temp');
+  }
+  function mwRefresh(){
+    try{
+      (MW.wins||[]).forEach(w=>mwCachePaint(w));
+      mwSelPaint();
+    }catch(e){}
+  }
+  window.mwRefresh=mwRefresh;
   function mwSelPaint(){
     if(!MW.sel || MW.wins.indexOf(MW.sel)<0) MW.sel=MW.wins[0]||null;
+    const multi=MW.wins.length>1;
     MW.wins.forEach(w=>{
       if(!w.el) return;
       const on=(w===MW.sel);
       w.el.classList.toggle('sel',on);
-      const ck=w.el.querySelector('.mwck'); if(ck) ck.setAttribute('aria-pressed',on?'true':'false');
+      const cur=w.el.querySelector('.mwcur'); if(cur) cur.hidden=!(on && multi);
+      mwCachePaint(w);
     });
     const dock=$('mwDock'); if(!dock) return;
     if(!MW.wins.length || !MW.sel){ dock.hidden=true; return; }
     dock.hidden=false;
     const w=MW.sel;
-    const nameEl=$('mwDockName'), subEl=$('mwDockSub'), thumb=$('mwDockThumb');
-    if(nameEl) nameEl.textContent=w.label||w.code||'图夹';
-    let sub=String(w.code||'');
-    if(w.status==='done'){
-      const n=(w.files||[]).length;
-      sub+=' · '+(n?(n+' 个文件'):'没有文件');
-    } else if(w.status==='loading'||w.status==='wait'){
-      sub+=' · 解密中…';
-    } else if(w.status==='pwd'){
-      sub+=' · 需要密码';
-    } else if(w.status==='err'){
-      sub+=' · 解密失败';
-    } else {
-      sub+=' · 排队中';
-    }
-    if(subEl) subEl.textContent=sub;
-    if(thumb){
-      thumb.innerHTML='';
-      if(w.thumbImg){
-        const im=document.createElement('img'); im.src=w.thumbImg; im.alt=''; thumb.appendChild(im);
-      } else {
-        const ph=document.createElement('span'); ph.className='mwdthumbph'; ph.innerHTML=__ic(w.status==='done'&&(w.files||[]).length&&isVidName(w.files[0].name||'')?'film':'image'); thumb.appendChild(ph);
-      }
-    }
     const hasFiles=(w.status==='done' && Array.isArray(w.files) && w.files.length>0);
+    let anyFiles=false;
+    MW.wins.forEach(x=>{ if(x.status==='done' && Array.isArray(x.files) && x.files.length) anyFiles=true; });
     const btnS=$('mwDockSave'), btnA=$('mwDockAll');
-    if(btnS) btnS.disabled=!hasFiles;
-    if(btnA) btnA.disabled=!hasFiles;
+    if(btnS) btnS.disabled=!hasFiles || MW.saving;
+    if(btnA) btnA.disabled=!anyFiles || MW.saving;
   }
   function mwWinErr(w,em){
     w.status='err'; w.busy=false; w.thumbImg='';
     mwSt(w,'失败','err'); mwBar(w,0,false);
     mwMsg(w,em||'解密失败',true);
-    const mr=w.el&&w.el.querySelector('.mwcontent'); if(mr) mr.innerHTML='';
+    const mr=w.el&&w.el.querySelector('.mwgrid'); if(mr){ mr.innerHTML=''; mr.hidden=true; }
     const pw=w.el&&w.el.querySelector('.mwpwd'); if(pw) pw.hidden=true;
     mwSelPaint();
   }
@@ -7845,7 +7973,7 @@ $('bHistSave').addEventListener('click',async()=>{
     w.status='pwd'; w.busy=false; w.thumbImg='';
     mwSt(w,'需密码',''); mwBar(w,0,false);
     mwMsg(w,'这个图夹设了密码',true);
-    const mr=w.el&&w.el.querySelector('.mwcontent'); if(mr) mr.innerHTML='';
+    const mr=w.el&&w.el.querySelector('.mwgrid'); if(mr){ mr.innerHTML=''; mr.hidden=true; }
     const pw=w.el&&w.el.querySelector('.mwpwd'); if(pw) pw.hidden=false;
     const ip=w.el&&w.el.querySelector('.mwpwd input'); if(ip){ ip.value=''; setTimeout(()=>{ try{ ip.focus(); }catch(e){} },60); }
     mwSelPaint();
@@ -7958,41 +8086,44 @@ $('bHistSave').addEventListener('click',async()=>{
     mwSelPaint();
   }
   function mwRenderFiles(w,files){
-    const mr=w.el&&w.el.querySelector('.mwcontent'); if(!mr) return;
-    mr.innerHTML='';
+    const grid=w.el&&w.el.querySelector('.mwgrid'); if(!grid) return;
+    grid.innerHTML='';
     w.carFiles=[]; w.carIdx=0; w.carUrl=''; w.carName=''; w.carImg=false; w.thumbImg='';
     for(let k=0;k<files.length;k++){ const th=mwFileThumb(files[k]); if(th){ w.thumbImg=th; break; } }
-    if(!files.length){ mwSt(w,'空',''); mwMsg(w,'没有解出文件',true); mwSelPaint(); return; }
-    const one=files.length===1, f=files[0];
-    const nm=f.name||'文件', id=String(f.id||''), sz=Number(f.size)||0;
-    if(one && isImgName(nm)){
-      let u=''; try{ u=window.Android.tjRaw(id)||''; }catch(e){}
-      if(!u){ try{ u=window.Android.tjThumb(id,'1800')||''; }catch(e){} }
-      if(u){
-        const im=document.createElement('img'); im.src=u; im.alt=nm; im.draggable=false; mr.appendChild(im);
-        w.thumbImg=u; mwMsg(w,'',false);
-      } else mwMsg(w,'图片预览失败，可保存后查看',true);
-      mwSt(w,'完成','ok');
-    } else if(one && isVidName(nm)){
-      let u=''; try{ u=window.Android.tjContentUri(id)||''; }catch(e){}
-      let th=''; try{ th=window.Android.tjThumb(id,'900')||''; }catch(e){}
-      if(th) w.thumbImg=th;
-      if(u){
-        const v=document.createElement('video'); v.src=u; v.controls=true; v.muted=false;
-        v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
-        v.ondblclick=(e)=>{ e.stopPropagation(); mwVideoOpen(id,nm,u); };
-        mr.appendChild(v); mwMsg(w,'',false);
-        const ex=document.createElement('button'); ex.type='button'; ex.className='mwexpand'; ex.title='完整观看'; ex.setAttribute('aria-label','完整观看'); ex.innerHTML=__ic('maximize');
-        ex.addEventListener('click',e=>{ e.stopPropagation(); mwCardOpen(w); });
-        mr.appendChild(ex);
-      } else {
-        if(th){ const im=document.createElement('img'); im.src=th; im.alt=nm; im.draggable=false; mr.appendChild(im); }
-        mwMsg(w,'点图片或右上角放大完整观看',true);
-      }
-      mwSt(w,'完成','ok');
-    } else {
-      mwCarousel(w,files);
+    if(!files.length){
+      mwSt(w,'空',''); mwMsg(w,'没有解出文件',true); mwCachePaint(w); mwSelPaint(); return;
     }
+    const LIMIT=12, show=files.slice(0,LIMIT);
+    let imgN=0, vidN=0;
+    files.forEach(f=>{ const nm=(f&&f.name)||''; if(isVidName(nm)) vidN++; else imgN++; });
+    show.forEach((f,idx)=>{
+      const nm=(f&&f.name)||'文件', id=String((f&&f.id)||'');
+      const img=isImgName(nm), vid=isVidName(nm);
+      const tile=document.createElement('button'); tile.type='button'; tile.className='mwth'; tile.title=nm;
+      let url='';
+      if(img||vid){ try{ url=window.Android.tjThumb(id,'360')||''; }catch(e){} }
+      if(!url && img){ try{ url=window.Android.tjRaw(id)||''; }catch(e){} }
+      if(url){
+        const im=document.createElement('img'); im.src=url; im.alt=nm; im.draggable=false; tile.appendChild(im);
+      } else {
+        const ph=document.createElement('span'); ph.className='mwph'; ph.textContent=vid?'视频':(img?'图片':nm.slice(0,8)); tile.appendChild(ph);
+      }
+      if(vid){ const tag=document.createElement('span'); tag.className='mwvid'; tag.textContent='▶'; tile.appendChild(tag); }
+      if(idx===LIMIT-1 && files.length>LIMIT){
+        const more=document.createElement('span'); more.className='mwmorex'; more.textContent='+'+(files.length-LIMIT); tile.appendChild(more);
+      }
+      tile.addEventListener('click',e=>{ e.stopPropagation(); mwSelect(w); mwCardOpen(w); });
+      grid.appendChild(tile);
+    });
+    grid.hidden=false;
+    const cnt=w.el&&w.el.querySelector('.mwcnt');
+    if(cnt){ cnt.hidden=false; cnt.textContent=(vidN?files.length+' 个文件':files.length+' 图'); }
+    const state=w.el&&w.el.querySelector('.mwstate'); if(state) state.hidden=true;
+    const pw=w.el&&w.el.querySelector('.mwpwd'); if(pw) pw.hidden=true;
+    mwSt(w,'完成','ok');
+    mwBar(w,100,false);
+    mwMsg(w,'',false);
+    mwCachePaint(w);
     mwSelPaint();
   }
   function mwRouteNet(t,job){
@@ -8045,24 +8176,26 @@ $('bHistSave').addEventListener('click',async()=>{
     const st=$('mwStage'); if(!st) return;
     const id=++MW.seq;
     const el=document.createElement('div'); el.className='mwins'; el.dataset.id=String(id); el.dataset.code=c;
-    el.innerHTML='<div class="mwhead"><div class="mwtitlebox"><span class="mwtitle"></span><small class="mwcode" hidden></small></div><span class="mwst">排队中</span>'
-      +'<span class="mwacts"><button type="button" data-act="min" title="最小化" aria-label="最小化"><span class="ic-min"></span></button><button type="button" data-act="close" title="关闭" aria-label="关闭">'+__ic('x')+'</button></span></div>'
-      +'<div class="mwbody"><div class="mwmedia"><div class="mwcontent"></div><button type="button" class="mwck" title="选择此窗口" aria-label="选择此窗口" aria-pressed="false">'+__ic('check')+'</button></div><div class="mwbar" hidden><i></i></div><div class="mwmsg">排队等待…</div>'
-      +'<div class="mwpwd" hidden><input type="text" placeholder="图夹密码" autocomplete="off"><button type="button">解密</button></div></div>';
+    el.innerHTML='<div class="mwhead"><div class="mwtitlebox"><div class="mwtitle"></div>'
+      +'<div class="mwmeta"><span class="mwst">排队中</span><span class="mwcur" hidden>当前</span><span class="mwbadge" hidden></span><span class="mwcnt" hidden></span><small class="mwcode" hidden></small></div></div>'
+      +'<button type="button" class="mwpclose" title="关闭" aria-label="关闭">'+__ic('x')+'</button></div>'
+      +'<div class="mwbody"><div class="mwstate"><div class="mwmsg">排队等待…</div><div class="mwbar" hidden><i></i></div></div>'
+      +'<div class="mwpwd" hidden><input type="text" placeholder="图夹密码" autocomplete="off"><button type="button">解密</button></div>'
+      +'<div class="mwgrid" hidden></div></div>';
     const tt=el.querySelector('.mwtitle'); if(tt) tt.textContent=label||c;
     const cd=el.querySelector('.mwcode'); if(cd && label && String(label).trim() && String(label).trim()!==c){ cd.textContent=c; cd.hidden=false; }
     const w={id:id,code:c,label:label||c,el:el,status:'wait',busy:false,queueing:false,job:0,pwd:'',files:[],min:false,thumbImg:'',cachePending:null};
     MW.wins.push(w); MW.queue.push(w);
     if(!MW.sel) MW.sel=w;
-    st.appendChild(el);
+    if(MW.cols!==1) MW.page=Math.floor((MW.wins.length-1)/4);
     mwRelayout();
-    el.querySelector('[data-act="min"]').addEventListener('click',e=>{ e.stopPropagation(); w.min=!w.min; el.classList.toggle('min',w.min); });
-    el.querySelector('[data-act="close"]').addEventListener('click',e=>{ e.stopPropagation(); mwRemove(w); });
-    el.querySelector('.mwck').addEventListener('click',e=>{ e.stopPropagation(); mwSelect(w); });
+    const tbox=el.querySelector('.mwtitlebox');
+    if(tbox) tbox.addEventListener('click',e=>{ e.stopPropagation(); mwSelect(w); });
+    el.querySelector('.mwpclose').addEventListener('click',e=>{ e.stopPropagation(); mwRemove(w); });
     el.addEventListener('click',e=>{
       if(e.target.closest('button,input,textarea,a,video,.mwpwd')) return;
-      if(w._swiped && Date.now()-w._swiped<350) return;
       if(w.status!=='done' || !Array.isArray(w.files) || !w.files.length){ mwSelect(w); return; }
+      mwSelect(w);
       mwCardOpen(w);
     });
     el.querySelector('.mwpwd button').addEventListener('click',e=>{
@@ -8071,6 +8204,7 @@ $('bHistSave').addEventListener('click',async()=>{
       if(!val){ tip('先填密码'); return; }
       w.pwd=val; w.queueing=false; w.status='wait'; mwPump();
     });
+    el.querySelector('.mwpwd input').addEventListener('click',e=>e.stopPropagation());
     el.querySelector('.mwpwd input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); el.querySelector('.mwpwd button').click(); } });
     mwTitlePaint(); mwSelPaint(); mwPump();
     return w;
@@ -8114,7 +8248,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(!arr.length){ tip('先勾选要打开的图夹'); return; }
     if(TJ.readOpen) tjReadClose();
     TJ.selMode=false; TJ.selCodes=[]; tjBatchPaint(); if(tjOpen) tjWallRender();
-    MW.open=true; MW.wins=[]; MW.queue=[]; MW.active=null; MW.seq=0; MW.sel=null;
+    MW.open=true; MW.wins=[]; MW.queue=[]; MW.active=null; MW.seq=0; MW.sel=null; MW.page=0; MW.saving=false;
     try{ MW.cols=Number(localStorage.getItem('xfq_mw_cols'))===1?1:2; }catch(e){ MW.cols=2; }
     const pg=$('tjMultiPg'); if(pg) pg.hidden=false;
     const st=$('mwStage'); if(st){ st.innerHTML=''; }
@@ -8122,7 +8256,7 @@ $('bHistSave').addEventListener('click',async()=>{
     const mn=$('mwMenu'); if(mn) mn.hidden=true;
     try{ window.Android.setHistOpen(true); }catch(e){}
     arr.forEach(c=>mwAdd(c));
-    mwTitlePaint(); mwSelPaint();
+    MW.page=0; mwRelayout(); mwTitlePaint(); mwSelPaint();
   }
   function mwFullClose(){
     if(!MW.full) return false;
@@ -8233,12 +8367,13 @@ $('bHistSave').addEventListener('click',async()=>{
   function mwCloseNow(){
     mwFullClose();
     if(!MW.open) return false;
-    MW.open=false; MW.active=null; MW.job=0; MW.jobStrict=false; MW.queue=[]; MW.wins=[]; MW.sel=null;
+    MW.open=false; MW.active=null; MW.job=0; MW.jobStrict=false; MW.queue=[]; MW.wins=[]; MW.sel=null; MW.page=0; MW.saving=false;
     try{ if(window.Android.tjCancelDecrypt) window.Android.tjCancelDecrypt(); }catch(e){}
     const pg=$('tjMultiPg'); if(pg) pg.hidden=true;
     const pk=$('mwPick'); if(pk) pk.hidden=true;
     const mn=$('mwMenu'); if(mn) mn.hidden=true;
     const dk=$('mwDock'); if(dk) dk.hidden=true;
+    const pbar=$('mwPageBar'); if(pbar) pbar.hidden=true;
     const st=$('mwStage'); if(st) st.innerHTML='';
     return true;
   }
@@ -9023,6 +9158,7 @@ $('bHistSave').addEventListener('click',async()=>{
     }
     /* 退出查看：未点过右上角「缓存」且不属于多窗口的临时图夹自动清理；多窗口等关闭卡片/工作台时再清理 */
     try{ if(oldPend && tjaIsPending(oldPend)) tjaResolveSingle(oldPend); }catch(e){}
+    try{ if(MW.open && window.mwRefresh) window.mwRefresh(); }catch(e){}
     return true;
   }
   function tjReadClose(){
@@ -9203,60 +9339,84 @@ $('bHistSave').addEventListener('click',async()=>{
   function mwSetCols(n){
     const c=Number(n)===1?1:2;
     if(MW.cols===c) return;
-    MW.cols=c;
+    MW.cols=c; MW.page=0;
     try{ localStorage.setItem('xfq_mw_cols',String(MW.cols)); }catch(e){}
     mwRelayout(); mwTitlePaint();
   }
-  $('mwCol1').addEventListener('click',()=>mwSetCols(1));
-  $('mwCol2').addEventListener('click',()=>mwSetCols(2));
-  $('mwMore').addEventListener('click',e=>{
+  $('mwCol1').addEventListener('click',()=>{ mwSetCols(1); const mn=$('mwMenu'); if(mn) mn.hidden=true; mwTitlePaint(); });
+  $('mwCol2').addEventListener('click',()=>{ mwSetCols(2); const mn=$('mwMenu'); if(mn) mn.hidden=true; mwTitlePaint(); });
+  $('mwLayoutBtn').addEventListener('click',e=>{
     e.stopPropagation();
     const mn=$('mwMenu'); if(!mn) return;
     mn.hidden=!mn.hidden;
+    mwTitlePaint();
   });
   document.addEventListener('click',e=>{
     const mn=$('mwMenu'); if(!mn || mn.hidden) return;
-    if(e.target && e.target.closest && (e.target.closest('#mwMore') || e.target.closest('#mwMenu'))) return;
-    mn.hidden=true;
+    if(e.target && e.target.closest && (e.target.closest('#mwLayoutBtn') || e.target.closest('#mwMenu'))) return;
+    mn.hidden=true; mwTitlePaint();
   });
   let _mwCloseArm=0,_mwCloseTimer=0;
   $('mwCloseAll').addEventListener('click',()=>{
     const btn=$('mwCloseAll');
-    if(MW.wins.length<=1){ mwClose(); return; }
+    if(MW.wins.length<=1){
+      const mn=$('mwMenu'); if(mn) mn.hidden=true;
+      mwClose(); return;
+    }
     if(Date.now()-_mwCloseArm<3500){
       _mwCloseArm=0; clearTimeout(_mwCloseTimer);
       if(btn){ btn.classList.remove('arm'); btn.textContent='全部关闭'; }
+      const mn=$('mwMenu'); if(mn) mn.hidden=true;
       mwClose();
     }else{
       _mwCloseArm=Date.now();
       if(btn){ btn.classList.add('arm'); btn.textContent='再点确认'; }
-      tip('再点一次确认关闭全部 '+MW.wins.length+' 个窗口（进行中的解密会取消）');
+      tip('再点一次确认关闭全部 '+MW.wins.length+' 个窗格（进行中的解密会取消）');
       clearTimeout(_mwCloseTimer);
       _mwCloseTimer=setTimeout(()=>{ _mwCloseArm=0; if(btn){ btn.classList.remove('arm'); btn.textContent='全部关闭'; } },3500);
     }
   });
-  $('mwAdd').addEventListener('click',mwPickOpen);
+  $('mwAdd').addEventListener('click',()=>{
+    const mn=$('mwMenu'); if(mn) mn.hidden=true; mwTitlePaint();
+    mwPickOpen();
+  });
+  $('mwPrevPage').addEventListener('click',()=>{
+    if(MW.page>0){ MW.page--; mwRelayout(); }
+  });
+  $('mwNextPage').addEventListener('click',()=>{
+    const pages=Math.max(1,Math.ceil(MW.wins.length/4));
+    if(MW.page<pages-1){ MW.page++; mwRelayout(); }
+  });
   function mwDockFiles(){
     const w=MW.sel;
     return (w && w.status==='done' && Array.isArray(w.files)) ? w.files : [];
   }
-  function mwDockCurrentFile(){
-    const w=MW.sel, fs=mwDockFiles(); if(!w || !fs.length) return null;
-    if((w.carFiles||[]).length){
-      const i=Math.max(0,Math.min(w.carFiles.length-1,Number(w.carIdx)||0));
-      return w.carFiles[i]||fs[0];
-    }
-    return fs[0];
+  function mwDockAllFiles(){
+    let out=[];
+    (MW.wins||[]).forEach(w=>{
+      if(w && w.status==='done' && Array.isArray(w.files)) out=out.concat(w.files);
+    });
+    return out;
+  }
+  function mwSaveList(files,label){
+    if(MW.saving) return;
+    if(!files.length){ tip('没有可保存的文件'); return; }
+    MW.saving=true; mwSelPaint();
+    tip('正在保存'+(label?(' '+label):'')+' · 共 '+files.length+' 个文件');
+    files.forEach((f,idx)=>setTimeout(()=>{
+      try{ window.Android.tjSaveCached(String((f&&f.id)||''),(f&&f.name)||'文件'); }catch(e){}
+    },idx*150));
+    setTimeout(()=>{ MW.saving=false; mwSelPaint(); },files.length*150+500);
   }
   $('mwDockSave').addEventListener('click',()=>{
-    const f=mwDockCurrentFile();
-    if(!f){ tip('当前窗口没有可保存的文件'); return; }
-    try{ window.Android.tjSaveCached(String(f.id||''),f.name||'文件'); }catch(e){ tip('保存失败'); }
+    const w=MW.sel, files=mwDockFiles();
+    if(!files.length){ tip('当前窗格没有可保存的文件'); return; }
+    mwSaveList(files,'当前窗格');
   });
   $('mwDockAll').addEventListener('click',()=>{
-    const files=mwDockFiles();
-    if(!files.length){ tip('当前窗口没有可保存的文件'); return; }
-    files.forEach((f,idx)=>setTimeout(()=>{ try{ window.Android.tjSaveCached(String(f.id||''),f.name||'文件'); }catch(e){} },idx*180));
+    const files=mwDockAllFiles();
+    if(!files.length){ tip('还没有解密完成的窗格'); return; }
+    mwSaveList(files,'全部');
   });
   $('mwFullBack').addEventListener('click',mwFullClose);
   $('mwFullPrev').addEventListener('click',()=>mwFullStep(-1));
