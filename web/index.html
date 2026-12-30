@@ -3296,7 +3296,7 @@
   <div class="subhead">
     <button class="subback" id="bqBack">‹ 返回</button>
     <div class="subtitle">表情包</div>
-    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地增强表情包画质（锐化+清晰度，不上传）" aria-label="画质增强"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
+    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地清晰化表情包人像（多级锐化+清晰度，不上传）" aria-label="画质增强"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
   </div>
   <div class="subbody">
     <div id="bqDc">
@@ -3620,7 +3620,7 @@
       </div>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>表情包与图夹</span><i class="helpChev">▾</i></button>
       <div class="helpCard" hidden>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「增强」在本机对表情包人像做多级锐化和清晰度提升，不会上传，严重模糊/失焦无法恢复原始细节。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与同屏查看</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「同屏查看」把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接显示完整缩略图网格，多个窗格逐个排队解密；点窗格放大进入图夹查看页，点窗格标题栏可切换当前窗格，顶部「布局」可切两列网格 / 单列纵向或添加图夹，底部固定栏「保存当前 / 全部保存」按当前窗格或全部窗格保存。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
@@ -6681,7 +6681,7 @@ $('bHistSave').addEventListener('click',async()=>{
   const BQ={viewUrl:'',viewVid:false,viewCode:''};
   let bqOpen=false;
 
-  /* ---------- 表情包本地画质增强：USM 锐化 + 轻度对比度/饱和度 ----------
+  /* ---------- 表情包本地画质增强：人像清晰化（多级亮度 USM + 轻度对比度/饱和度） ----------
      仅作用于表情包图片（视频不动），纯本地 canvas 处理，不上传、不改云端源。
      跨域 CDN 已带 Access-Control-Allow-Origin:*，可安全读取像素；失败则回退原图。 */
   const BQ_ENH_KEY='xfq_bq_enh_v1';
@@ -6695,6 +6695,31 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   /* 可分离 3x3 盒模糊 → USM 锐化，输出 dataURL。回调 (src, changed)
      用 fetch(CORS) 取原图字节，避免与普通 <img> 的非 CORS 缓存冲突，也不破坏签名 URL */
+  /* 可分离盒模糊（仅亮度通道），用于多级 USM；r 为半径 */
+  function bqBoxBlurLuma(src,dst,tmp,w,h,r){
+    const win=2*r+1, inv=1/win;
+    for(let y=0;y<h;y++){
+      const row=y*w;
+      let sum=0;
+      for(let k=-r;k<=r;k++){ const xx=k<0?0:(k>=w?w-1:k); sum+=src[row+xx]; }
+      for(let x=0;x<w;x++){
+        tmp[row+x]=sum*inv;
+        const xo=x-r, xi=x+r+1;
+        sum += src[row+(xi>=w?w-1:xi)] - src[row+(xo<0?0:xo)];
+      }
+    }
+    for(let x=0;x<w;x++){
+      let sum=0;
+      for(let k=-r;k<=r;k++){ const yy=k<0?0:(k>=h?h-1:k); sum+=tmp[yy*w+x]; }
+      for(let y=0;y<h;y++){
+        dst[y*w+x]=sum*inv;
+        const yo=y-r, yi=y+r+1;
+        sum += tmp[(yi>=h?h-1:yi)*w+x] - tmp[(yo<0?0:yo)*w+x];
+      }
+    }
+  }
+  /* 人像照片清晰化：在亮度通道做多级 USM（细锐化 + 中尺度清晰度）+ 轻度对比度/饱和度，
+     加入噪声门限和最大增量限制，避免放大噪点与明显白边；纯本地 canvas，不上传、不改源图 */
   function bqEnhance(url,cb){
     if(!BQ_ENH || !url || /\.mp4(#|$)/i.test(url)){ cb(url,false); return; }
     if(BQ_ENH_CACHE.has(url)){ cb(BQ_ENH_CACHE.get(url),true); return; }
@@ -6707,50 +6732,42 @@ $('bHistSave').addEventListener('click',async()=>{
           try{
             let w=im.naturalWidth,h=im.naturalHeight;
             if(!w||!h) throw 0;
-          // 尽量保持原分辨率；仅对超大像素数做内存保护，避免 WebView OOM
-          const MAXPX=18000000, sc=Math.min(1,Math.sqrt(MAXPX/(w*h)));
-          w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
-          const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-          const cx=cv.getContext('2d',{willReadFrequently:true});
-          cx.drawImage(im,0,0,w,h);
-          const id=cx.getImageData(0,0,w,h), d=id.data;
-          const bh=new Uint8ClampedArray(d.length); // 水平模糊中间量
-          const AMT=0.85, CON=1.08, SAT=1.08;
-          // 水平 [1,2,1]/4
-          for(let y=0;y<h;y++){
-            const row=y*w*4;
-            for(let x=0;x<w;x++){
-              const i=row+x*4, l=row+Math.max(0,x-1)*4, r=row+Math.min(w-1,x+1)*4;
-              bh[i]=(d[l]+2*d[i]+d[r])>>2;
-              bh[i+1]=(d[l+1]+2*d[i+1]+d[r+1])>>2;
-              bh[i+2]=(d[l+2]+2*d[i+2]+d[r+2])>>2;
-              bh[i+3]=d[i+3];
-            }
-          }
-          // 垂直 [1,2,1]/4 → USM + 对比度/饱和度
-          for(let y=0;y<h;y++){
-            const row=y*w*4, up=Math.max(0,y-1)*w*4, dn=Math.min(h-1,y+1)*w*4;
-            for(let x=0;x<w;x++){
-              const i=row+x*4;
-              for(let k=0;k<3;k++){
-                const blur=(bh[up+x*4+k]+2*bh[i+k]+bh[dn+x*4+k])>>2;
-                let v=d[i+k]+AMT*(d[i+k]-blur);
-                v=(v-128)*CON+128;
-                d[i+k]=v<0?0:v>255?255:v;
-              }
-              const r=d[i],g=d[i+1],b=d[i+2];
+            // 尽量保持原分辨率；超大像素数做内存保护，避免 WebView OOM
+            const MAXPX=10000000, sc=Math.min(1,Math.sqrt(MAXPX/(w*h)));
+            w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+            const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+            const cx=cv.getContext('2d',{willReadFrequently:true});
+            cx.imageSmoothingEnabled=true; try{ cx.imageSmoothingQuality='high'; }catch(e){}
+            cx.drawImage(im,0,0,w,h);
+            const id=cx.getImageData(0,0,w,h), d=id.data, n=w*h;
+            const Y=new Uint8ClampedArray(n);
+            for(let i=0,p=0;i<n;i++,p+=4){ Y[i]=(d[p]*77+d[p+1]*150+d[p+2]*29)>>8; }
+            const tmp=new Uint8ClampedArray(n);
+            const b1=new Uint8ClampedArray(n), b2=new Uint8ClampedArray(n);
+            bqBoxBlurLuma(Y,b1,tmp,w,h,1);
+            bqBoxBlurLuma(Y,b2,tmp,w,h,4);
+            const MAXD=34, CON=1.07, SAT=1.05;
+            for(let i=0,p=0;i<n;i++,p+=4){
+              const y=Y[i];
+              let edge=(y-b1[i])*0.55+(y-b2[i])*0.85;
+              const mag=edge<0?-edge:edge;
+              if(mag<2.5) edge*=0.2; else if(mag<6) edge*=0.65; else edge*=0.95;
+              if(edge>MAXD) edge=MAXD; else if(edge<-MAXD) edge=-MAXD;
+              let ny=(y-128)*CON+128+edge;
+              if(ny<0) ny=0; else if(ny>255) ny=255;
+              const delta=ny-y;
+              let r=d[p]+delta, g=d[p+1]+delta, b=d[p+2]+delta;
               const lum=0.299*r+0.587*g+0.114*b;
-              let rr=lum+(r-lum)*SAT, gg=lum+(g-lum)*SAT, bb=lum+(b-lum)*SAT;
-              d[i]=rr<0?0:rr>255?255:rr;
-              d[i+1]=gg<0?0:gg>255?255:gg;
-              d[i+2]=bb<0?0:bb>255?255:bb;
+              r=lum+(r-lum)*SAT; g=lum+(g-lum)*SAT; b=lum+(b-lum)*SAT;
+              d[p]=r<0?0:(r>255?255:r);
+              d[p+1]=g<0?0:(g>255?255:g);
+              d[p+2]=b<0?0:(b>255?255:b);
             }
-          }
-          cx.putImageData(id,0,0);
-          const out=cv.toDataURL('image/jpeg',0.97);
-          cv.width=cv.height=0;
-          bqEnhCachePut(url,out);
-          cb(out,true);
+            cx.putImageData(id,0,0);
+            const out=cv.toDataURL('image/jpeg',0.96);
+            cv.width=cv.height=0;
+            bqEnhCachePut(url,out);
+            cb(out,true);
           }catch(e){ cb(url,false); }
         },20);
       };
@@ -6763,12 +6780,12 @@ $('bHistSave').addEventListener('click',async()=>{
       b.classList.toggle('on',BQ_ENH);
       if(b.classList.contains('iconbtn')){
         b.innerHTML=__ic('sparkles');
-        b.title=(BQ_ENH?'关闭':'开启')+'本地画质增强（锐化+清晰度，不上传）';
+        b.title=(BQ_ENH?'关闭':'开启')+'本地清晰化（多级锐化+清晰度，不上传）';
         b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
         b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       } else {
         b.innerHTML=__ic('sparkles')+(BQ_ENH?' 增强·开':' 增强');
-        b.title=(BQ_ENH?'已开启':'开启')+'本地画质增强（锐化+清晰度，不上传）';
+        b.title=(BQ_ENH?'已开启':'开启')+'本地清晰化（多级锐化+清晰度，不上传）';
         b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
         b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       }
@@ -6776,7 +6793,7 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   function bqEnhToggle(){
     BQ_ENH=!BQ_ENH; bqEnhSave(); bqEnhPaint();
-    tip(BQ_ENH?'已开启本地画质增强（仅表情包图片）':'已关闭画质增强，显示原图');
+    tip(BQ_ENH?'已开启本地清晰化（仅表情包图片）':'已关闭画质增强，显示原图');
     // 重新渲染当前正在查看的表情包图片
     if(BQ.viewUrl && !BQ.viewVid && $('bqViewCard') && $('bqViewCard').style.display!=='none'){
       const im=$('bqView').querySelector('img');
@@ -7266,7 +7283,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(acts){
       acts.innerHTML=''; acts.appendChild(favTopBtn('bq',code));
       const eb=document.createElement('button'); eb.className='enhBtn iconbtn'; eb.type='button';
-      eb.title='本地增强表情包画质（锐化+清晰度，不上传）';
+      eb.title='本地清晰化表情包人像（多级锐化+清晰度，不上传）';
       eb.addEventListener('click',e=>{ e.stopPropagation(); bqEnhToggle(); });
       acts.appendChild(eb); bqEnhPaint();
     }
