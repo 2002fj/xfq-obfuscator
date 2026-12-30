@@ -57,6 +57,8 @@
   .empty p{font-size:13px}
   .tip{font-size:11px;color:var(--muted);line-height:1.7;padding:0 4px}
   .tip b{color:#5a6070}
+  .tipMoreBtn{display:inline-flex;align-items:center;min-height:0;margin-left:4px;padding:0;border:0;background:none;color:var(--b1);font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px;cursor:pointer;vertical-align:baseline}
+  .tipMoreBtn:active{opacity:.7}
 
   /* 页面切换 */
   .page{display:none}
@@ -2065,6 +2067,7 @@
   .setlist .verCard .vico{width:40px;height:40px;flex:0 0 40px;border-radius:13px;box-shadow:none}
   .vico.cache{background:linear-gradient(135deg,#14b8a6,#0d9488)}
   .vico.dislike{background:linear-gradient(135deg,#fb7185,#f43f5e)}
+  .vico.look{background:linear-gradient(135deg,#8b5cf6,#6366f1)}
   .vico.upd{background:linear-gradient(135deg,#6366f1,#818cf8)}
   .vico.qa{background:linear-gradient(135deg,#64748b,#94a3b8)}
   .setlist .verCard .vk{font-size:14px;font-weight:800;color:var(--ink)}
@@ -2960,39 +2963,7 @@
   </div>
 
   <div class="wrap mygroup">
-    <div class="secTitle"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg>工具与设置</div>
-    <div class="card prefCard">
-      <div class="prefBlock">
-        <div class="prefHead">外观主题</div>
-        <div class="themePick">
-          <button class="thOpt on" data-theme="light" type="button"><span class="thPrev thPrevA"></span><span>浅色</span></button>
-          <button class="thOpt" data-theme="dark" type="button"><span class="thPrev thPrevB"></span><span>深色</span></button>
-          <button class="thOpt" data-theme="auto" type="button"><span class="thPrev thPrevC"></span><span>跟随系统</span></button>
-        </div>
-      </div>
-      <div class="prefBlock">
-        <div class="prefHead">强调色</div>
-        <div class="accentPick" id="accentPick">
-          <button class="accentOpt on" type="button" data-accent="indigo"><span class="acSw" style="--p1:#4f46e5;--p2:#3b82f6"></span><span>靛蓝</span></button>
-          <button class="accentOpt" type="button" data-accent="teal"><span class="acSw" style="--p1:#0d9488;--p2:#06b6d4"></span><span>青绿</span></button>
-          <button class="accentOpt" type="button" data-accent="orange"><span class="acSw" style="--p1:#ea580c;--p2:#f59e0b"></span><span>橙橘</span></button>
-          <button class="accentOpt" type="button" data-accent="rose"><span class="acSw" style="--p1:#e11d48;--p2:#f43f5e"></span><span>玫红</span></button>
-          <button class="accentOpt" type="button" data-accent="violet"><span class="acSw" style="--p1:#7c3aed;--p2:#8b5cf6"></span><span>紫罗兰</span></button>
-          <button class="accentOpt" type="button" data-accent="sky"><span class="acSw" style="--p1:#0284c7;--p2:#0ea5e9"></span><span>天蓝</span></button>
-        </div>
-      </div>
-      <div class="prefBlock">
-        <div class="prefHead">底部导航动效</div>
-        <div class="navPick" id="navPick">
-          <button type="button" data-nav="pill" class="on">伸缩标签</button>
-          <button type="button" data-nav="line">弹线落点</button>
-          <button type="button" data-nav="lens">磨砂透镜</button>
-          <button type="button" data-nav="spot">聚光追踪</button>
-          <button type="button" data-nav="classic">经典</button>
-        </div>
-        <div class="navPickDesc" id="navPickDesc">选中项展开为图标 + 文字胶囊，其余收成纯图标，切换带弹簧伸缩。</div>
-      </div>
-    </div>
+    <div class="secTitle"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg>数据与清理</div>
     <div class="card setlist">
       <div class="listrow" id="cacheCard" role="button" title="查看图夹缓存">
         <div class="verCard">
@@ -3013,6 +2984,24 @@
             <div class="listTxt">
               <div class="vk">不喜欢管理</div>
               <div class="vd" id="dislikeSub">管理已隐藏的表情包和图夹</div>
+            </div>
+          </div>
+          <span class="listGo" aria-hidden="true">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap mygroup">
+    <div class="secTitle"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg>偏好与帮助</div>
+    <div class="card setlist">
+      <div class="listrow" id="appearanceCard" role="button" title="外观主题、强调色与底部导航动效">
+        <div class="verCard">
+          <div class="vl">
+            <div class="vico look"><svg class="icx" aria-hidden="true"><use href="#i-moon" xlink:href="#i-moon"/></svg></div>
+            <div class="listTxt">
+              <div class="vk">外观与交互</div>
+              <div class="vd" id="appearanceSub">浅色 · 靛蓝 · 伸缩标签</div>
             </div>
           </div>
           <span class="listGo" aria-hidden="true">›</span>
@@ -3044,7 +3033,7 @@
       </div>
     </div>
     <input type="hidden" id="srcUrl" value="">
-    <p class="tip"><b>说明：</b>图片与视频全部在本机处理、不上传；收藏与操作记录只保存在本机。表情包与图夹仅保留云端内容只读查看/下载（不再提供上传、发布或写回云端）；在线更新仅用于检查与下载新安装包。</p>
+    <p class="tip"><b>说明：</b>图片、视频、收藏与操作记录均在本机处理与保存，不上传云端；在线更新仅用于检查并下载新安装包。</p>
   </div>
 </div>
 
@@ -3179,7 +3168,8 @@
           <div class="title">本机记录</div>
           <div id="bqHist"></div>
         </div>
-        <p class="tip"><b>说明：</b>仅支持输入水印码查看/保存已有表情包，并可只读浏览云端水印墙；不会上传本地图片或视频。水印墙观看时点底部「不喜欢」可把对应表情包从本机列表隐藏（仅本机记录），再点一次可取消。</p>
+        <p class="tip bqtip"><b>说明：</b>输入水印码查看/保存表情包，也可只读浏览云端水印墙；观看时点「不喜欢」可从本机列表隐藏。<button type="button" class="tipMoreBtn" id="bqTipBtn" aria-expanded="false">查看完整说明</button></p>
+        <p class="tip bqtip" id="bqTipMore" hidden>仅支持输入水印码查看/保存已有表情包，并可只读浏览云端水印墙；不会上传本地图片或视频。水印墙观看时点底部「不喜欢」可把对应表情包从本机列表隐藏（仅本机记录），再点一次可取消。</p>
       </div>
     </div>
   </div>
@@ -3289,7 +3279,8 @@
       </div>
     </div>
     <div class="bqwlist" id="tjCloudList"><div class="emptySm" style="padding:42px 12px">正在同步…</div></div>
-    <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（按钮变为「已缓存」），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/多窗口选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播，多窗口平铺（可切 1 列 / 2 列），卡片左上角圆形勾选要操作的窗口，底部统一「保存当前 / 全部保存」；点卡片或预览图进入完整观看（多文件可左右滑动切换、点图片继续放大）。</p>
+    <p class="tip tjtip" style="margin:8px 14px 0"><b>说明：</b>输入图夹码即可查询；云端列表支持批量与多窗口查看，查看页右上角手动「缓存」，底部「不喜欢」可隐藏记录。<button type="button" class="tipMoreBtn" id="tjTipBtn" aria-expanded="false">查看完整说明</button></p>
+    <p class="tip tjtip" id="tjTipMore" style="margin:0 14px 20px" hidden>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（按钮变为「已缓存」），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/多窗口选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播，多窗口平铺（可切 1 列 / 2 列），卡片左上角圆形勾选要操作的窗口，底部统一「保存当前 / 全部保存」；点卡片或预览图进入完整观看（多文件可左右滑动切换、点图片继续放大）。</p>
   </div>
 </div>
 
@@ -3410,6 +3401,50 @@
 </div>
 
 <!-- ===== 使用帮助 ===== -->
+<!-- ===== 外观与交互二级页 ===== -->
+<div class="subpage" id="pageAppearance">
+  <div class="subhead">
+    <button class="subback" id="appearanceBack">‹ 返回</button>
+    <div class="subtitle">外观与交互</div>
+    <div class="subactions"></div>
+  </div>
+  <div class="subbody">
+    <div class="card prefCard" style="margin:0 14px">
+      <div class="prefBlock">
+        <div class="prefHead">外观主题</div>
+        <div class="themePick">
+          <button class="thOpt on" data-theme="light" type="button"><span class="thPrev thPrevA"></span><span>浅色</span></button>
+          <button class="thOpt" data-theme="dark" type="button"><span class="thPrev thPrevB"></span><span>深色</span></button>
+          <button class="thOpt" data-theme="auto" type="button"><span class="thPrev thPrevC"></span><span>跟随系统</span></button>
+        </div>
+      </div>
+      <div class="prefBlock">
+        <div class="prefHead">强调色</div>
+        <div class="accentPick" id="accentPick">
+          <button class="accentOpt on" type="button" data-accent="indigo"><span class="acSw" style="--p1:#4f46e5;--p2:#3b82f6"></span><span>靛蓝</span></button>
+          <button class="accentOpt" type="button" data-accent="teal"><span class="acSw" style="--p1:#0d9488;--p2:#06b6d4"></span><span>青绿</span></button>
+          <button class="accentOpt" type="button" data-accent="orange"><span class="acSw" style="--p1:#ea580c;--p2:#f59e0b"></span><span>橙橘</span></button>
+          <button class="accentOpt" type="button" data-accent="rose"><span class="acSw" style="--p1:#e11d48;--p2:#f43f5e"></span><span>玫红</span></button>
+          <button class="accentOpt" type="button" data-accent="violet"><span class="acSw" style="--p1:#7c3aed;--p2:#8b5cf6"></span><span>紫罗兰</span></button>
+          <button class="accentOpt" type="button" data-accent="sky"><span class="acSw" style="--p1:#0284c7;--p2:#0ea5e9"></span><span>天蓝</span></button>
+        </div>
+      </div>
+      <div class="prefBlock">
+        <div class="prefHead">底部导航动效</div>
+        <div class="navPick" id="navPick">
+          <button type="button" data-nav="pill" class="on">伸缩标签</button>
+          <button type="button" data-nav="line">弹线落点</button>
+          <button type="button" data-nav="lens">磨砂透镜</button>
+          <button type="button" data-nav="spot">聚光追踪</button>
+          <button type="button" data-nav="classic">经典</button>
+        </div>
+        <div class="navPickDesc" id="navPickDesc">选中项展开为图标 + 文字胶囊，其余收成纯图标，切换带弹簧伸缩。</div>
+      </div>
+    </div>
+    <p class="tip" style="margin:10px 14px 20px"><b>说明：</b>这里只影响本机界面显示，点选后立即生效。</p>
+  </div>
+</div>
+
 <div class="subpage" id="pageHelp">
   <div class="subhead">
     <button class="subback" id="helpBack">‹ 返回</button>
@@ -3438,7 +3473,7 @@
       <div class="helpTitle">通用</div>
       <div class="helpCard">
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-maximize" xlink:href="#i-maximize"/></svg></div><div><b>放大查看</b><p>在图片上双指捏合或双击放大，放大后可拖动，点空白处关闭；底部按钮可缩放、适应屏幕或关闭。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-moon" xlink:href="#i-moon"/></svg></div><div><b>外观主题</b><p>「我的 → 外观主题」可选浅色、深色或跟随系统（系统切换深浅色时界面自动跟随）；下方「底部导航动效」可切换伸缩标签、弹线落点、磨砂透镜、聚光追踪与经典。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-moon" xlink:href="#i-moon"/></svg></div><div><b>外观与交互</b><p>在「我的 → 外观与交互」里可选浅色、深色或跟随系统（系统切换深浅色时界面自动跟随），切换强调色，以及设置底部导航动效（伸缩标签、弹线落点、磨砂透镜、聚光追踪、经典）。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-help" xlink:href="#i-help"/></svg></div><div><b>数据与更新</b><p>图片、视频和收藏都在本机处理与保存，不会上传。有新版本时会在「我的」页提示，界面支持热更新，无需重装。</p></div></div>
       </div>
       <p class="tip" style="padding:2px 4px">还有问题？可回「我的」页点版本卡检查新版本，或重启 App 后再试。</p>
@@ -3770,11 +3805,24 @@ function paintNav(animate){
     requestAnimationFrame(()=>{ try{ bar.classList.remove('noanim'); }catch(e){} });
   }
 }
+const THEME_NAME_MAP={light:'浅色',dark:'深色',auto:'跟随系统'};
+const ACCENT_NAME_MAP={indigo:'靛蓝',teal:'青绿',orange:'橙橘',rose:'玫红',violet:'紫罗兰',sky:'天蓝'};
+const NAV_NAME_MAP={pill:'伸缩标签',line:'弹线落点',lens:'磨砂透镜',spot:'聚光追踪',classic:'经典'};
+function paintAppearanceSummary(){
+  const el=document.getElementById('appearanceSub'); if(!el) return;
+  let t='light',a='indigo',n='pill';
+  try{ t=localStorage.getItem('xfq_theme')||'light'; }catch(e){}
+  try{ a=localStorage.getItem('xfq_accent')||'indigo'; }catch(e){}
+  try{ n=localStorage.getItem('xfq_navstyle')||'pill'; }catch(e){}
+  el.textContent=(THEME_NAME_MAP[t]||'浅色')+' · '+(ACCENT_NAME_MAP[a]||'靛蓝')+' · '+(NAV_NAME_MAP[n]||'伸缩标签');
+}
+window.paintAppearanceSummary=paintAppearanceSummary;
 function applyNavStyle(t,silent){
   if(!NAV_DESC[t]) t='pill';
   const d=document.documentElement;
   d.setAttribute('data-nav',t);
   try{ localStorage.setItem('xfq_navstyle',t); }catch(e){}
+  try{ paintAppearanceSummary(); }catch(e){}
   document.querySelectorAll('#navPick button').forEach(b=>b.classList.toggle('on',b.dataset.nav===t));
   const desc=$('navPickDesc'); if(desc) desc.textContent=NAV_DESC[t];
   requestAnimationFrame(()=>paintNav(false));
@@ -4065,6 +4113,7 @@ function closeHist(){
   try{ if(window.closeTjOverlay && window.closeTjOverlay()) return; }catch(e){}
   try{ if(window.closeMwFull && window.closeMwFull()) return; }catch(e){}
   try{ if(window.closeTjMulti && window.closeTjMulti()) return; }catch(e){}
+  if(window.closeAppearance && window.closeAppearance()) return;
   if(window.closeHelp && window.closeHelp()) return;
   if(window.closeFav && window.closeFav()) return;
   if(window.closeDislike && window.closeDislike()) return;
@@ -4098,6 +4147,24 @@ function closeHelp(){
 window.closeHelp=closeHelp;
 $('helpCard').addEventListener('click',openHelp);
 $('helpBack').addEventListener('click',closeHelp);
+
+/* 外观与交互（二级页） */
+function openAppearancePage(){
+  const pg=$('pageAppearance'); if(!pg) return;
+  pg.classList.add('on');
+  const sb=pg.querySelector('.subbody'); if(sb) sb.scrollTop=0;
+  try{ paintAppearanceSummary(); }catch(e){}
+  try{ if(window.Android&&window.Android.setHistOpen) window.Android.setHistOpen(true); }catch(e){}
+}
+function closeAppearancePage(){
+  const pg=$('pageAppearance'); if(!pg||!pg.classList.contains('on')) return false;
+  pg.classList.remove('on');
+  try{ if(window.Android&&window.Android.setHistOpen) window.Android.setHistOpen(false); }catch(e){}
+  return true;
+}
+window.closeAppearance=closeAppearancePage;
+$('appearanceCard').addEventListener('click',openAppearancePage);
+$('appearanceBack').addEventListener('click',closeAppearancePage);
 
 $('drop').addEventListener('click',()=>{if(window.Android&&window.Android.pickFromGallery)window.Android.pickFromGallery();else $('file').click();});
 $('chgImg').addEventListener('click',()=>$('drop').click());
@@ -5422,6 +5489,7 @@ $('bHistSave').addEventListener('click',async()=>{
     document.documentElement.classList.toggle('dark',dark);
     document.documentElement.classList.remove('glass');
     try{ localStorage.setItem('xfq_theme',t); }catch(e){}
+    try{ if(window.paintAppearanceSummary) window.paintAppearanceSummary(); }catch(e){}
     document.querySelectorAll('.thOpt').forEach(b=>b.classList.toggle('on',b.dataset.theme===t));
     try{ if(window.__syncStatusBar) window.__syncStatusBar(); }catch(e){}
   }
@@ -5456,6 +5524,7 @@ $('bHistSave').addEventListener('click',async()=>{
       if(ACC.indexOf(a)<0) a='indigo';
       document.documentElement.setAttribute('data-accent',a);
       try{ localStorage.setItem('xfq_accent',a); }catch(e){}
+      try{ if(window.paintAppearanceSummary) window.paintAppearanceSummary(); }catch(e){}
       document.querySelectorAll('#accentPick .accentOpt').forEach(b=>b.classList.toggle('on',b.dataset.accent===a));
     }
     applyAccent(curAccent());
@@ -9150,6 +9219,16 @@ $('bHistSave').addEventListener('click',async()=>{
     }
   });
   dislikePaintEntry();
+  function tipMoreBind(btnId,moreId){
+    const b=$(btnId), m=$(moreId); if(!b||!m) return;
+    b.addEventListener('click',()=>{
+      m.hidden=!m.hidden;
+      b.textContent=m.hidden?'查看完整说明':'收起说明';
+      b.setAttribute('aria-expanded',m.hidden?'false':'true');
+    });
+  }
+  tipMoreBind('tjTipBtn','tjTipMore');
+  tipMoreBind('bqTipBtn','bqTipMore');
 
 /* ===== v83：算法选择自绘弹层（替代原生 select 系统列表） ===== */
 const ALG_META={
