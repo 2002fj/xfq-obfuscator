@@ -193,22 +193,15 @@ public class MainActivity extends Activity {
                         else if (a.startsWith("video/")) type = "video/*";
                     }
                 }
-                // v5.10.10：优先直接调用系统相册，避免系统「照片选择器」缩略图空白；多选/其他类型走系统文件选择器
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType(type);
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
                 try {
-                    if (!multi && "image/*".equals(type)) {
-                        startActivityForResult(new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI), REQ_PICK_IMAGE);
-                    } else if (!multi && "video/*".equals(type)) {
-                        startActivityForResult(new Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI), REQ_PICK_IMAGE);
-                    } else {
-                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        intent.setType(type);
-                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        startActivityForResult(intent, REQ_PICK_IMAGE);
-                    }
+                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_PICK_IMAGE);
                 } catch (Exception e) {
                     filePathCallback = null;
-                    Toast.makeText(MainActivity.this, "无法打开相册或文件选择器", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
                     return false;
                 }
                 return true;
@@ -2501,9 +2494,14 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     fromNativePick = true;
-                    if (!tryStartGalleryPick(false, REQ_PICK_IMAGE)) {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("image/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    try {
+                        startActivityForResult(Intent.createChooser(intent, "选择图片"), REQ_PICK_IMAGE);
+                    } catch (Exception e) {
                         fromNativePick = false;
-                        Toast.makeText(MainActivity.this, "无法打开相册或文件选择器", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -2516,38 +2514,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pickMoreFromGalleryMulti() { launchMultiPicker(true); }
 
-        // v5.10.10：单图/视频直接调用系统相册，相册不可用时退回系统文件选择器
-        private boolean tryStartGalleryPick(final boolean video, final int reqCode) {
-            try {
-                Intent gallery = new Intent(Intent.ACTION_PICK,
-                        video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-                gallery.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivityForResult(gallery, reqCode);
-                return true;
-            } catch (Throwable ignore) {}
-            try {
-                Intent doc = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                doc.addCategory(Intent.CATEGORY_OPENABLE);
-                doc.setType(video ? "video/*" : "image/*");
-                startActivityForResult(doc, reqCode);
-                return true;
-            } catch (Throwable ignore) {}
-            return false;
-        }
-
         private void launchMultiPicker(final boolean append) {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (!append) clearBatch(); // 只有重新选图才清空；追加模式保留旧缓存
                     batchAppendNext = append;
                     fromNativeMultiPick = true;
-                    // v5.10.10：批量选图走系统文件选择器（支持多选），避开系统「照片选择器」缩略图空白
-                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                     intent.setType("image/*");
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     try {
-                        startActivityForResult(intent, REQ_PICK_MULTI);
+                        startActivityForResult(Intent.createChooser(intent, "选择多张图片"), REQ_PICK_MULTI);
                     } catch (Exception e) {
                         fromNativeMultiPick = false;
                         batchAppendNext = false;
@@ -2742,10 +2720,15 @@ public class MainActivity extends Activity {
                         Toast.makeText(MainActivity.this, "视频正在处理中，请稍候", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    if (!tryStartGalleryPick(true, REQ_PICK_VIDEO)) {
-                        Toast.makeText(MainActivity.this, "无法打开相册或文件选择器", Toast.LENGTH_SHORT).show();
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.setType("video/*");
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    try {
+                        startActivityForResult(Intent.createChooser(intent, "选择视频"), REQ_PICK_VIDEO);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
                         callJs("window.onVideoPicked && window.onVideoPicked("
-                                + jsString("{\"ok\":false,\"error\":\"无法打开相册或文件选择器\"}") + ")");
+                                + jsString("{\"ok\":false,\"error\":\"无法打开文件选择器\"}") + ")");
                     }
                 }
             });

@@ -18,8 +18,8 @@ android {
         applicationId 'com.xiaofanqie.obfuscator'
         minSdk 23
         targetSdk 35
-        versionCode 82
-        versionName '5.10.10'
+        versionCode 83
+        versionName '5.10.11'
     }
 
     signingConfigs {
