@@ -1183,6 +1183,8 @@
   .catMgrItem .catBtns{flex:0 0 auto;display:flex;align-items:center;gap:2px}
   .catMgrItem button{border:0;background:transparent;color:var(--bp);font-size:12px;font-weight:700;padding:5px 7px;border-radius:7px;cursor:pointer;white-space:nowrap}
   .catMgrItem button.cedit{color:var(--b1)}
+  .catMgrItem button.cdel.arm{background:#ffe7e7;color:#e11d48}
+  html.dark .catMgrItem button.cdel.arm{background:#3a1f2c;color:#fda4af}
   .catMgrItem button:active{background:var(--ac-soft,#eef2ff)}
   .catMgrItem.editing{padding:5px 6px 5px 10px}
   .catEditInput{flex:1;min-width:0;padding:8px 10px;font-size:12.5px;border-radius:8px;border:1px solid var(--b1);background:var(--surface);color:var(--ink);outline:none;box-shadow:0 0 0 2px var(--ac-ring)}
@@ -3132,7 +3134,7 @@
   <div class="subhead">
     <button class="subback" id="favBack">‹ 返回</button>
     <div class="subtitle">我的收藏</div>
-    <div class="subactions"><button class="clr" id="favClear">清空</button></div>
+    <div class="subactions"><button class="clr" id="favClear">清空全部</button></div>
   </div>
   <div class="subbody">
     <div class="bqwalltools" style="padding:10px 14px 2px">
@@ -3201,7 +3203,7 @@
   <div class="subhead">
     <button class="subback" id="bqBack">‹ 返回</button>
     <div class="subtitle">表情包</div>
-    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地增强表情包画质（锐化+清晰度，不上传）"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 画质增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
+    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地增强表情包画质（锐化+清晰度，不上传）" aria-label="画质增强"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
   </div>
   <div class="subbody">
     <div id="bqDc">
@@ -4813,9 +4815,17 @@ $('recEditSave').addEventListener('click',async()=>{
 });
 /* ===== 分类管理 ===== */
 let _catEditOld='';
+let _catDelArm='',_catDelTimer=0;
+function catDelReset(){
+  if(_catDelTimer){ clearTimeout(_catDelTimer); _catDelTimer=0; }
+  _catDelArm='';
+  const box=$('catMgrList'); if(!box) return;
+  box.querySelectorAll('[data-cdel]').forEach(x=>{ x.classList.remove('arm'); x.textContent='删除'; });
+}
 function recChipsSync(){ try{ if($('recEditModal')&&$('recEditModal').classList.contains('on')) recCatChipsPaint(); }catch(e){} }
 function catMgrPaint(){
   const box=$('catMgrList'); if(!box) return;
+  catDelReset();
   if(!histCats.length){ box.innerHTML='<div class="catMgrEmpty">还没有自定义分类<br>在下方输入名称新建</div>'; return; }
   if(_catEditOld && histCats.indexOf(_catEditOld)<0) _catEditOld='';
   box.innerHTML=histCats.map(c=>{
@@ -4826,7 +4836,7 @@ function catMgrPaint(){
     }
     return '<div class="catMgrItem"><span class="cate">'+escHtml(c)+'</span><span class="catBtns">'
       +'<button type="button" class="cedit" data-cedit="'+escHtml(c)+'">改名</button>'
-      +'<button type="button" data-cdel="'+escHtml(c)+'">删除</button></span></div>';
+      +'<button type="button" class="cdel" data-cdel="'+escHtml(c)+'">删除</button></span></div>';
   }).join('');
   const inp=box.querySelector('#catEditInput');
   if(inp){
@@ -4844,6 +4854,15 @@ function catMgrPaint(){
   }));
   box.querySelectorAll('[data-cdel]').forEach(b=>b.addEventListener('click',()=>{
     const c=b.dataset.cdel;
+    if(_catDelArm!==c){
+      catDelReset();
+      _catDelArm=c;
+      b.classList.add('arm'); b.textContent='再点确认';
+      status('再点一次确认删除分类「'+c+'」（记录不会被删除）');
+      _catDelTimer=setTimeout(catDelReset,3500);
+      return;
+    }
+    catDelReset();
     histCats=histCats.filter(x=>x!==c); saveCats();
     if(HIST.cat===c) HIST.cat='all';
     if(_catEditOld===c) _catEditOld='';
@@ -4890,7 +4909,7 @@ function openCatMgr(){
   const inp=$('catMgrNew'); if(inp) inp.value='';
   $('catMgrModal').classList.add('on');
 }
-function closeCatMgr(){ _catEditOld=''; const m=$('catMgrModal'); if(m) m.classList.remove('on'); recChipsSync(); }
+function closeCatMgr(){ _catEditOld=''; catDelReset(); const m=$('catMgrModal'); if(m) m.classList.remove('on'); recChipsSync(); }
 $('catMgrDone').addEventListener('click',closeCatMgr);
 $('catMgrModal').addEventListener('click',e=>{ if(e.target===$('catMgrModal')) closeCatMgr(); });
 $('catMgrAdd').addEventListener('click',()=>{
@@ -6655,7 +6674,10 @@ $('bHistSave').addEventListener('click',async()=>{
         b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
         b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       } else {
-        b.innerHTML=__ic('sparkles')+(BQ_ENH?' 画质增强·开':' 画质增强');
+        b.innerHTML=__ic('sparkles')+(BQ_ENH?' 增强·开':' 增强');
+        b.title=(BQ_ENH?'已开启':'开启')+'本地画质增强（锐化+清晰度，不上传）';
+        b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
+        b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       }
     });
   }
@@ -7283,20 +7305,28 @@ $('bHistSave').addEventListener('click',async()=>{
     FAV.tab=f; try{ localStorage.setItem('xfq_fav_tab',f); }catch(x){}
     favRender(); const lb=$('favList'); if(lb) lb.scrollTop=0;
   });
-  let favClearArm=0;
+  let favClearArm=0,favClearTimer=0;
+  function favClearReset(){
+    clearTimeout(favClearTimer); favClearTimer=0; favClearArm=0;
+    const b=$('favClear'); if(b){ b.classList.remove('arm'); b.textContent='清空全部'; }
+  }
   $('favClear').addEventListener('click',async()=>{
+    const btn=$('favClear');
     const n=(FAV.rec||[]).length+FAV.bq.length+FAV.tj.length;
-    if(!n){ tip('还没有收藏'); return; }
+    if(!n){ favClearReset(); tip('还没有收藏'); return; }
     if(Date.now()-favClearArm<3000){
-      favClearArm=0; FAV.bq=[]; FAV.tj=[]; favSave();
+      favClearReset(); FAV.bq=[]; FAV.tj=[]; favSave();
       const ids=(FAV.rec||[]).map(r=>r.id);
       for(const id of ids){ try{ if(typeof window.setRecFav==='function') await window.setRecFav(id,false); }catch(e){} }
       FAV.rec=[];
       favPaint(); favRender(); favPaintTop();
-      if(typeof window.favRefreshRecs==='function' && FAV.open) { /* 已本地清空，无需重新读取 */ }
-      tip('已清空本机收藏');
+      tip('已清空全部本机收藏');
     } else {
-      favClearArm=Date.now(); tip('再点一次「清空」确认删除全部 '+n+' 条收藏');
+      favClearArm=Date.now();
+      if(btn){ btn.classList.add('arm'); btn.textContent='再点确认'; }
+      tip('再点一次「清空全部」确认删除全部 '+n+' 条收藏');
+      clearTimeout(favClearTimer);
+      favClearTimer=setTimeout(favClearReset,3000);
     }
   });
   favPaint();
