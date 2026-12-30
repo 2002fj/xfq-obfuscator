@@ -445,8 +445,12 @@
   .bqovacts{flex:0 0 auto;display:flex;align-items:center;gap:6px}
   .bqovacts .subgo{padding:7px 11px;font-size:11.5px}
   .bqovacts .subgo:disabled{opacity:.5}
-  .bqwallbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 14px 0}
-  .bqwallmeta{font-size:11px;color:var(--muted);line-height:1.5}
+  .bqwallbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 0}
+  .bqwallmeta{font-size:11px;color:var(--muted);line-height:1.5;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hiddenMgrBtn{flex:0 0 auto;min-height:0;border:1px solid var(--line);background:var(--surface);color:var(--b1);font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+  .hiddenMgrBtn[hidden]{display:none}
+  .hiddenMgrBtn:active{transform:scale(.96)}
+  html.dark .hiddenMgrBtn{background:var(--v2-in);border-color:var(--line);color:var(--ac-ink)}
   .bqwallmeta.err{color:var(--bp);cursor:pointer}
   .bqwalltools{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px}
   .catdrop{position:relative;flex:1 1 auto;min-width:0}
@@ -2316,6 +2320,7 @@
   #favSeg button i,#dislikeSeg button i{font-style:normal;font-size:11px;opacity:.8}
   #pageDislike .bqwalltools{background:transparent;border:0;box-shadow:none;margin:0;padding:12px 14px 2px!important}
 
+  #pageDislike{z-index:240}
   /* 8) 图夹缓存 */
   .cacheSummary,.cacheLimit,.cacheRow{
     background:var(--surface);border:1px solid var(--v2-line);border-radius:18px;box-shadow:var(--shadow);
@@ -2376,6 +2381,10 @@
   }
   html.dark .helpTitle{color:var(--ac-ink)}
   .helpTitle::before{content:"";width:4px;height:13px;border-radius:4px;background:linear-gradient(180deg,var(--b1),var(--b2))}
+  .helpTitle.helpToggle{width:100%;min-height:0;border:0;background:none;text-align:left;font-family:inherit;cursor:pointer;padding:14px 4px 8px}
+  .helpToggle .helpChev{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted);transition:transform .18s ease}
+  .helpTitle.helpToggle[aria-expanded="true"] .helpChev{transform:rotate(180deg)}
+  .helpCard[hidden]{display:none}
   .helpCard{border-radius:20px;padding:2px 16px;margin-bottom:12px;background:var(--surface);border:1px solid var(--v2-line);box-shadow:var(--shadow)}
   .helpItem{padding:14px 0;gap:12px;border-bottom:1px solid var(--v2-line)}
   .helpItem .hic{width:36px;height:36px;flex-basis:36px;border-radius:12px;background:var(--v2-soft);color:var(--b1)}
@@ -3172,7 +3181,7 @@
     <div class="bqovtit">云端水印墙</div>
     <div class="bqovacts"><button class="subgo" id="bqWallSync"><svg class="icx" aria-hidden="true"><use href="#i-refresh" xlink:href="#i-refresh"/></svg> 同步</button></div>
   </div>
-  <div class="bqwallbar"><span class="bqwallmeta" id="bqWallMeta">正在同步…</span></div>
+  <div class="bqwallbar"><span class="bqwallmeta" id="bqWallMeta">正在同步…</span><button class="hiddenMgrBtn" id="bqHiddenMgr" type="button" hidden>管理</button></div>
   <div class="bqwalltools">
     <div class="catdrop" id="bqCatDrop">
       <button class="catcur" id="bqCatCur" type="button"><span class="catlab">未分类</span><i>0</i><b class="catcar">▾</b></button>
@@ -3236,6 +3245,7 @@
     </div>
     <div class="bqwallbar">
       <div class="bqwallmeta" id="tjWallMeta">正在同步…</div>
+      <button class="hiddenMgrBtn" id="tjHiddenMgr" type="button" hidden>管理</button>
     </div>
     <div class="bqwalltools">
       <div class="catdrop" id="tjCatDrop">
@@ -3443,25 +3453,26 @@
   </div>
   <div class="subbody">
     <div class="helpWrap">
-      <div class="helpTitle">图片</div>
-      <div class="helpCard">
+      <p class="tip helpHint" style="padding:0 4px 4px">点分类展开查看详细说明</p>
+      <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>图片</span><i class="helpChev">▾</i></button>
+      <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>图片处理结果默认自动保存在本机历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」；视频混淆/还原完成后可在视频页手动点「存入历史记录」，不受该开关影响。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点图片记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）；点视频记录可全屏播放。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
-      <div class="helpTitle">视频</div>
-      <div class="helpCard">
+      <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>视频</span><i class="helpChev">▾</i></button>
+      <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-film" xlink:href="#i-film"/></svg></div><div><b>四叶草视频混淆</b><p>选好视频后点「混淆视频」或「还原视频」即可（统一使用默认原版四叶草，无需再选参数），处理完成可直接播放或点「全屏播放」。音频原样保留，处理耗时与视频长度、分辨率有关。</p></div></div>
       </div>
-      <div class="helpTitle">表情包与图夹</div>
-      <div class="helpCard">
+      <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>表情包与图夹</span><i class="helpChev">▾</i></button>
+      <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与多窗口</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「多窗口」每个图夹开一张卡片纯平铺，可切换 1 列 / 2 列，多个窗口逐个排队解密；解密完成后卡片左上角圆点勾选窗口，底部固定栏「保存当前 / 全部保存」，点卡片直接进入图夹查看页：多张图片以缩略图网格展示（点缩略图放大），单图先显示预览页再点「放大」。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
       </div>
-      <div class="helpTitle">通用</div>
-      <div class="helpCard">
+      <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>通用</span><i class="helpChev">▾</i></button>
+      <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-maximize" xlink:href="#i-maximize"/></svg></div><div><b>放大查看</b><p>在图片上双指捏合或双击放大，放大后可拖动，点空白处关闭；底部按钮可缩放、适应屏幕或关闭。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-moon" xlink:href="#i-moon"/></svg></div><div><b>外观与交互</b><p>在「我的 → 外观与交互」里可选浅色、深色或跟随系统（系统切换深浅色时界面自动跟随），切换强调色，以及设置底部导航动效（伸缩标签、弹线落点、磨砂透镜、聚光追踪、经典）。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-help" xlink:href="#i-help"/></svg></div><div><b>数据与更新</b><p>图片、视频和收藏都在本机处理与保存，不会上传。有新版本时会在「我的」页提示，界面支持热更新，无需重装。</p></div></div>
@@ -4100,6 +4111,7 @@ function openHist(){
 function closeHist(){
   if(window.lbClose && window.lbClose()) return;
   if(window.vfClose && window.vfClose()) return;
+  if(window.closeDislike && window.closeDislike()) return;
   try{ if(window.closeBqWall && window.closeBqWall()) return; }catch(e){}
   try{ if(window.closeTjOverlay && window.closeTjOverlay()) return; }catch(e){}
   try{ if(window.closeMwFull && window.closeMwFull()) return; }catch(e){}
@@ -4107,7 +4119,6 @@ function closeHist(){
   if(window.closeAppearance && window.closeAppearance()) return;
   if(window.closeHelp && window.closeHelp()) return;
   if(window.closeFav && window.closeFav()) return;
-  if(window.closeDislike && window.closeDislike()) return;
   if(window.closeCache && window.closeCache()) return;
   try{ if(window.closeBq) window.closeBq(); }catch(e){}
   try{ if(window.closeTj) window.closeTj(); }catch(e){}
@@ -4138,6 +4149,21 @@ function closeHelp(){
 window.closeHelp=closeHelp;
 $('helpCard').addEventListener('click',openHelp);
 $('helpBack').addEventListener('click',closeHelp);
+(function initHelpAccordion(){
+  const pg=$('pageHelp'); if(!pg) return;
+  const btns=Array.prototype.slice.call(pg.querySelectorAll('.helpToggle'));
+  btns.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const willOpen=btn.getAttribute('aria-expanded')!=='true';
+      btns.forEach(b=>{
+        const open=(b===btn && willOpen);
+        b.setAttribute('aria-expanded',open?'true':'false');
+        const card=b.nextElementSibling;
+        if(card && card.classList.contains('helpCard')) card.hidden=!open;
+      });
+    });
+  });
+})();
 
 /* 外观与交互（二级页） */
 function openAppearancePage(){
@@ -6682,6 +6708,12 @@ $('bHistSave').addEventListener('click',async()=>{
     try{ if(BQC.wallOpen) bqWallRender(); }catch(e){}
     try{ dislikePaintEntry(); }catch(e){}
   }
+  function bqHiddenMgrPaint(){
+    const b=$('bqHiddenMgr'); if(!b) return;
+    const n=Object.keys(BQC.disliked||{}).length;
+    b.hidden=n<=0;
+    if(n>0) b.textContent='已隐藏 '+n+' 项 · 管理';
+  }
   function bqLikeN(code){ const r=BQC.likes[code]; return r?Math.max(0,Number(r.n)||0):0; }
   function likeNumTxt(n){ n=Math.max(0,Number(n)||0); return n>99?'99+':String(n); } // v81：超过 99 显示 99+
   function likeNumSpan(n){ const t=likeNumTxt(n); return '<span class="lknum'+(t.length>2?' long':'')+'"'+(n?'':' hidden')+'>'+t+'</span>'; }
@@ -6859,6 +6891,7 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   function bqWallRender(){
     const box=$('bqWallList'); if(!box) return;
+    try{ bqHiddenMgrPaint(); }catch(e){}
     bqWallCatPaint(); bqWallMetaPaint(); bqWallViewPaint();
     const arr=bqWallSorted();
     box.innerHTML='';
@@ -7211,8 +7244,15 @@ $('bHistSave').addEventListener('click',async()=>{
     const it=TJ.viewerPending;
     return !!(tjaIsPending(it) && it.saved) || !!TJ.viewerCached;
   }
+  function tjAllPaint(){
+    const al=$('tjAll'); if(!al) return;
+    const n=(TJ.files&&TJ.files.length)||TJ.total||0;
+    al.textContent=(n===1)?'保存':'全部保存';
+    al.title=(n===1)?'保存当前文件':'保存全部文件';
+  }
   function tjaPaintState(){
     try{ tjDislikePaint(); }catch(e){}
+    try{ tjAllPaint(); }catch(e){}
     const btn=$('tjCacheBtn'), hint=$('tjCacheHint');
     const it=TJ.viewerPending;
     const fresh=tjaIsPending(it);
@@ -7330,6 +7370,12 @@ $('bHistSave').addEventListener('click',async()=>{
     try{ if(tjOpen) tjWallRender(); }catch(e){}
     try{ tjMetaPaint(); }catch(e){}
     try{ dislikePaintEntry(); }catch(e){}
+  }
+  function tjHiddenMgrPaint(){
+    const b=$('tjHiddenMgr'); if(!b) return;
+    const n=Object.keys(TJ.disliked||{}).length;
+    b.hidden=n<=0;
+    if(n>0) b.textContent='已隐藏 '+n+' 项 · 管理';
   }
   /* ---------- 图夹墙：新增标记（每次同步新增的条目，看过后自动消除；仅本机记录） ---------- */
   function tjSeenLoad(){ try{ const o=JSON.parse(localStorage.getItem(TJ_SEEN)||'null'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
@@ -8066,6 +8112,7 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   function tjWallRender(){
     const box=$('tjCloudList'); if(!box) return;
+    try{ tjHiddenMgrPaint(); }catch(e){}
     tjWallCatPaint(); tjWallSortPaint(); tjWallViewPaint(); tjMetaPaint();
     tjBatchPaint();
     const arr=tjWallSorted();
@@ -8500,6 +8547,7 @@ $('bHistSave').addEventListener('click',async()=>{
     TJ.batchCodes=[]; TJ.batchPos=0; TJ.autoNext=false; clearTimeout(TJ.autoTimer);
     TJ.savingAll=false; TJ.savePend=null; TJ.saveOk=0; TJ.saveFail=0; TJ.saveIdx=0;
     TJ.files=files; TJ.cur={}; TJ.curId=''; TJ.curName=''; TJ.summary='';
+    try{ tjAllPaint(); }catch(e){}
     TJ.job=0; TJ.jobStrict=false; TJ.netDone=true; TJ.stream=false; TJ.total=files.length; TJ.got=files.length;
     TJ.live={}; TJ.liveRetry={}; tjLiveStop(); TJ.livePlaying=false; TJ.liveCur=''; TJ.liveName='';
     const wp=(w && tjaIsPending(w.cachePending))?w.cachePending:null;
@@ -8597,6 +8645,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(!TJ.readOpen) return;
     n=Number(n)||0; if(n<1) return;
     TJ.stream=true; TJ.total=n; TJ.got=0; TJ.files=[];
+    try{ tjAllPaint(); }catch(e){}
     const st=$('tjViewSt'), al=$('tjAll'), sv=$('tjSave'), bar=$('tjProgN');
     if(al) al.disabled=true;
     if(sv){ sv.hidden=true; sv.onclick=null; }
@@ -8619,6 +8668,7 @@ $('bHistSave').addEventListener('click',async()=>{
     const i=Number(f.i)||0, n=Number(f.n)||TJ.total||1;
     const file={name:String(f.name||'文件'), size:Number(f.size)||0, id:String(f.id), has:1};
     TJ.files.push(file); TJ.got++;
+    try{ tjAllPaint(); }catch(e){}
     tjMarkViewed(TJ.code);
     if(n<=1){
       if(TJ.livePlaying && TJ.liveCur===file.id){
@@ -9120,6 +9170,8 @@ $('bHistSave').addEventListener('click',async()=>{
     const nb=$('dislikeNmBq'), nt=$('dislikeNmTj');
     if(nb) nb.textContent=String(c.bq);
     if(nt) nt.textContent=String(c.tj);
+    try{ if(typeof bqHiddenMgrPaint==='function') bqHiddenMgrPaint(); }catch(e){}
+    try{ if(typeof tjHiddenMgrPaint==='function') tjHiddenMgrPaint(); }catch(e){}
   }
   function dislikeRestore(kind,code){
     const o=dmRead(kind);
@@ -9163,6 +9215,11 @@ $('bHistSave').addEventListener('click',async()=>{
     });
     box.appendChild(frag);
   }
+  function openDislikeMgr(kind){
+    DM.tab=(kind==='tj'?'tj':'bq');
+    dislikeOpenPage();
+  }
+  window.openDislikeMgr=openDislikeMgr;
   function dislikeOpenPage(){
     DM.open=true;
     const pg=$('pageDislike'); if(pg) pg.classList.add('on');
@@ -9176,12 +9233,16 @@ $('bHistSave').addEventListener('click',async()=>{
     if(!DM.open) return false;
     DM.open=false;
     const pg=$('pageDislike'); if(pg) pg.classList.remove('on');
-    try{ window.Android.setHistOpen(false); }catch(e){}
+    let keep=false;
+    try{ keep=!!(BQC.wallOpen || BQC.lookOpen || tjOpen); }catch(e){}
+    try{ window.Android.setHistOpen(keep); }catch(e){}
     return true;
   }
   window.closeDislike=dislikeClosePage;
   window.dislikeRefreshEntry=dislikePaintEntry;
   $('dislikeCard').addEventListener('click',dislikeOpenPage);
+  $('bqHiddenMgr').addEventListener('click',()=>openDislikeMgr('bq'));
+  $('tjHiddenMgr').addEventListener('click',()=>openDislikeMgr('tj'));
   $('dislikeBack').addEventListener('click',dislikeClosePage);
   $('dislikeSeg').addEventListener('click',e=>{
     const b=e.target.closest?e.target.closest('button'):null; if(!b) return;

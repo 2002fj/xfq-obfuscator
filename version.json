@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 83,
   "versionName": "5.10.11",
-  "changelog": "1. 我的页面布局优化：「图夹缓存」「不喜欢管理」归到「数据与清理」区域；外观主题、强调色、底部导航动效收进「外观与交互」二级页，我的页显示当前外观摘要。\n2. 图夹页和表情包页底部说明精简为两行提示，点「查看完整说明」可展开原详细说明。",
+  "changelog": "1. 表情包水印墙和图夹列表顶部新增「已隐藏 X 项 · 管理」快捷入口，点击可直接进入不喜欢管理恢复内容，空列表时也能使用。\n2. 图夹查看页单文件时右上角保存按钮显示「保存」，多文件时显示「全部保存」。\n3. 使用帮助改为分类折叠，点击分类展开查看详细说明。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.11.apk",
   "size": 602095,
   "apkSha256": "b51634ef07142baabc6a7351a4ed46ab924ba4ca5cca228dbeae0b1a3a96ed56",
-  "pageVersion": 108,
+  "pageVersion": 109,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "dafcf9a65f7833e1a5bad7d6e738b168"
+  "pageMd5": "abc812208ff1732f4a737445bbc895fc"
 }
