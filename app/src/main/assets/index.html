@@ -767,10 +767,10 @@
   #tjCacheBtn{white-space:nowrap;padding:8px 9px}
   #tjCacheBtn.saved{color:#16a34a;border-color:#16a34a}
   html.dark #tjCacheBtn.saved{color:#4ade80;border-color:#4ade80}
-  #tjDislike{color:#e05050;border-color:#ffd6d6}
-  #tjDislike.on{background:#fff1f2;border-color:#fecdd3;color:#e11d48}
-  html.dark #tjDislike{color:#f87171;border-color:#3a2430}
-  html.dark #tjDislike.on{background:#2a1720;border-color:#5b2638;color:#fca5a5}
+  #tjDislike,#bqLookDislike{color:#e05050;border-color:#ffd6d6}
+  #tjDislike.on,#bqLookDislike.on{background:#fff1f2;border-color:#fecdd3;color:#e11d48}
+  html.dark #tjDislike,html.dark #bqLookDislike{color:#f87171;border-color:#3a2430}
+  html.dark #tjDislike.on,html.dark #bqLookDislike.on{background:#2a1720;border-color:#5b2638;color:#fca5a5}
   @media (max-width:430px){
     .tjread .bqovtit{display:none}
     .tjread .bqovacts{margin-left:auto}
@@ -3136,7 +3136,7 @@
           <div class="title">本机记录</div>
           <div id="bqHist"></div>
         </div>
-        <p class="tip"><b>说明：</b>仅支持输入水印码查看/保存已有表情包，并可只读浏览云端水印墙；不会上传本地图片或视频。</p>
+        <p class="tip"><b>说明：</b>仅支持输入水印码查看/保存已有表情包，并可只读浏览云端水印墙；不会上传本地图片或视频。水印墙观看时点底部「不喜欢」可把对应表情包从本机列表隐藏（仅本机记录），再点一次可取消。</p>
       </div>
     </div>
   </div>
@@ -3190,6 +3190,7 @@
   <div class="lkft">
     <button class="lkbtn ghost" id="bqLookPrev">上一条</button>
     <button class="lkbtn pri" id="bqLookSave" disabled>保存结果</button>
+    <button class="lkbtn ghost" id="bqLookDislike" type="button" hidden aria-pressed="false" title="加入不喜欢后不在表情包列表显示">不喜欢</button>
     <button class="lkbtn ghost" id="bqLookNext">下一条</button>
   </div>
 </div>
@@ -3386,7 +3387,7 @@
       </div>
       <div class="helpTitle">表情包与图夹</div>
       <div class="helpCard">
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「画质增强」只在本机处理图片，不会上传。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与多窗口</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「多窗口」每个图夹开一张卡片纯平铺，可切换 1 列 / 2 列，多个窗口逐个排队解密；解密完成后卡片左上角圆点勾选窗口，底部固定栏「保存当前 / 全部保存」，点卡片直接进入图夹查看页：多张图片以缩略图网格展示（点缩略图放大），单图先显示预览页再点「放大」。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
@@ -6524,8 +6525,8 @@ $('bHistSave').addEventListener('click',async()=>{
     });
   }
   /* ---------- 云端水印墙 / 水印查看（全屏层，交互参考四叶草） ---------- */
-  const BQC={list:[],likes:{},liked:{},cat:'a',sort:'time',view:'a',viewed:{},newSet:{},nav:null,wallOpen:false,lookOpen:false,lookCode:'',lookUrl:'',lookSeq:0,likeBusy:{},syncing:false,failed:false,shown:0};
-  const BQC_CACHE='xfq_bq_cloud_cache_v1',BQC_AT='xfq_bq_cloud_at',BQC_LIKES='xfq_bq_likes_v1',BQC_LIKED='xfq_bq_liked_v1',BQC_CAT='xfq_bq_cat',BQC_SORT='xfq_bq_sort',BQC_VIEWED='xfq_bq_viewed_v1',BQC_VIEW='xfq_bq_view',BQC_SEEN='xfq_bq_seen_v1',BQC_NEW='xfq_bq_new_v1';
+  const BQC={list:[],likes:{},liked:{},disliked:{},cat:'a',sort:'time',view:'a',viewed:{},newSet:{},nav:null,wallOpen:false,lookOpen:false,lookCode:'',lookUrl:'',lookSeq:0,likeBusy:{},syncing:false,failed:false,shown:0};
+  const BQC_CACHE='xfq_bq_cloud_cache_v1',BQC_AT='xfq_bq_cloud_at',BQC_LIKES='xfq_bq_likes_v1',BQC_LIKED='xfq_bq_liked_v1',BQC_DISLIKE='xfq_bq_dislike_v1',BQC_CAT='xfq_bq_cat',BQC_SORT='xfq_bq_sort',BQC_VIEWED='xfq_bq_viewed_v1',BQC_VIEW='xfq_bq_view',BQC_SEEN='xfq_bq_seen_v1',BQC_NEW='xfq_bq_new_v1';
   const BQ_CATS={a:'全部',n:'未分类',m:'分类1',f:'分类2',x:'分类3'};
   const BQ_PAGE=200;
   function bqCloudCode(it){
@@ -6545,6 +6546,38 @@ $('bHistSave').addEventListener('click',async()=>{
     BQC.liked={};
   }
   function bqLikeSave(){ try{ localStorage.setItem(BQC_LIKES,JSON.stringify(BQC.likes)); }catch(e){} }
+  /* ---------- 表情包「不喜欢」：观看页手动标记，仅本机记录；被标记的表情包从水印墙列表隐藏 ---------- */
+  function bqDislikeKey(code){ return String(code||'').replace(/^TJ_qdqqd_/i,'').trim().toUpperCase(); }
+  function bqDislikeLoad(){
+    try{ const o=JSON.parse(localStorage.getItem(BQC_DISLIKE)||'{}'); BQC.disliked=(o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ BQC.disliked={}; }
+  }
+  function bqDislikeSave(){ try{ localStorage.setItem(BQC_DISLIKE,JSON.stringify(BQC.disliked||{})); }catch(e){} }
+  function bqDislikeHas(code){ const k=bqDislikeKey(code); return !!(k && BQC.disliked && BQC.disliked[k]); }
+  function bqDislikePaint(){
+    const b=$('bqLookDislike'); if(!b) return;
+    const code=bqDislikeKey(BQC.lookCode);
+    if(!BQC.lookOpen || code.length<3){ b.hidden=true; return; }
+    const on=bqDislikeHas(code);
+    b.hidden=false;
+    b.classList.toggle('on',on);
+    b.textContent=on?'已不喜欢':'不喜欢';
+    b.setAttribute('aria-pressed',on?'true':'false');
+  }
+  function bqDislikeClick(){
+    if(!BQC.lookOpen) return;
+    const code=bqDislikeKey(BQC.lookCode);
+    if(code.length<3){ tip('当前没有可标记的表情包'); return; }
+    if(BQC.disliked[code]){
+      delete BQC.disliked[code]; bqDislikeSave(); bqDislikePaint();
+      tip('已取消不喜欢，列表会重新显示');
+    } else {
+      BQC.disliked[code]=Date.now(); bqDislikeSave();
+      try{ if(favHas('bq',code)) favToggle('bq',code); }catch(e){}
+      bqDislikePaint();
+      tip('已加入不喜欢，表情包列表不再显示');
+    }
+    try{ if(BQC.wallOpen) bqWallRender(); }catch(e){}
+  }
   function bqLikeN(code){ const r=BQC.likes[code]; return r?Math.max(0,Number(r.n)||0):0; }
   function likeNumTxt(n){ n=Math.max(0,Number(n)||0); return n>99?'99+':String(n); } // v81：超过 99 显示 99+
   function likeNumSpan(n){ const t=likeNumTxt(n); return '<span class="lknum'+(t.length>2?' long':'')+'"'+(n?'':' hidden')+'>'+t+'</span>'; }
@@ -6611,7 +6644,8 @@ $('bHistSave').addEventListener('click',async()=>{
     });
   }
   function bqWallCounts(){
-    const base=BQC.cat==='a'?BQC.list:BQC.list.filter(x=>x.cat===BQC.cat);
+    const vis=BQC.list.filter(x=>!bqDislikeHas(x.code));
+    const base=BQC.cat==='a'?vis:vis.filter(x=>x.cat===BQC.cat);
     let v=0,nw=0; base.forEach(x=>{ if(bqViewedHas(x.code)) v++; if(bqIsNew(x.code)) nw++; });
     return {a:base.length,w:nw,u:base.length-v,v:v};
   }
@@ -6644,7 +6678,7 @@ $('bHistSave').addEventListener('click',async()=>{
     }catch(e){}
   };
   window.onLikeFail=function(kind){};
-  function bqCatCounts(){ const c={a:BQC.list.length,n:0,m:0,f:0,x:0}; BQC.list.forEach(x=>{ const k=bqCatOf(x); c[k]=(c[k]||0)+1; }); return c; }
+  function bqCatCounts(){ const c={a:0,n:0,m:0,f:0,x:0}; BQC.list.forEach(x=>{ if(bqDislikeHas(x.code)) return; c.a++; const k=bqCatOf(x); c[k]=(c[k]||0)+1; }); return c; }
   function bqWallCatPaint(){
     const d=$('bqCatDrop'); if(!d) return; const counts=bqCatCounts();
     const lab=d.querySelector('.catcur .catlab'),num=d.querySelector('.catcur i');
@@ -6659,15 +6693,18 @@ $('bHistSave').addEventListener('click',async()=>{
     if(BQC.syncing){ el.textContent='正在同步…'; return; }
     if(BQC.failed){ el.textContent='同步失败 · 点此重试'; el.classList.add('err'); return; }
     if(!BQC.list.length){ el.textContent='云端水印墙还没有记录'; return; }
+    const vis=BQC.list.filter(x=>!bqDislikeHas(x.code));
+    if(!vis.length){ el.textContent='没有可显示的表情包（已隐藏不喜欢的内容）'; return; }
     let ago='';
     try{ const at=Number(localStorage.getItem(BQC_AT)||0);
       if(at){ const d=Date.now()-at; ago=d<60000?'刚刚同步':(d<3600000?Math.floor(d/60000)+' 分钟前同步':(d<86400000?Math.floor(d/3600000)+' 小时前同步':fmtTime(at)+' 同步')); }
     }catch(e){}
-    const nw=BQC.list.filter(x=>bqIsNew(x.code)).length;
-    el.textContent='共 '+BQC.list.length+' 条'+(nw?' · 新增 '+nw+' 条':'')+(ago?' · '+ago:'');
+    const nw=vis.filter(x=>bqIsNew(x.code)).length;
+    el.textContent='共 '+vis.length+' 条'+(nw?' · 新增 '+nw+' 条':'')+(ago?' · '+ago:'');
   }
   function bqWallSorted(){
-    let arr=BQC.cat==='a'?BQC.list.slice():BQC.list.filter(x=>x.cat===BQC.cat);
+    const vis=BQC.list.filter(x=>!bqDislikeHas(x.code));
+    let arr=BQC.cat==='a'?vis:vis.filter(x=>x.cat===BQC.cat);
     if(BQC.view==='w') arr=arr.filter(x=>bqIsNew(x.code));
     else if(BQC.view==='u') arr=arr.filter(x=>!bqViewedHas(x.code));
     else if(BQC.view==='v') arr=arr.filter(x=>bqViewedHas(x.code));
@@ -6727,7 +6764,9 @@ $('bHistSave').addEventListener('click',async()=>{
       else if(BQC.failed) msg='云端暂时连不上，点右上角「同步」重试';
       else if(BQC.list.length){
         const cat='「'+(BQ_CATS[BQC.cat]||'全部')+'」';
-        if(BQC.view==='w') msg=cat+'下没有新增的记录';
+        const visN=BQC.list.filter(x=>!bqDislikeHas(x.code)).length;
+        if(!visN) msg='列表里的表情包都已加入「不喜欢」';
+        else if(BQC.view==='w') msg=cat+'下没有新增的记录';
         else if(BQC.view==='u') msg=cat+'下没有未看的记录，都看过了';
         else if(BQC.view==='v') msg=cat+'下还没有看过的记录';
         else msg=cat+'下还没有记录';
@@ -6760,7 +6799,7 @@ $('bHistSave').addEventListener('click',async()=>{
     const changed=added>0 || sig(parsed)!==sig(BQC.list);
     BQC.list=parsed;
     try{ localStorage.setItem(BQC_CACHE,txt||'{}'); localStorage.setItem(BQC_AT,String(Date.now())); }catch(e){}
-    if(BQC.wallOpen){ if(changed) bqWallRender(); else { bqWallPaintLikes(); bqWallPaintViewed(); bqWallViewPaint(); bqWallMetaPaint(); } }
+    if(BQC.wallOpen){ if(changed || !bqWallSorted().length) bqWallRender(); else { bqWallPaintLikes(); bqWallPaintViewed(); bqWallViewPaint(); bqWallMetaPaint(); } }
   };
   window.onBqCloudFail=function(){
     clearTimeout(bqCloudPull._t);
@@ -6786,7 +6825,7 @@ $('bHistSave').addEventListener('click',async()=>{
       try{ BQC.sort=localStorage.getItem(BQC_SORT)==='like'?'like':'time'; }catch(e){ BQC.sort='time'; }
       try{ BQC.view=localStorage.getItem(BQC_VIEW)||'a'; }catch(e){ BQC.view='a'; }
       if(['a','w','u','v'].indexOf(BQC.view)<0) BQC.view='a';
-      bqLikeLoad(); bqViewedLoad(); bqNewLoad();
+      bqLikeLoad(); bqViewedLoad(); bqNewLoad(); bqDislikeLoad();
       try{ const cache=localStorage.getItem(BQC_CACHE)||''; if(cache){ const v=bqCloudNorm(cache); if(v) BQC.list=v; } }catch(e){}
       pg.hidden=false; bqWallSortPaint(); bqWallViewPaint();
       $('bqCatDrop').classList.remove('open');
@@ -6851,6 +6890,7 @@ $('bHistSave').addEventListener('click',async()=>{
     BQC.lookOpen=true; BQC.lookCode=code; BQC.lookUrl=''; const seq=++BQC.lookSeq;
     const pg=$('bqLookPg'); if(pg) pg.hidden=false;
     const cd=$('bqLookCode'); if(cd) cd.textContent=code;
+    try{ bqDislikePaint(); }catch(e){}
     const acts=$('bqLookActs');
     if(acts){
       acts.innerHTML=''; acts.appendChild(favTopBtn('bq',code));
@@ -6878,6 +6918,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(md){ const v=md.querySelector('video'); try{ if(v){ v.pause(); v.removeAttribute('src'); v.load(); } }catch(e){} md.innerHTML=''; md.classList.remove('isvid'); }
     const pg=$('bqLookPg'); if(pg) pg.hidden=true;
     BQC.lookOpen=false; BQC.lookUrl=''; BQC.lookCode=''; BQC.lookSeq++; BQC.nav=null;
+    try{ bqDislikePaint(); }catch(e){}
     bqMarkLast(); favPaintTop();
     if(BQC.wallOpen && BQC.view!=='a'){
       const lb=$('bqWallList'), st=lb?lb.scrollTop:0;
@@ -6923,7 +6964,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(s.indexOf('ok:')===0) tip('已保存到相册'); else tip('保存失败：'+s.replace(/^fail:/,''));
   };
 
-  bqViewedLoad();
+  bqViewedLoad(); bqDislikeLoad();
 
   $('bqFind').addEventListener('click',bqFind);
   $('bqCode').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); bqFind(); } });
@@ -6960,6 +7001,7 @@ $('bHistSave').addEventListener('click',async()=>{
     bqWallViewPaint(); bqWallRender(); const lb=$('bqWallList'); if(lb) lb.scrollTop=0;
   });
   $('bqLookBack').addEventListener('click',bqLookClose);
+  $('bqLookDislike').addEventListener('click',bqDislikeClick);
   $('bqLookPrev').addEventListener('click',()=>bqLookStep(-1));
   $('bqLookNext').addEventListener('click',()=>bqLookStep(1));
   $('bqLookCode').addEventListener('click',()=>{ if(BQC.lookCode){ try{ window.Android.copyText(BQC.lookCode); }catch(e){} tip('已复制水印码 '+BQC.lookCode); } });
