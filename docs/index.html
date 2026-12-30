@@ -828,6 +828,10 @@
   .tjread .lkft{gap:8px;padding-left:14px;padding-right:14px;flex-wrap:wrap}
   .tjread .lkft .lkbtn{height:48px;font-size:13.5px;padding:0 6px;border-radius:14px;min-width:max-content}
   .tjread .lkft .lkbtn[hidden]{display:none}
+  .tjread .lkft .lkbtn.iconbtn{flex:0 0 48px;width:48px;min-width:48px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+  .tjread .lkft .lkbtn.iconbtn .icx{width:18px;height:18px;vertical-align:0}
+  .bqovacts>.enhBtn.iconbtn{width:36px;padding:0;gap:0;justify-content:center}
+  .bqovacts>.enhBtn.iconbtn .icx{width:16px;height:16px;vertical-align:0}
   .tjread .rdcell.rdpend .rdth{cursor:default;background:linear-gradient(100deg,#eef1f8 25%,#f7f9fd 37%,#eef1f8 63%);background-size:400% 100%;animation:tjShim 1.4s linear infinite}
   @keyframes tjShim{0%{background-position:100% 0}100%{background-position:0 0}}
   .tjread .rdph.wait b{color:#9aa6bd}
@@ -1122,6 +1126,31 @@
   .histBtn.on{border-color:var(--b1);color:var(--b1);background:var(--ac-soft, #eef2ff)}
   html.dark .histBtn{background:#141b2e;border-color:var(--line);color:var(--muted)}
   html.dark .histBtn.on{color:var(--b1);background:var(--ac-soft,#1c2440)}
+  .histFilterBtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:44px;padding:0 12px;border-radius:15px;
+    border:1px solid var(--v2-line,var(--line));background:var(--surface);color:var(--b1);font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+    box-shadow:0 8px 20px -18px rgba(30,41,90,.45);-webkit-tap-highlight-color:transparent}
+  .histFilterBtn .icx{width:15px;height:15px;flex:0 0 15px}
+  .histFilterBtn.on{background:var(--v2-soft,#eef2ff);border-color:transparent}
+  .histFBadge{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--b1);color:#fff;font-size:10px;font-weight:800;font-style:normal;
+    display:inline-flex;align-items:center;justify-content:center;line-height:1}
+  .histFBadge[hidden]{display:none!important}
+  .histFilterPanel{padding:0 14px}
+  .histFilterPanel[hidden]{display:none!important}
+  .histFilterPanel .autoSaveRow{margin:10px 0 0}
+  .storageCard{margin:0 0 10px;padding:11px 6px 8px;border:1px solid var(--v2-line,var(--line));border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
+  .ovTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 6px}
+  .ovTop b{font-size:12px;font-weight:800;color:var(--ink)}
+  .ovTop span{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .ovGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+  .ovCell{border:0;background:transparent;padding:5px 2px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:inherit;
+    -webkit-tap-highlight-color:transparent}
+  .ovCell:active{background:var(--v2-soft,#eef2ff)}
+  .ovVal{font-size:18px;font-weight:800;color:var(--b1);line-height:1.2;letter-spacing:-.2px}
+  .ovLbl{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  html.dark .histFilterBtn{background:var(--surface);border-color:var(--line);color:var(--ac-ink)}
+  html.dark .histFilterBtn.on{background:var(--v2-soft);border-color:transparent}
+  html.dark .storageCard{background:var(--surface);border-color:var(--line)}
+  html.glass .storageCard,html.glass .histFilterBtn{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.82)}
   .rec .op .opname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rec .op .ren{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:0;
     border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
@@ -2444,6 +2473,10 @@
   html.dark .algpick .apico{color:var(--ac-ink)}
   /* 历史记录页的小筛选按钮：只显示算法名 + 下拉箭头 */
   .histTools .algpick.histpick{width:auto;flex:0 0 auto;max-width:118px;height:44px;padding:0 10px;border-radius:15px;background:var(--v2-soft);border-color:transparent;gap:4px;justify-content:center}
+  .histFilterPanel .histFilters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 0 2px;align-items:center}
+  .histFilterPanel .histFilters .algpick.histpick{width:100%;max-width:none;min-width:0;height:40px;padding:0 8px;border-radius:11px;background:var(--surface);border:1px solid var(--line);box-shadow:none}
+  .histFilterPanel .histFilters .histBtn{width:100%;min-width:0;height:40px;min-height:40px;padding:0 8px;border-radius:11px}
+  .histFilterPanel .histFilters .histBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .histTools .algpick.histpick:active{transform:scale(.97)}
   .histTools .algpick.histpick .apico,.histTools .algpick.histpick .apdesc,.histTools .algpick.histpick .apnew{display:none}
   .histTools .algpick.histpick .apname{font-size:12px;font-weight:800;color:var(--b1);white-space:nowrap}
@@ -2805,7 +2838,8 @@
       <button class="btn ghost full sm" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg> 重置为原图</button>
     </div>
 
-    <p class="tip"><b>提示：</b>还原请保存 PNG；随机置乱需相同种子（Hilbert/Arnold 无需）。记录默认自动存入「历史记录」，可在历史记录页关闭自动保存或手动存入。</p>
+    <p class="tip"><b>提示：</b>还原请保存 PNG；随机置乱需相同种子。<button type="button" class="tipMoreBtn" id="mainTipBtn" aria-expanded="false">查看完整说明</button></p>
+    <p class="tip" id="mainTipMore" hidden>Hilbert / Arnold 还原无需种子；记录默认自动存入「历史记录」，可在历史记录页点「筛选」关闭自动保存或手动存入。</p>
   </div>
 </div>
 
@@ -2852,7 +2886,8 @@
       <div class="bstat" id="bstat">等待操作</div>
     </div>
 
-    <p class="tip"><b>提示：</b>选好图后点「批量混淆」或「批量还原」；完成后「全部保存到相册」。还原请保存 PNG，随机置乱需相同种子。</p>
+    <p class="tip"><b>提示：</b>选好图后点「批量混淆」或「批量还原」，完成后可保存到相册或存入历史记录。<button type="button" class="tipMoreBtn" id="batchTipBtn" aria-expanded="false">查看完整说明</button></p>
+    <p class="tip" id="batchTipMore" hidden>还原请保存 PNG（JPEG 有损会影响还原）；随机置乱需相同种子，算法对列表内全部图片生效。</p>
   </div>
 </div>
 
@@ -2914,7 +2949,8 @@
         <button class="btn ghost full" id="vcancel" style="display:none">取消处理</button>
       </div>
 
-      <p class="tip"><b>提示：</b>逐帧四叶草置换并重编码（全 I 帧、音频保留），耗时随视频时长与分辨率增加；还原直接点「还原视频」即可（默认原版四叶草）。处理完成后可点「存入历史记录」保存到本机历史（不受自动保存开关影响），也可保存到相册。</p>
+      <p class="tip"><b>提示：</b>逐帧四叶草置换并重编码，保留音频；耗时随视频时长增加，完成后可保存到相册或历史记录。<button type="button" class="tipMoreBtn" id="videoTipBtn" aria-expanded="false">查看完整说明</button></p>
+      <p class="tip" id="videoTipMore" hidden>逐帧重编码为全 I 帧，耗时随视频时长与分辨率增加；还原直接点「还原视频」（默认原版四叶草）；「存入历史记录」不受自动保存开关影响。</p>
     </div>
   </div>
 </div>
@@ -2973,6 +3009,15 @@
 
   <div class="wrap mygroup">
     <div class="secTitle"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg>数据与清理</div>
+    <div class="storageCard" id="storageCard">
+      <div class="ovTop"><b>存储占用总览</b><span id="ovTotal">历史与缓存 0 B</span></div>
+      <div class="ovGrid">
+        <button type="button" class="ovCell" data-ov="hist"><span class="ovVal" id="ovHistN">0</span><span class="ovLbl">历史记录</span></button>
+        <button type="button" class="ovCell" data-ov="fav"><span class="ovVal" id="ovFavN">0</span><span class="ovLbl">收藏</span></button>
+        <button type="button" class="ovCell" data-ov="dislike"><span class="ovVal" id="ovDisN">0</span><span class="ovLbl">不喜欢</span></button>
+        <button type="button" class="ovCell" data-ov="cache"><span class="ovVal" id="ovCacheN">0</span><span class="ovLbl">图夹缓存</span></button>
+      </div>
+    </div>
     <div class="card setlist">
       <div class="listrow" id="cacheCard" role="button" title="查看图夹缓存">
         <div class="verCard">
@@ -3057,21 +3102,24 @@
     </div>
   </div>
   <div class="subbody">
-    <div class="autoSaveRow" id="autoSaveRow">
-      <div class="autoSaveTxt">
-        <div class="autoSaveT">自动保存处理结果</div>
-        <div class="autoSaveD" id="autoSaveDesc">开启中 · 混淆/还原完成后自动存入</div>
-      </div>
-      <label class="sw" title="自动保存到历史记录"><input type="checkbox" id="histAutoSave" checked><span class="sl"></span></label>
-    </div>
     <div class="histTools">
       <input type="text" id="histSearch" placeholder="搜索名称 / 分类 / 日期 / 算法" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <input type="hidden" id="histAlgo" value="all">
-      <button type="button" class="algpick histpick" id="histPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按算法筛选"></button>
+      <button type="button" class="histFilterBtn" id="histFilterBtn" aria-expanded="false" aria-controls="histFilterPanel" aria-label="筛选与自动保存"><svg class="icx" aria-hidden="true"><use href="#i-list" xlink:href="#i-list"/></svg><span>筛选</span><span class="histFBadge" id="histFilterBadge" hidden>0</span></button>
     </div>
-    <div class="histTools2">
-      <button type="button" class="histBtn" id="histFavBtn" aria-pressed="false"></button>
-      <button type="button" class="histBtn" id="histCatPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按分类筛选"></button>
+    <div class="histFilterPanel" id="histFilterPanel" hidden>
+      <div class="autoSaveRow" id="autoSaveRow">
+        <div class="autoSaveTxt">
+          <div class="autoSaveT">自动保存处理结果</div>
+          <div class="autoSaveD" id="autoSaveDesc">开启中 · 混淆/还原完成后自动存入</div>
+        </div>
+        <label class="sw" title="自动保存到历史记录"><input type="checkbox" id="histAutoSave" checked><span class="sl"></span></label>
+      </div>
+      <div class="histTools2 histTools histFilters" id="histFilters">
+        <input type="hidden" id="histAlgo" value="all">
+        <button type="button" class="algpick histpick" id="histPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按算法筛选"></button>
+        <button type="button" class="histBtn" id="histFavBtn" aria-pressed="false"></button>
+        <button type="button" class="histBtn" id="histCatPick" aria-haspopup="listbox" aria-expanded="false" aria-label="按分类筛选"></button>
+      </div>
     </div>
     <div class="histCount" id="histCount" hidden></div>
     <div class="recSum" id="recSum" style="display:none"></div>
@@ -3124,7 +3172,8 @@
       </div>
     </div>
     <div id="cacheList"></div>
-    <p class="tip" style="margin:8px 14px 20px"><b>说明：</b>新图夹默认只是临时预览（不会自动保存），在查看页点右上角「缓存」存入的图夹会暂存在本机私有目录（不会被「清理垃圾」误删），下次打开秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。超过 <b id="cacheTipMax">600MB</b> 自动删除最久未看的（至少保留最近一个），也可在这里单独删除。</p>
+    <p class="tip" style="margin:8px 14px 6px"><b>说明：</b>新图夹默认只是临时预览；在查看页点右上角「缓存」才会保存到本机，下次打开可秒开。<button type="button" class="tipMoreBtn" id="cacheTipBtn" aria-expanded="false">查看完整说明</button></p>
+    <p class="tip" id="cacheTipMore" style="margin:0 14px 20px" hidden>缓存存放在本机私有目录（不会被「清理垃圾」误删）；未点「缓存」的临时文件在退出或关闭窗口后自动清理。超过 <b id="cacheTipMax">600MB</b> 自动删除最久未看的（至少保留最近一个），也可在上方列表单独删除。</p>
   </div>
 </div>
 
@@ -3322,7 +3371,7 @@
   <div class="lkft">
     <button class="lkbtn ghost" id="tjPrev">上一条</button>
     <button class="lkbtn auto" id="tjAutoNext" hidden>自动连播：关</button>
-    <button class="lkbtn ghost" id="tjCopy">复制口令</button>
+    <button class="lkbtn ghost iconbtn" id="tjCopy" type="button" title="复制口令" aria-label="复制口令"><svg class="icx" aria-hidden="true"><use href="#i-copy" xlink:href="#i-copy"/></svg></button>
     <button class="lkbtn ghost" id="tjDislike" type="button" hidden aria-pressed="false" title="加入不喜欢后不在图夹列表显示">不喜欢</button>
     <button class="lkbtn ghost" id="tjNext">下一条</button>
   </div>
@@ -3468,7 +3517,7 @@
       <div class="helpCard" hidden>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>图片处理结果默认自动保存在本机历史中，可在历史记录页顶部关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」；视频混淆/还原完成后可在视频页手动点「存入历史记录」，不受该开关影响。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点图片记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）；点视频记录可全屏播放。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>图片处理结果默认自动保存在本机历史中，可在历史记录页点右上角「筛选」，在面板中关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」；视频混淆/还原完成后可在视频页手动点「存入历史记录」，不受该开关影响。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点图片记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）；点视频记录可全屏播放。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>视频</span><i class="helpChev">▾</i></button>
       <div class="helpCard" hidden>
@@ -4341,6 +4390,31 @@ function fmtBytes(b){
   if(b>=1024)return Math.round(b/1024)+' KB';
   return b+' B';
 }
+
+/* v110：我的 → 数据与清理 存储占用总览 */
+function storageOverviewPaint(){
+  const h=window.__histOverview||{n:0,bytes:0};
+  const f=window.__favOverview||{rec:0,bq:0,tj:0};
+  const d=window.__dislikeOverview||{tot:0};
+  const c=window.__cacheOverview||{count:0,bytes:0};
+  const set=(id,v)=>{ const el=$(id); if(el) el.textContent=String(v); };
+  set('ovHistN',Number(h.n)||0);
+  set('ovFavN',(Number(f.rec)||0)+(Number(f.bq)||0)+(Number(f.tj)||0));
+  set('ovDisN',Number(d.tot)||0);
+  set('ovCacheN',Number(c.count)||0);
+  const total=(Number(h.bytes)||0)+(Number(c.bytes)||0);
+  const tt=$('ovTotal'); if(tt) tt.textContent='历史与缓存 '+fmtBytes(total);
+}
+window.storageOverviewPaint=storageOverviewPaint;
+document.querySelectorAll('#storageCard [data-ov]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const k=btn.getAttribute('data-ov');
+    if(k==='hist'){ try{ openHist(); }catch(e){} }
+    else if(k==='fav'){ const el=$('favCard'); if(el) el.click(); }
+    else if(k==='dislike'){ const el=$('dislikeCard'); if(el) el.click(); }
+    else if(k==='cache'){ const el=$('cacheCard'); if(el) el.click(); }
+  });
+});
 /* 取记录字节数：优先用已存的 sz；否则按 full 现算 */
 function recSize(r){
   if(typeof r.sz==='number')return r.sz;
@@ -4505,6 +4579,19 @@ function histFavPaint(){
   btn.classList.toggle('on',HIST.fav);
   btn.setAttribute('aria-pressed',HIST.fav?'true':'false');
 }
+function histFilterCount(){
+  let n=0;
+  if(HIST.algo!=='all') n++;
+  if(HIST.fav) n++;
+  if(HIST.cat!=='all') n++;
+  return n;
+}
+function histFilterPaint(){
+  const btn=$('histFilterBtn'), badge=$('histFilterBadge'); if(!btn) return;
+  const n=histFilterCount();
+  btn.classList.toggle('on',n>0);
+  if(badge){ badge.hidden=!n; badge.textContent=String(n); }
+}
 const HIST_ALG={hilbert:'Hilbert 曲线',gilbert:'Gilbert 曲线',arnold:'Arnold 仿射',random:'随机置乱',clover:'四叶草视频'};
 function histAlgName(a){ return HIST_ALG[a]||'—'; }
 function histDayKey(t){ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -4537,6 +4624,8 @@ async function renderRecs(){
   if(all.length){badge.style.display='';badge.textContent=all.length>99?'99+':all.length;}
   else badge.style.display='none';
   const totalBytes=all.reduce((s,r)=>s+(r.sz||0),0);
+  window.__histOverview={n:all.length,bytes:totalBytes};
+  try{ if(window.storageOverviewPaint) window.storageOverviewPaint(); }catch(e){}
   const sum=$('recSum');
   if(all.length){
     sum.style.display='block'; // v80：紧凑两行——汇总信息小字在上，两个备份按钮并排在下
@@ -4552,6 +4641,7 @@ async function renderRecs(){
   $('reccount').textContent=all.length?('共 '+all.length+' 条 · '+fmtBytes(totalBytes)):'查看与还原';
   const recs=all.filter(histMatch);
   HIST.list=recs;
+  try{ histFilterPaint(); }catch(e){}
   const hc=$('histCount');
   if(hc){
     if(all.length && (String(HIST.q||'').trim() || HIST.algo!=='all' || HIST.fav || HIST.cat!=='all')){ hc.hidden=false; hc.textContent='筛选出 '+recs.length+' / '+all.length+' 条'; }
@@ -4830,6 +4920,13 @@ $('histSearch').addEventListener('input',e=>{
   clearTimeout(_histQTimer);
   _histQTimer=setTimeout(()=>{ HIST.q=v; renderRecs(); },130);
 });
+$('histFilterBtn').addEventListener('click',()=>{
+  const panel=$('histFilterPanel'), btn=$('histFilterBtn'); if(!panel) return;
+  const show=panel.hidden;
+  panel.hidden=!show;
+  if(btn) btn.setAttribute('aria-expanded',show?'true':'false');
+});
+if($('histFilterPanel') && $('histFilterPanel').hidden) $('histFilterBtn').setAttribute('aria-expanded','false');
 $('histAlgo').addEventListener('change',e=>{ HIST.algo=e.target.value||'all'; renderRecs(); });
 $('histFavBtn').addEventListener('click',()=>{ HIST.fav=!HIST.fav; histFavPaint(); renderRecs(); });
 $('histCatPick').addEventListener('click',()=>{
@@ -5834,6 +5931,8 @@ $('bHistSave').addEventListener('click',async()=>{
       b.classList.toggle('on',favHas(k,c));
     });
     const rn=(FAV.rec||[]).length, bn=FAV.bq.length, tn=FAV.tj.length, tot=rn+bn+tn;
+    window.__favOverview={rec:rn,bq:bn,tj:tn};
+    try{ if(window.storageOverviewPaint) window.storageOverviewPaint(); }catch(e){}
     const n=$('favCount'); if(n) n.textContent=tot?('已收藏 '+tot+' 项（图片 '+rn+'）'):'图片、表情包与图夹';
     const n0=$('favNmLightRec'), n1=$('favNmLight'), n2=$('favNmLightTj');
     if(n0) n0.textContent=String(rn);
@@ -5888,8 +5987,10 @@ $('bHistSave').addEventListener('click',async()=>{
       HIST.fav=true; HIST.cat='all'; HIST.algo='all'; HIST.q='';
       const hs=$('histSearch'); if(hs) hs.value='';
       const ha=$('histAlgo'); if(ha){ ha.value='all'; try{ ha.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+      if(typeof algPickPaint==='function') algPickPaint('histAlgo');
       if(typeof histFavPaint==='function') histFavPaint();
       if(typeof histCatPaint==='function') histCatPaint();
+      if(typeof histFilterPaint==='function') histFilterPaint();
       openHist();
     }catch(e){}
   }
@@ -6044,6 +6145,8 @@ $('bHistSave').addEventListener('click',async()=>{
     CS.limitMb=isFinite(lm)?lm:(CS.max<0?-1:Math.round(CS.max/1048576));
     CS.total=Number(info.total)||0;
     CS.items=items;
+    window.__cacheOverview={count:items.length,bytes:CS.total};
+    try{ if(window.storageOverviewPaint) window.storageOverviewPaint(); }catch(e){}
     const cnt=$('cacheCount'), sz=$('cacheSize');
     if(cnt) cnt.textContent=items.length?('· '+items.length+' 项'):'';
     if(sz) sz.textContent=items.length?('已占用 '+cacheFmt(CS.total)+' / '+cacheLimitFmt(CS.limitMb)+'，点此管理'):'查看已缓存的图夹与占用空间';
@@ -6546,7 +6649,14 @@ $('bHistSave').addEventListener('click',async()=>{
   function bqEnhPaint(){
     document.querySelectorAll('.enhBtn').forEach(b=>{
       b.classList.toggle('on',BQ_ENH);
-      b.innerHTML=__ic('sparkles')+(BQ_ENH?' 画质增强·开':' 画质增强');
+      if(b.classList.contains('iconbtn')){
+        b.innerHTML=__ic('sparkles');
+        b.title=(BQ_ENH?'关闭':'开启')+'本地画质增强（锐化+清晰度，不上传）';
+        b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
+        b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
+      } else {
+        b.innerHTML=__ic('sparkles')+(BQ_ENH?' 画质增强·开':' 画质增强');
+      }
     });
   }
   function bqEnhToggle(){
@@ -7040,7 +7150,7 @@ $('bHistSave').addEventListener('click',async()=>{
     const acts=$('bqLookActs');
     if(acts){
       acts.innerHTML=''; acts.appendChild(favTopBtn('bq',code));
-      const eb=document.createElement('button'); eb.className='enhBtn'; eb.type='button';
+      const eb=document.createElement('button'); eb.className='enhBtn iconbtn'; eb.type='button';
       eb.title='本地增强表情包画质（锐化+清晰度，不上传）';
       eb.addEventListener('click',e=>{ e.stopPropagation(); bqEnhToggle(); });
       acts.appendChild(eb); bqEnhPaint();
@@ -9174,6 +9284,8 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   function dislikePaintEntry(){
     const c=dmCounts(), tot=c.bq+c.tj;
+    window.__dislikeOverview={bq:c.bq,tj:c.tj,tot:tot};
+    try{ if(window.storageOverviewPaint) window.storageOverviewPaint(); }catch(e){}
     const el=$('dislikeSub');
     if(el) el.textContent=tot?('已隐藏 '+tot+' 项 · 表情包 '+c.bq+' · 图夹 '+c.tj):'管理已隐藏的表情包和图夹';
     const nb=$('dislikeNmBq'), nt=$('dislikeNmTj');
@@ -9290,6 +9402,10 @@ $('bHistSave').addEventListener('click',async()=>{
   }
   tipMoreBind('tjTipBtn','tjTipMore');
   tipMoreBind('bqTipBtn','bqTipMore');
+  tipMoreBind('cacheTipBtn','cacheTipMore');
+  tipMoreBind('mainTipBtn','mainTipMore');
+  tipMoreBind('batchTipBtn','batchTipMore');
+  tipMoreBind('videoTipBtn','videoTipMore');
 
 /* ===== v83：算法选择自绘弹层（替代原生 select 系统列表） ===== */
 const ALG_META={
