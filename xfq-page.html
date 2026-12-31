@@ -3286,7 +3286,7 @@
   <div class="subhead">
     <button class="subback" id="bqBack">‹ 返回</button>
     <div class="subtitle">表情包</div>
-    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地清晰化表情包人像（多级锐化+清晰度，不上传）" aria-label="画质增强"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
+    <div class="subactions"><button class="enhBtn" id="bqEnhBtnMain" title="本地清晰化表情包人像（降噪+局部对比度+多级锐化，不上传）" aria-label="画质增强"><svg class="icx" aria-hidden="true"><use href="#i-sparkles" xlink:href="#i-sparkles"/></svg> 增强</button><button class="subgo" id="bqCloudBtn"><svg class="icx" aria-hidden="true"><use href="#i-cloud" xlink:href="#i-cloud"/></svg> 水印墙</button></div>
   </div>
   <div class="subbody">
     <div id="bqDc">
@@ -3610,7 +3610,7 @@
       </div>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>表情包与图夹</span><i class="helpChev">▾</i></button>
       <div class="helpCard" hidden>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「增强」在本机对表情包人像做多级锐化和清晰度提升，不会上传，严重模糊/失焦无法恢复原始细节。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「增强」在本机对表情包人像做轻降噪、局部对比度/阴影提亮和多级锐化，不会上传，严重模糊/失焦无法恢复原始细节。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与同屏查看</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「同屏查看」把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接显示完整缩略图网格，多个窗格逐个排队解密；点窗格放大进入图夹查看页，点窗格标题栏可切换当前窗格，顶部「布局」可切两列网格 / 单列纵向或添加图夹，底部固定栏「保存当前 / 全部保存」按当前窗格或全部窗格保存。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
@@ -6709,7 +6709,27 @@ $('bHistSave').addEventListener('click',async()=>{
       }
     }
   }
-  /* 人像照片清晰化：在亮度通道做多级 USM（细锐化 + 中尺度清晰度）+ 轻度对比度/饱和度，
+  /* 保边轻降噪：3x3 邻域按亮度差加权平均，压掉噪点和 JPEG 压缩块，同时保留明显轮廓
+     thr 为亮度差门限，cw 为中心权重，pow>1 时进一步压低远邻权重 */
+  function bqDenoiseLuma(src,dst,w,h,thr,cw,pow){
+    for(let y=0;y<h;y++){
+      const y0=y>0?y-1:y, y1=y<h-1?y+1:y, row=y*w;
+      for(let x=0;x<w;x++){
+        const x0=x>0?x-1:x, x1=x<w-1?x+1:x, c=src[row+x];
+        let sum=c*cw, wt=cw;
+        for(let yy=y0;yy<=y1;yy++){
+          const base=yy*w;
+          for(let xx=x0;xx<=x1;xx++){
+            if(xx===x&&yy===y) continue;
+            const v=src[base+xx], diff=c-v; const ad=diff<0?-diff:diff;
+            if(ad<thr){ let k=1-ad/thr; if(pow>1) k*=k; sum+=v*k; wt+=k; }
+          }
+        }
+        dst[row+x]=sum/wt;
+      }
+    }
+  }
+  /* 人像清晰化（本地、无模型）：保边轻降噪 → 去压缩块 → 局部对比度/阴影提亮 → 多级锐化，
      加入噪声门限和最大增量限制，避免放大噪点与明显白边；纯本地 canvas，不上传、不改源图 */
   function bqEnhance(url,cb){
     if(!BQ_ENH || !url || /\.mp4(#|$)/i.test(url)){ cb(url,false); return; }
@@ -6733,20 +6753,40 @@ $('bHistSave').addEventListener('click',async()=>{
             const id=cx.getImageData(0,0,w,h), d=id.data, n=w*h;
             const Y=new Uint8ClampedArray(n);
             for(let i=0,p=0;i<n;i++,p+=4){ Y[i]=(d[p]*77+d[p+1]*150+d[p+2]*29)>>8; }
-            const tmp=new Uint8ClampedArray(n);
-            const b1=new Uint8ClampedArray(n), b2=new Uint8ClampedArray(n);
-            bqBoxBlurLuma(Y,b1,tmp,w,h,1);
-            bqBoxBlurLuma(Y,b2,tmp,w,h,4);
-            const MAXD=34, CON=1.07, SAT=1.05;
+            const tmp=new Uint8ClampedArray(n), Yd=new Uint8ClampedArray(n);
+            // 1) 三遍保边降噪：先压噪点/压缩块，后两遍进一步平滑残余颗粒（结果存回 Y，省内存）
+            bqDenoiseLuma(Y,Yd,w,h,32,1,1.5);
+            bqDenoiseLuma(Yd,tmp,w,h,26,1,1.5);
+            bqDenoiseLuma(tmp,Y,w,h,26,1,1.5);
+            // 2) 用平滑后的亮度算局部对比度 + 阴影提亮，避免把噪点当成局部对比度放大
+            const S=Yd, bBig=new Uint8ClampedArray(n);
+            bqBoxBlurLuma(Y,S,tmp,w,h,2);
+            const rBig=Math.max(8,Math.round(Math.min(w,h)/36));
+            bqBoxBlurLuma(S,bBig,tmp,w,h,rBig);
+            const Yc=new Uint8ClampedArray(n);
+            for(let i=0;i<n;i++){
+              const y=Y[i], s=S[i];
+              let ny=y+(s-bBig[i])*0.15;           // 局部对比度
+              const sh=s<115?(115-s)/115:0;
+              ny+=sh*sh*10;                        // 暗部/阴影轻提亮
+              ny=128+(ny-128)*1.02;                // 轻度整体对比度
+              Yc[i]=ny<0?0:(ny>255?255:ny);
+            }
+            // 3) 多级锐化：只拉明显轮廓，噪声残差不再放大（bBig 复用为细模糊缓冲）
+            bqBoxBlurLuma(Yc,bBig,tmp,w,h,1);
+            const b3=new Uint8ClampedArray(n);
+            bqBoxBlurLuma(Yc,b3,tmp,w,h,3);
+            const MAXD=30, SAT=1.04;
             for(let i=0,p=0;i<n;i++,p+=4){
-              const y=Y[i];
-              let edge=(y-b1[i])*0.55+(y-b2[i])*0.85;
+              const y=Yc[i];
+              let edge=(y-bBig[i])*0.55+(y-b3[i])*0.85;
               const mag=edge<0?-edge:edge;
-              if(mag<2.5) edge*=0.2; else if(mag<6) edge*=0.65; else edge*=0.95;
+              if(mag<5) edge=0; else if(mag<11) edge*=0.25; else edge*=0.85;
               if(edge>MAXD) edge=MAXD; else if(edge<-MAXD) edge=-MAXD;
-              let ny=(y-128)*CON+128+edge;
+              let ny=y+edge;
               if(ny<0) ny=0; else if(ny>255) ny=255;
-              const delta=ny-y;
+              const oy=(d[p]*77+d[p+1]*150+d[p+2]*29)>>8;
+              const delta=ny-oy;
               let r=d[p]+delta, g=d[p+1]+delta, b=d[p+2]+delta;
               const lum=0.299*r+0.587*g+0.114*b;
               r=lum+(r-lum)*SAT; g=lum+(g-lum)*SAT; b=lum+(b-lum)*SAT;
@@ -6771,12 +6811,12 @@ $('bHistSave').addEventListener('click',async()=>{
       b.classList.toggle('on',BQ_ENH);
       if(b.classList.contains('iconbtn')){
         b.innerHTML=__ic('sparkles');
-        b.title=(BQ_ENH?'关闭':'开启')+'本地清晰化（多级锐化+清晰度，不上传）';
+        b.title=(BQ_ENH?'关闭':'开启')+'本地清晰化（降噪+局部对比度+多级锐化，不上传）';
         b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
         b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       } else {
         b.innerHTML=__ic('sparkles')+(BQ_ENH?' 增强·开':' 增强');
-        b.title=(BQ_ENH?'已开启':'开启')+'本地清晰化（多级锐化+清晰度，不上传）';
+        b.title=(BQ_ENH?'已开启':'开启')+'本地清晰化（降噪+局部对比度+多级锐化，不上传）';
         b.setAttribute('aria-label',BQ_ENH?'画质增强已开启':'画质增强');
         b.setAttribute('aria-pressed',BQ_ENH?'true':'false');
       }
@@ -7274,7 +7314,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(acts){
       acts.innerHTML=''; acts.appendChild(favTopBtn('bq',code));
       const eb=document.createElement('button'); eb.className='enhBtn iconbtn'; eb.type='button';
-      eb.title='本地清晰化表情包人像（多级锐化+清晰度，不上传）';
+      eb.title='本地清晰化表情包人像（降噪+局部对比度+多级锐化，不上传）';
       eb.addEventListener('click',e=>{ e.stopPropagation(); bqEnhToggle(); });
       acts.appendChild(eb); bqEnhPaint();
     }
