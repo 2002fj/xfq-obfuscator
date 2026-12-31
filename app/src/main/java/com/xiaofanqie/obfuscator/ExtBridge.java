@@ -158,8 +158,10 @@ public class ExtBridge {
     private String[] gGet(String path) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(G_API + path + "?access_token=" + G_TOKEN + "&r=" + System.currentTimeMillis()).openConnection();
+            // Gitee 会对 URL 查询串里的 access_token 触发 429 拦截，改为请求头鉴权
+            conn = (HttpURLConnection) new URL(G_API + path + "?r=" + System.currentTimeMillis()).openConnection();
             conn.setRequestMethod("GET");
+            conn.setRequestProperty("Authorization", "token " + G_TOKEN);
             conn.setRequestProperty("Cache-Control", "no-cache");
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(20000);
@@ -189,16 +191,16 @@ public class ExtBridge {
         HttpURLConnection conn = null;
         try {
             String b64 = Base64.encodeToString(content.getBytes("UTF-8"), Base64.NO_WRAP);
-            StringBuilder body = new StringBuilder("access_token=").append(URLEncoder.encode(G_TOKEN, "UTF-8"));
-            body.append("&content=").append(URLEncoder.encode(b64, "UTF-8")).append("&message=upd");
+            StringBuilder body = new StringBuilder("content=").append(URLEncoder.encode(b64, "UTF-8")).append("&message=upd");
             boolean create = sha == null || sha.length() == 0;
             if (!create) body.append("&sha=").append(URLEncoder.encode(sha, "UTF-8"));
             byte[] bytes = body.toString().getBytes("UTF-8");
-            conn = (HttpURLConnection) new URL(G_API + path + "?access_token=" + G_TOKEN).openConnection();
+            conn = (HttpURLConnection) new URL(G_API + path).openConnection();
             conn.setRequestMethod(create ? "POST" : "PUT");
             conn.setDoOutput(true);
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(20000);
+            conn.setRequestProperty("Authorization", "token " + G_TOKEN);
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
             conn.setFixedLengthStreamingMode(bytes.length);
             OutputStream os = conn.getOutputStream();
