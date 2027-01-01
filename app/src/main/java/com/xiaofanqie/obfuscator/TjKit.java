@@ -300,7 +300,8 @@ public final class TjKit {
         String pre = "c" + ck + "_";
         for (File f : fs) {
             String n = f.getName();
-            if (n.startsWith(pre) || n.startsWith(".part_" + ck + "_") || n.equals("m_" + ck + ".txt")) {
+            if (n.startsWith(pre) || n.startsWith(".part_" + ck + "_") || n.equals("m_" + ck + ".txt")
+                    || n.equals("t_" + ck + ".txt")) {
                 try { f.delete(); } catch (Throwable ignore) {}
             }
         }
@@ -378,6 +379,10 @@ public final class TjKit {
                 fout.close(); fin.close();
                 try { tmp.delete(); } catch (Throwable ignore) {}
             }
+            /* 单独记录缓存入库时间：元文件 mtime 会被查看操作刷新给 LRU 用，不能当缓存时间展示 */
+            File ts = new File(dir, "t_" + ck + ".txt");
+            FileOutputStream tos = new FileOutputStream(ts);
+            try { tos.write(String.valueOf(System.currentTimeMillis()).getBytes("UTF-8")); } finally { try { tos.close(); } catch (Throwable ignore) {} }
         } catch (Throwable ignore) {}
     }
     static void cacheCleanLru(File dir, String keepKey) {
@@ -428,6 +433,7 @@ public final class TjKit {
                 } else {
                     for (String id : ids) { try { new File(dir, id).delete(); } catch (Throwable ignore) {} }
                     try { m.delete(); } catch (Throwable ignore) {}
+                    try { new File(dir, "t_" + ck + ".txt").delete(); } catch (Throwable ignore) {}
                 }
             }
             long cutoff = System.currentTimeMillis() - 86400000L;
@@ -441,10 +447,12 @@ public final class TjKit {
         } catch (Throwable ignore) {}
     }
 
-    /* 返回已缓存图夹清单（JSON）：按 LRU 最近使用排序，含文件数、占用字节、缓存时间、原链接 */
+    /* 返回已缓存图夹清单（JSON）：按缓存时间倒序，含文件数、占用字节、缓存时间、原链接。
+       查看缓存时仍会 touch 元文件 mtime 供 LRU 清理使用，但列表顺序和 time 字段只认缓存时间。 */
     static String cacheList(File dir) {
         long total = 0L;
         ArrayList<String> items = new ArrayList<String>();
+        ArrayList<Long> itemTimes = new ArrayList<Long>();
         try {
             if (dir != null && dir.exists()) {
                 File[] fs = dir.listFiles();
@@ -454,16 +462,21 @@ public final class TjKit {
                         String n = f.getName();
                         if (n.startsWith("m_") && n.endsWith(".txt") && f.isFile()) metas.add(f);
                     }
-                    java.util.Collections.sort(metas, new Comparator<File>() {
-                        @Override public int compare(File a, File b) {
-                            long x = a.lastModified(), y = b.lastModified();
-                            return x == y ? 0 : (x < y ? 1 : -1);
-                        }
-                    });
                     for (File m : metas) {
                         String fn = m.getName();
                         String ck = fn.substring(2, fn.length() - 4);
                         String url = "";
+                        long cacheAt = 0L;
+                        File tFile = new File(dir, "t_" + ck + ".txt");
+                        if (tFile.exists() && tFile.isFile()) {
+                            try {
+                                byte[] tb = new byte[(int) Math.min(64L, tFile.length())];
+                                FileInputStream tin = new FileInputStream(tFile);
+                                try { int tn = tin.read(tb); if (tn > 0) cacheAt = Long.parseLong(new String(tb, 0, tn, "UTF-8").trim()); }
+                                finally { try { tin.close(); } catch (Throwable ignore) {} }
+                            } catch (Throwable ignore) {}
+                            if (cacheAt <= 0L) cacheAt = tFile.lastModified();
+                        }
                         ArrayList<String> names = new ArrayList<String>();
                         long gsz = 0L;
                         try {
@@ -482,12 +495,17 @@ public final class TjKit {
                                         try { names.add(new String(Base64.decode(pp[0], Base64.DEFAULT), "UTF-8")); }
                                         catch (Throwable ignore) {}
                                         File f = new File(dir, pp[2]);
-                                        if (f.exists()) gsz += f.length();
+                                        if (f.exists()) {
+                                            gsz += f.length();
+                                            /* 旧版 v1 元文件没有缓存时间：用缓存文件下载时间兜底，不再用被查看刷新的元文件 mtime */
+                                            if (cacheAt <= 0L && f.lastModified() > cacheAt) cacheAt = f.lastModified();
+                                        }
                                     }
                                 }
                             } finally { try { in.close(); } catch (Throwable ignore) {} }
                         } catch (Throwable ignore) {}
                         if (names.isEmpty()) continue;
+                        if (cacheAt <= 0L) cacheAt = m.lastModified();
                         total += gsz;
                         String title = names.get(0);
                         for (int i = 0; i < names.size(); i++) {
@@ -499,8 +517,22 @@ public final class TjKit {
                         }
                         items.add("{\"ck\":" + q(ck) + ",\"url\":" + q(url) + ",\"name\":" + q(title)
                                 + ",\"size\":" + gsz + ",\"count\":" + names.size()
-                                + ",\"time\":" + m.lastModified() + "}");
+                                + ",\"time\":" + cacheAt + "}");
+                        itemTimes.add(cacheAt);
                     }
+                    /* 按缓存时间倒序（最新缓存的排最前） */
+                    Integer[] order = new Integer[items.size()];
+                    for (int i = 0; i < order.length; i++) order[i] = i;
+                    final ArrayList<Long> sortTimes = itemTimes;
+                    Arrays.sort(order, new Comparator<Integer>() {
+                        @Override public int compare(Integer a, Integer b) {
+                            long x = sortTimes.get(a), y = sortTimes.get(b);
+                            return x == y ? 0 : (x < y ? 1 : -1);
+                        }
+                    });
+                    ArrayList<String> sorted = new ArrayList<String>(items.size());
+                    for (int i = 0; i < order.length; i++) sorted.add(items.get(order[i]));
+                    items = sorted;
                 }
             }
         } catch (Throwable ignore) {}
@@ -529,7 +561,7 @@ public final class TjKit {
                     cks.add(n.substring(2, n.length() - 4));
                 }
                 if (f.isFile() && (n.startsWith("c") || n.startsWith("fj") || n.startsWith("hid")
-                        || n.startsWith(".part_") || n.startsWith("m_") || n.endsWith(".len"))) {
+                        || n.startsWith(".part_") || n.startsWith("m_") || n.startsWith("t_") || n.endsWith(".len"))) {
                     freed += sizeOf(f);
                 }
             }
@@ -539,7 +571,7 @@ public final class TjKit {
                 for (File f : fs) {
                     String n = f.getName();
                     if (f.isFile() && (n.startsWith("c") || n.startsWith("fj") || n.startsWith("hid")
-                            || n.startsWith(".part_") || n.startsWith("m_") || n.endsWith(".len"))) {
+                            || n.startsWith(".part_") || n.startsWith("m_") || n.startsWith("t_") || n.endsWith(".len"))) {
                         deleteTree(f);
                     }
                 }
