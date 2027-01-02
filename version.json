@@ -1,12 +1,12 @@
 {
   "appId": "com.xiaofanqie.obfuscator",
-  "versionCode": 85,
-  "versionName": "5.10.13",
-  "changelog": "1. 图夹查看页中已缓存的图夹，右上角按钮改为「删除缓存」，点两次确认后可删除本机缓存并退出查看。\n2. 删除后同步刷新图夹缓存列表与占用；刚转存缓存的图夹也可直接在查看页删除。\n3. 多窗口打开的已缓存图夹删除缓存后同步关闭对应窗格，并更新相关说明文案。",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.13.apk",
+  "versionCode": 86,
+  "versionName": "5.10.14",
+  "changelog": "1. 修复单图/批量还原后画质变糊：取消 3200px + JPEG 95 有损中转，改为原生按原图分辨率无损处理、保存与分享（最高支持 5200px / 2100 万像素）。\n2. 原生像素置换改为原地算法并开启大内存模式，降低大图处理内存占用；批量导入同步提升到原图级分辨率，历史记录无损快照清晰度提升。\n3. 兼容旧缓存页面与旧版 APK，页面热更新后自动启用新的原图画质通道。",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.14.apk",
   "size": 614383,
   "apkSha256": "0a2a518d4dc226022c06db9aaa2fe74325aa562b0bb11ccc705a5b4cd23b1e05",
-  "pageVersion": 118,
+  "pageVersion": 119,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "eea226a9580aaef461b59d4037df8812"
+  "pageMd5": "d0b60e00ad162c8f3e465d5c37156b38"
 }

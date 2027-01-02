@@ -3866,6 +3866,9 @@ let orig=null;
 let resCv=null; // v86：处理结果离屏快照，供「处理结果 / 原图」来回切换与保存/分享使用
 let lastRec=null; // v99：最近一次处理参数，关闭自动保存后供「存入历史记录」使用
 let lastRecSaved=false; // v99：最近一次处理结果是否已写入历史记录
+let nativeSingle=false; // v119：APK 单图原图分辨率原生通道
+let nativeW=0,nativeH=0; // 原生通道下原图真实宽高
+let nativeLastBlob=null; // 原生通道下最近一次处理结果的无损 PNG Blob（供手动存入历史）
 let curTab='r';
 let _statusHideT=0;
 function status(t,ok){
@@ -3904,9 +3907,15 @@ function showTabImage(t){
     draw(orig);
   }
 }
-function load(data,name,size,cb){
+function load(data,name,size,cb,native){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const vt=$('viewTabs');if(vt)vt.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='图片预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{
+    orig=im;
+    nativeSingle=!!native;
+    nativeW=native?(Number(native.w)||im.width):im.width;
+    nativeH=native?(Number(native.h)||im.height):im.height;
+    nativeLastBlob=null;
+    $('fname').textContent=name||'图片';$('finf').textContent=nativeW+' × '+nativeH+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const vt=$('viewTabs');if(vt)vt.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='图片预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
@@ -4350,6 +4359,15 @@ function openMainPreview(){
 $('cv').addEventListener('click',openMainPreview);
 $('btnPreview').addEventListener('click',openMainPreview);
 window.onNativePick=d=>load(d,'相册图片',null);
+// v119：APK 单图原图分辨率原生通道（旧 APK 不会调用这两个回调，仍走 onNativePick 兼容）
+window.onNativeSinglePickStart=()=>{ $('loading').classList.add('on'); status('正在按原图分辨率读取…'); };
+window.onNativeSinglePick=o=>{
+  $('loading').classList.remove('on');
+  if(!o || !o.ok){ status('读取图片失败'+(o&&o.msg?'：'+o.msg:'')); return; }
+  if(!o.prev){ status('读取图片失败'); return; }
+  load(o.prev, o.name||'相册图片', null, null, {w:o.w, h:o.h});
+  status('已按原图载入 · '+o.w+' × '+o.h, true);
+};
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
 $('drop').addEventListener('dragover',e=>e.preventDefault());
 $('drop').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])loadFile(e.target.files[0]);});
@@ -4362,9 +4380,47 @@ function process(dec){
   $('loading').classList.add('on');actions(false);
   setTimeout(()=>{
     try{
+      if(nativeSingle && window.Android && window.Android.processSingleNative){
+        const raw=window.Android.processSingleNative(dec?1:0,algo,seed);
+        const o=JSON.parse(raw||'{}');
+        if(!o || !o.ok) throw new Error((o&&o.msg)||'处理失败');
+        if(!o.prev) throw new Error('结果预览生成失败');
+        const im=new Image();
+        im.onload=()=>{
+          try{
+            cv.width=im.width;cv.height=im.height;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(im,0,0);show();
+            snapResult();setTab('r');
+            if(o.w) nativeW=o.w; if(o.h) nativeH=o.h;
+            const fi=$('finf'); if(fi) fi.textContent=nativeW+' × '+nativeH;
+            const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
+            const meta={algo,seed,dec};
+            lastRec=meta; lastRecSaved=false;
+            let blob=null;
+            try{ if(o.full) blob=dataURLtoBlob(o.full); }catch(e){}
+            nativeLastBlob=blob;
+            if(histAutoSave){
+              lastRecSaved=true;
+              if(!blob){ lastRecSaved=false; status('历史记录保存失败：缺少结果数据'); }
+              else addRecord(algo,seed,dec,blob,thumbFromCanvas(cv,150)).then(ok=>{
+                if(!ok && lastRec===meta){ lastRecSaved=false; updateHistSaveBtn(); }
+                else if(ok && lastRec===meta){ nativeLastBlob=null; }
+              });
+              status((dec?'还原':'混淆')+'完成 · '+label+' · 已自动存入历史',true);
+            }else{
+              status((dec?'还原':'混淆')+'完成 · '+label+' · 未存入历史',true);
+            }
+            updateHistSaveBtn();
+          }catch(e){status('处理失败：'+e.message);}
+          finally{$('loading').classList.remove('on');actions(true);setTimeout(topSmooth,120);}
+        };
+        im.onerror=()=>{$('loading').classList.remove('on');actions(true);status('处理失败：结果预览加载失败');};
+        im.src=o.prev;
+        return;
+      }
       const w=cv.width,h=cv.height,d=ctx.getImageData(0,0,w,h);
       d.data.set(doScramble(d.data,w,h,dec,algo,seed));ctx.putImageData(d,0,0);
       snapResult();setTab('r'); // v86：保存结果快照并回到「处理结果」标签
+      nativeLastBlob=null;
       const label={hilbert:'Hilbert',gilbert:'Gilbert',arnold:'Arnold',random:'随机'}[algo];
       const meta={algo,seed,dec};
       lastRec=meta; lastRecSaved=false;
@@ -4378,16 +4434,25 @@ function process(dec){
         status((dec?'还原':'混淆')+'完成 · '+label+' · 未存入历史',true);
       }
       updateHistSaveBtn();
-    }catch(e){status('处理失败：'+e.message);}
+    }catch(e){$('loading').classList.remove('on');actions(true);status('处理失败：'+e.message);}
     finally{$('loading').classList.remove('on');actions(true);setTimeout(topSmooth,120);}
   },40);
 }
 $('enc').addEventListener('click',()=>process(false));
 $('dec').addEventListener('click',()=>process(true));
-$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');lastRec=null;lastRecSaved=false;updateHistSaveBtn();status('已还原为原图',true);}});
+$('reset').addEventListener('click',()=>{
+  if(!orig)return;
+  if(nativeSingle && window.Android && window.Android.resetSingleNative){ try{window.Android.resetSingleNative();}catch(e){} }
+  nativeLastBlob=null;
+  draw(orig);snapResult();setTab('r');lastRec=null;lastRecSaved=false;
+  if(nativeSingle){ const fi=$('finf'); if(fi) fi.textContent=nativeW+' × '+nativeH; }
+  updateHistSaveBtn();status('已还原为原图',true);
+});
 /* v85：清空当前图片，回到初始「点击选择图片」空态（与「重置为原图」不同） */
 function clearImage(){
   if($('loading')&&$('loading').classList.contains('on')) return;
+  if(window.Android && window.Android.clearSingleNative){ try{window.Android.clearSingleNative();}catch(e){} }
+  nativeSingle=false;nativeW=0;nativeH=0;nativeLastBlob=null;
   orig=null;
   lastRec=null;lastRecSaved=false;updateHistSaveBtn();
   freeResult();
@@ -4434,11 +4499,18 @@ function shareImageData(data,ext){
   tip('当前版本不支持分享，请先更新 APP'); return false;
 }
 $('save').addEventListener('click',()=>{
-  const d=resultImageData(),png=d.ext==='png',data=d.data;
+  const png=$('fmt').value==='png';
+  if(nativeSingle && window.Android && window.Android.saveSingleToGallery){
+    try{ status('正在按原图分辨率保存…',true); window.Android.saveSingleToGallery(png?'png':'jpg'); return; }catch(e){}
+  }
+  const d=resultImageData(),data=d.data;
   if(window.Android&&window.Android.saveImage){try{window.Android.saveImage(data,png?'png':'jpg');status('已请求保存到相册',true);return;}catch(e){}}
   const a=document.createElement('a');a.href=data;a.download='xiaofanqie.'+(png?'png':'jpg');a.click();status('已保存',true);
 });
 $('shareRes').addEventListener('click',()=>{
+  if(nativeSingle && window.Android && window.Android.shareSingle){
+    try{ status('已打开系统分享',true); window.Android.shareSingle($('fmt').value==='png'?'png':'jpg'); return; }catch(e){}
+  }
   const d=resultImageData();
   shareImageData(d.data,d.ext);
 });
@@ -4447,9 +4519,15 @@ $('histSave').addEventListener('click',async()=>{
   if(!resCv||!resCv.width||!resCv.height){ status('请先处理图片'); return; }
   const meta=lastRec,btn=$('histSave');
   if(btn) btn.disabled=true;
-  const ok=await addRecordCanvas(meta.algo,meta.seed,meta.dec,resCv);
+  let ok=false;
+  if(nativeSingle){
+    if(!nativeLastBlob){ status('保存记录失败：缺少结果数据'); if(btn) btn.disabled=false; return; }
+    ok=await addRecord(meta.algo,meta.seed,meta.dec,nativeLastBlob,thumbFromCanvas(resCv,150));
+  }else{
+    ok=await addRecordCanvas(meta.algo,meta.seed,meta.dec,resCv);
+  }
   if(ok && lastRec===meta){
-    lastRecSaved=true; updateHistSaveBtn(); status('已存入历史记录',true);
+    lastRecSaved=true; if(nativeSingle) nativeLastBlob=null; updateHistSaveBtn(); status('已存入历史记录',true);
   }else if(btn){ btn.disabled=false; }
 });
 window.shareImageData=shareImageData;
