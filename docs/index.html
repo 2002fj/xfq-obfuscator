@@ -5610,13 +5610,15 @@ paintAutoSave(); // v99：同步历史记录页自动保存开关初始状态
    浏览器降级：直接用内存 dataURL 走 JS 算法。返回 {tb, full, w, h, out?}。 */
 function processOne(it,dec,algo,seed,fromOriginal){
   return new Promise((resolve)=>{
-    const native = HAS_NATIVE() && it.idx!=null && !!window.Android.processBatchNative;
+    const native = HAS_NATIVE() && it.idx!=null && !!(window.Android.processBatchNativeV2 || window.Android.processBatchNative);
     // 还原优先基于已有结果(out)，实现"混淆后可就地还原"；导入外部混淆图时无结果则用原图
     const useOut = !fromOriginal && dec && !!it.hasResult;
     if(native){
       try{
         // dec 以 int(0/1) 传入，避免 boolean 跨 JS 桥转换异常
-        const raw=window.Android.processBatchNative(it.idx,useOut?1:0,dec?1:0,algo,seed);
+        const raw=(window.Android.processBatchNativeV2
+          ? window.Android.processBatchNativeV2(it.idx,useOut?1:0,dec?1:0,algo,seed,histAutoSave?1:0)
+          : window.Android.processBatchNative(it.idx,useOut?1:0,dec?1:0,algo,seed));
         if(!raw){resolve({error:'原生未返回结果'});return;}
         const o=JSON.parse(raw);
         if(!o.ok){resolve({error:o.msg||'处理失败'});return;}
@@ -5774,20 +5776,34 @@ $('bHistSave').addEventListener('click',async()=>{
     recChunk=[];recItems=[];
   }
   for(const it of items){
-    let data=null;
-    if(native&&it.idx!=null&&window.Android.loadBatchImage){
-      try{ data=window.Android.loadBatchImage(it.idx,1); }catch(e){}
+    let data=null, handled=false;
+    if(native&&it.idx!=null&&window.Android.batchHistorySnapshot){
+      try{
+        const sr=JSON.parse(window.Android.batchHistorySnapshot(it.idx)||'{}');
+        if(sr&&sr.ok&&sr.full){
+          const m=it.recMeta;
+          recChunk.push({algo:m.algo,seed:m.seed,dec:m.dec,t:m.t,full:dataURLtoBlob(sr.full),tb:it.thumb,batch:true});
+          recItems.push(it);
+          handled=true;
+          if(recChunk.length>=5) await flush();
+        }
+      }catch(e){}
     }
-    if(!data) data=it.out||it.src||'';
-    if(data){
-      const r=await recordFromImageDataUrl(data);
-      if(!r.error){
-        const m=it.recMeta;
-        recChunk.push({algo:m.algo,seed:m.seed,dec:m.dec,t:m.t,full:r.blob,tb:r.tb||it.thumb,batch:true});
-        recItems.push(it);
-        if(recChunk.length>=5) await flush();
-      }else{ fail++; if(!firstErr)firstErr=r.error; }
-    }else{ fail++; if(!firstErr)firstErr='读取结果失败'; }
+    if(!handled){
+      if(native&&it.idx!=null&&window.Android.loadBatchImage){
+        try{ data=window.Android.loadBatchImage(it.idx,1); }catch(e){}
+      }
+      if(!data) data=it.out||it.src||'';
+      if(data){
+        const r=await recordFromImageDataUrl(data);
+        if(!r.error){
+          const m=it.recMeta;
+          recChunk.push({algo:m.algo,seed:m.seed,dec:m.dec,t:m.t,full:r.blob,tb:r.tb||it.thumb,batch:true});
+          recItems.push(it);
+          if(recChunk.length>=5) await flush();
+        }else{ fail++; if(!firstErr)firstErr=r.error; }
+      }else{ fail++; if(!firstErr)firstErr='读取结果失败'; }
+    }
     done++;
     $('bar').style.width=Math.round(done/items.length*100)+'%';
     $('bstat').textContent='存入历史 '+done+'/'+items.length;
