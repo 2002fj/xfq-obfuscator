@@ -1656,7 +1656,7 @@
   html.glass .modal{background:rgba(45,35,70,.36);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   html.glass .loading{background:rgba(245,244,250,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
   /* ===== v69：顶部重做（玻璃品牌栏）+ 固定舞台槽位（选图前后不跳动） ===== */
-  :root{--slotH:clamp(220px,34vh,296px)}
+  :root{--slotH:clamp(250px,38vh,352px)}
   .slot{position:relative;height:var(--slotH)}
   #vSlot{height:clamp(250px,34vh,292px)}
   #bSlot{height:clamp(220px,34vh,296px)}
@@ -1692,13 +1692,14 @@
   #preview{height:100%;min-height:0;margin-top:0}
   #preview .stage{position:relative;height:100%;min-height:0;display:block;overflow:hidden;padding:0}
   #preview .stage canvas.show{position:absolute;inset:10px;margin:auto;max-width:calc(100% - 20px);max-height:calc(100% - 20px);width:auto;height:auto}
-  #resOps{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-  #resOps .prevrow{margin-bottom:6px}
-  #resOps .prevrow .tabs{margin-bottom:0}
-  #resOps .pacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  #resOps .pacts .btn{padding:9px 8px;font-size:13.5px}
-  html.glass #resOps{border-top-color:rgba(255,255,255,.55)}
-  html.dark #resOps{border-top-color:var(--line)}
+  #viewTabs{margin-top:10px}
+  #viewTabs[hidden]{display:none!important}
+  #viewTabs .tabs{margin-bottom:0}
+  #resOps .savebar{display:flex;gap:8px;align-items:stretch}
+  #resOps .savebar .fmtMini.fmtpick{width:94px;min-height:44px;padding:0 6px 0 9px;border-radius:13px}
+  #resOps .savebar .btn{flex:1 1 auto;min-width:0;padding:12px 6px;font-size:13px;white-space:nowrap}
+  #resOps .savebar #shareRes{flex:0 0 88px}
+  #resOps #histSave{margin-top:10px}
   /* 批量页：队列区固定高度、内部滚动 */
   #bBody{height:100%;min-height:0;display:flex;flex-direction:column}
   /* v79：grid-auto-rows:max-content 修复多行时隐式行被压到 8px、缩略图互相叠压的问题；
@@ -1707,6 +1708,9 @@
   /* v79：还有更多行未露出时，网格底边淡出 14px 作为可滚动提示（滚到底自动消失） */
   #bBody .bgrid.hasmore{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent)}
   #bBody .bfoot{flex:none;margin-top:10px}
+  #bSaveCard[hidden]{display:none!important}
+  #bSaveCard .bfoot{margin-top:0}
+  #bSaveCard .bhistbar{margin-top:10px}
   /* 视频页：预览卡填满槽位 */
   #vSlot #vresultCard{display:flex;flex-direction:column;height:100%;min-height:0;margin-top:0}
   #vSlot #vresultCard .vrinfo{flex:none;padding:8px 10px;font-size:11.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -2012,7 +2016,9 @@
   .procb.btn:active{transform:scale(.96)}
   .procbar.two .procb.btn{min-height:58px;font-size:12.5px}
   .procbar.two .procb.btn .icx{width:21px;height:21px}
-  .algocard>.algpick{margin-top:12px}
+  .algocard>.algpick{margin-top:0}
+  .algocard>.seedrow{margin-top:10px}
+  .algocard>.procbar{margin-top:12px}
   .algocard>.bprogress{margin-top:12px}
   .algocard>.bstat{margin-top:6px}
   /* ---------- 进度条 / 状态文字 ---------- */
@@ -2902,36 +2908,37 @@
           </div>
         </div>
       </div>
-      <div id="resOps" hidden>
-        <div class="prevrow">
-          <div class="tabs">
-            <button class="tab on" data-t="r">处理结果</button>
-            <button class="tab" data-t="o">原图</button>
-          </div>
-          <button type="button" class="fmtMini fmtpick" id="fmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <input type="hidden" id="fmt" value="png">
+      <div id="viewTabs" hidden>
+        <div class="tabs">
+          <button class="tab on" data-t="r">处理结果</button>
+          <button class="tab" data-t="o">原图</button>
         </div>
-        <div class="pacts">
-          <button class="btn green" id="save" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 保存到相册</button>
-          <button class="btn ghost" id="shareRes" disabled><svg class="icx" aria-hidden="true"><use href="#i-share" xlink:href="#i-share"/></svg> 分享</button>
-        </div>
-        <button class="btn pink full" id="histSave" hidden disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button>
       </div>
     </div>
 
     <div class="card algocard">
-      <div class="procbar" role="group" aria-label="图片处理操作">
-        <button type="button" class="btn ghost procb" id="btnPreview" disabled><svg class="icx" aria-hidden="true"><use href="#i-scan" xlink:href="#i-scan"/></svg><span>预览</span></button>
-        <button type="button" class="btn orange procb" id="enc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg><span>混淆</span></button>
-        <button type="button" class="btn pink procb" id="dec" disabled><svg class="icx" aria-hidden="true"><use href="#i-swap" xlink:href="#i-swap"/></svg><span>解混淆</span></button>
-        <button type="button" class="btn ghost procb" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg><span>还原</span></button>
-      </div>
       <input type="hidden" id="algo" value="hilbert">
       <button type="button" class="algpick" id="algoPick" aria-haspopup="listbox" aria-expanded="false" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="seedrow">
         <label class="fld">种子密钥</label>
         <input type="text" id="seed" value="2024" inputmode="numeric">
       </div>
+      <div class="procbar" role="group" aria-label="图片处理操作">
+        <button type="button" class="btn ghost procb" id="btnPreview" disabled><svg class="icx" aria-hidden="true"><use href="#i-scan" xlink:href="#i-scan"/></svg><span>预览</span></button>
+        <button type="button" class="btn orange procb" id="enc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg><span>混淆</span></button>
+        <button type="button" class="btn pink procb" id="dec" disabled><svg class="icx" aria-hidden="true"><use href="#i-swap" xlink:href="#i-swap"/></svg><span>解混淆</span></button>
+        <button type="button" class="btn ghost procb" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg><span>还原</span></button>
+      </div>
+    </div>
+
+    <div class="card" id="resOps" hidden>
+      <div class="savebar">
+        <button type="button" class="fmtMini fmtpick" id="fmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <input type="hidden" id="fmt" value="png">
+        <button class="btn green" id="save" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> 保存到相册</button>
+        <button class="btn ghost" id="shareRes" disabled><svg class="icx" aria-hidden="true"><use href="#i-share" xlink:href="#i-share"/></svg> 分享</button>
+      </div>
+      <button class="btn pink full" id="histSave" hidden disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button>
     </div>
   </div>
 </div>
@@ -2952,29 +2959,32 @@
         </div>
         <div id="bBody" hidden>
           <div class="bgrid" id="bgrid" hidden></div>
-          <div class="bfoot" id="bfoot" hidden>
-            <button type="button" class="fmtMini fmtpick" id="bfmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-            <input type="hidden" id="bfmt" value="png">
-            <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> <span id="bsaveTxt">全部保存到相册</span></button>
-          </div>
-          <div class="bhistbar" id="bHistBar" hidden><button class="btn pink full" id="bHistSave" disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button></div>
         </div>
       </div>
     </div>
 
     <div class="card algocard">
-      <div class="procbar two" role="group" aria-label="批量处理操作">
-        <button class="btn orange procb" id="benc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg><span>批量混淆</span></button>
-        <button class="btn pink procb" id="bdec" disabled><svg class="icx" aria-hidden="true"><use href="#i-swap" xlink:href="#i-swap"/></svg><span>批量还原</span></button>
-      </div>
-      <div class="bprogress"><i id="bar"></i></div>
-      <div class="bstat" id="bstat">等待操作</div>
       <input type="hidden" id="balgo" value="hilbert">
       <button type="button" class="algpick" id="balgoPick" aria-haspopup="listbox" aria-expanded="false" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="bseedrow">
         <label class="fld">种子密钥</label>
         <input type="text" id="bseed" value="2024" inputmode="numeric">
       </div>
+      <div class="procbar two" role="group" aria-label="批量处理操作">
+        <button class="btn orange procb" id="benc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg><span>批量混淆</span></button>
+        <button class="btn pink procb" id="bdec" disabled><svg class="icx" aria-hidden="true"><use href="#i-swap" xlink:href="#i-swap"/></svg><span>批量还原</span></button>
+      </div>
+      <div class="bprogress"><i id="bar"></i></div>
+      <div class="bstat" id="bstat">等待操作</div>
+    </div>
+
+    <div class="card" id="bSaveCard" hidden>
+      <div class="bfoot" id="bfoot" hidden>
+        <button type="button" class="fmtMini fmtpick" id="bfmtPick" title="保存格式：PNG 无损可完美还原，JPEG 体积小但有损" aria-label="保存格式" aria-haspopup="listbox" aria-expanded="false"><span class="fmtTxt">PNG 无损</span><svg class="fmtCar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <input type="hidden" id="bfmt" value="png">
+        <button class="btn green" id="bsave" disabled><svg class="icx" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg> <span id="bsaveTxt">全部保存到相册</span></button>
+      </div>
+      <div class="bhistbar" id="bHistBar" hidden><button class="btn pink full" id="bHistSave" disabled><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg> 存入历史记录</button></div>
     </div>
   </div>
 </div>
@@ -3890,7 +3900,7 @@ function showTabImage(t){
 }
 function load(data,name,size,cb){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='图片预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const vt=$('viewTabs');if(vt)vt.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='图片预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
@@ -4377,6 +4387,7 @@ function clearImage(){
   freeResult();
   try{ $('file').value=''; }catch(e){}
   const ro=$('resOps'); if(ro) ro.hidden=true;
+  const vt=$('viewTabs'); if(vt) vt.hidden=true;
   const pv=$('preview'); if(pv) pv.hidden=true;
   const dr=$('drop'); if(dr) dr.hidden=false;
   const cg=$('chgImg'); if(cg) cg.hidden=true;
@@ -5327,9 +5338,10 @@ function bRender(){
   const bb=$('bBody'); if(bb) bb.hidden=!has;
   const ba=$('bAdd'); if(ba){ ba.hidden=!has; ba.disabled=batchBusy||full; ba.textContent=full?'已达上限':'+ 添加'; }
   const clr=$('bclear'); if(clr) clr.disabled=batchBusy||!has;
-  const grid=$('bgrid'), foot=$('bfoot');
+  const grid=$('bgrid'), foot=$('bfoot'), sc=$('bSaveCard');
   if(grid) grid.hidden=!has;
   if(foot) foot.hidden=!has;
+  if(sc) sc.hidden=!has;
   const bt=$('bTitle'); if(bt) bt.textContent=has?'已选图片':'选择图片';
   bFitGrid();
   if(!has){grid.innerHTML='';return;}

@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 85,
   "versionName": "5.10.13",
-  "changelog": "1. 处理页操作栏改回原有蓝紫渐变主题，并上移到算法选择之前；预览、混淆、解混淆、还原保持单排紧凑布局。\n2. 批量页、视频页同步精简标题与说明文字，操作按钮统一为同一套主题单排样式，预览区域同步放大。\n3. 帮助说明与页面标题文案同步更新。",
+  "changelog": "1. 处理页调整为「预览 → 算法与操作 → 保存分享」布局，预览区放大，「处理结果 / 原图」切换保留在预览卡内。\n2. 保存格式、保存到相册、分享合并为底部独立保存栏，「存入历史记录」也移到此处。\n3. 批量页同步调整：算法选择在上、批量操作为中、全部保存与存入历史记录在底部，减少操作区遮挡。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.13.apk",
   "size": 614383,
   "apkSha256": "0a2a518d4dc226022c06db9aaa2fe74325aa562b0bb11ccc705a5b4cd23b1e05",
-  "pageVersion": 116,
+  "pageVersion": 117,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "52062080e473af9e68ddea55669da1fc"
+  "pageMd5": "cb3575b7d82ba094eb3d3045d9f33142"
 }
