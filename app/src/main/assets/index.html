@@ -773,6 +773,12 @@
   #tjCacheBtn{white-space:nowrap;padding:8px 9px}
   #tjCacheBtn.saved{color:#16a34a;border-color:#16a34a}
   html.dark #tjCacheBtn.saved{color:#4ade80;border-color:#4ade80}
+  #tjCacheBtn.del{color:#e05050;border-color:#ffd6d6;background:#fff}
+  #tjCacheBtn.del.arm{background:#e05050;border-color:#e05050;color:#fff}
+  html.dark #tjCacheBtn.del{color:#f87171;border-color:#3a2430;background:#1b2337}
+  html.dark #tjCacheBtn.del.arm{background:#e05050;border-color:#e05050;color:#fff}
+  html.glass #tjCacheBtn.del{background:rgba(255,255,255,.62);border-color:#ffd6d6;color:#e05050}
+  html.glass #tjCacheBtn.del.arm{background:#e05050;border-color:#e05050;color:#fff}
   #tjDislike,#bqLookDislike{color:#e05050;border-color:#ffd6d6}
   #tjDislike.on,#bqLookDislike.on{background:#fff1f2;border-color:#fecdd3;color:#e11d48}
   html.dark #tjDislike,html.dark #bqLookDislike{color:#f87171;border-color:#3a2430}
@@ -3256,7 +3262,7 @@
     </div>
     <div id="cacheList"></div>
     <p class="tip" style="margin:8px 14px 6px"><b>说明：</b>新图夹默认只是临时预览；在查看页点右上角「缓存」才会保存到本机，下次打开可秒开。<button type="button" class="tipMoreBtn" id="cacheTipBtn" aria-expanded="false">查看完整说明</button></p>
-    <p class="tip" id="cacheTipMore" style="margin:0 14px 20px" hidden>缓存存放在本机私有目录（不会被「清理垃圾」误删）；未点「缓存」的临时文件在退出或关闭窗口后自动清理。超过 <b id="cacheTipMax">600MB</b> 自动删除最久未看的（至少保留最近一个），也可在上方列表单独删除。</p>
+    <p class="tip" id="cacheTipMore" style="margin:0 14px 20px" hidden>缓存存放在本机私有目录（不会被「清理垃圾」误删）；未点「缓存」的临时文件在退出或关闭窗口后自动清理。超过 <b id="cacheTipMax">600MB</b> 自动删除最久未看的（至少保留最近一个），也可在上方列表单独删除，或在已缓存的图夹查看页右上角点「删除缓存」。</p>
   </div>
 </div>
 
@@ -3422,7 +3428,7 @@
     </div>
     <div class="bqwlist" id="tjCloudList"><div class="emptySm" style="padding:42px 12px">正在同步…</div></div>
     <p class="tip tjtip" style="margin:8px 14px 0"><b>说明：</b>输入图夹码即可查询；云端列表支持批量与同屏查看，查看页右上角手动「缓存」，底部「不喜欢」可隐藏记录。<button type="button" class="tipMoreBtn" id="tjTipBtn" aria-expanded="false">查看完整说明</button></p>
-    <p class="tip tjtip" id="tjTipMore" style="margin:0 14px 20px" hidden>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（按钮变为「已缓存」），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/同屏查看选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播；同屏查看把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接展示完整缩略图网格，点窗格可放大进入图夹查看，点窗格标题栏可切换当前窗格；顶部「布局」可切换两列网格 / 单列纵向或添加图夹，底部「保存当前 / 全部保存」按当前窗格或全部窗格保存文件。</p>
+    <p class="tip tjtip" id="tjTipMore" style="margin:0 14px 20px" hidden>顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接查询打开，最近查询会留在下方；下方只读查看云端分享的图夹记录，点任意记录即可下载解包预览或保存，不会上传本地文件；新图夹默认不保存缓存，查看页右上角点「缓存」才会存入本机（已缓存后按钮变为「删除缓存」，可随时在查看页删除本机缓存），未点「缓存」的退出或关闭窗口后自动清理临时文件；查看时点底部「不喜欢」会将该图夹从本机图夹列表/批量/同屏查看选择中隐藏（再点可取消）。右上角「批量」可勾选多个：批量查看按顺序连播；同屏查看把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接展示完整缩略图网格，点窗格可放大进入图夹查看，点窗格标题栏可切换当前窗格；顶部「布局」可切换两列网格 / 单列纵向或添加图夹，底部「保存当前 / 全部保存」按当前窗格或全部窗格保存文件。</p>
   </div>
 </div>
 
@@ -3611,7 +3617,7 @@
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-smile" xlink:href="#i-smile"/></svg></div><div><b>表情包水印码</b><p>输入对方给的 4~6 位水印码即可查看或保存；「增强」在本机对表情包人像做轻降噪、局部对比度/阴影提亮和多级锐化，不会上传，严重模糊/失焦无法恢复原始细节。水印墙观看时点底部「不喜欢」可把对应表情包从本机水印墙列表隐藏（仅本机记录，已收藏会同时取消收藏），再点「已不喜欢」可恢复显示。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-folder" xlink:href="#i-folder"/></svg></div><div><b>图夹与图夹码</b><p>在图夹页顶部输入 12 位图夹码或 TJ_qdqqd_ 口令可直接打开。多文件图夹可左右滑动切换，点图片或「放大」进入完整查看；带密码的图夹在查看页输入密码即可。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-checksq" xlink:href="#i-checksq"/></svg></div><div><b>批量查看与同屏查看</b><p>点右上角「批量」勾选多个图夹：「批量查看」按顺序连续看，可开自动连播；「同屏查看」把多个图夹同时平铺在一屏（2 个左右分屏、3-4 个 2×2 网格、5 个以上自动分页），每格直接显示完整缩略图网格，多个窗格逐个排队解密；点窗格放大进入图夹查看页，点窗格标题栏可切换当前窗格，顶部「布局」可切两列网格 / 单列纵向或添加图夹，底部固定栏「保存当前 / 全部保存」按当前窗格或全部窗格保存。</p></div></div>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」（变为「已缓存」）才会保存到本机，下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-db" xlink:href="#i-db"/></svg></div><div><b>图夹缓存</b><p>新图夹默认只是临时预览，只有查看页右上角手动点「缓存」才会保存到本机（已缓存后右上角按钮变为「删除缓存」，可直接删除本机缓存），下次打开可秒开；未点「缓存」的退出或关闭窗口后会自动清理临时文件。已缓存的图夹再次打开直接秒开。观看时点底部「不喜欢」可将该图夹从本机列表隐藏，再点一次「已不喜欢」可恢复显示（仅本机记录，不上传）。在「我的 → 图夹缓存」可设置上限（超出自动清理最久未看的）或手动删除。</p></div></div>
       </div>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>通用</span><i class="helpChev">▾</i></button>
       <div class="helpCard" hidden>
@@ -7478,7 +7484,7 @@ $('bHistSave').addEventListener('click',async()=>{
   /* ================= 图夹（仅云端记录墙查看） ================= */
   const TJ_HK='xfq_tj_cloud_cache_v1', TJ_ATK='xfq_tj_cloud_at';
   const TJ_LIKES='xfq_tj_likes_v1', TJ_DISLIKE='xfq_tj_dislike_v1', TJ_VIEWED='xfq_tj_viewed_v1', TJ_CAT='xfq_tj_cat', TJ_SORT='xfq_tj_sort', TJ_VIEW='xfq_tj_view', TJ_SEEN='xfq_tj_seen_v1', TJ_NEW='xfq_tj_new_v1';
-  const TJ={list:[],likes:{},disliked:{},cat:'a',sort:'time',view:'a',viewed:{},newSet:{},nav:null,readOpen:false,code:'',busy:false,syncing:false,failed:false,shown:0,files:[],cur:{},curId:'',curName:'',summary:'',savingAll:false,savePend:null,saveOk:0,saveFail:0,saveIdx:0,job:0,jobStrict:false,netDone:false,stream:false,total:0,got:0,dlPct:0,dlDone:0,dlTotal:0,barPct:0,live:{},liveRetry:{},livePoll:0,liveCur:'',liveName:'',livePlaying:false,selMode:false,selCodes:[],batchCodes:[],batchPos:0,autoNext:false,autoTimer:0,viewerPending:null,viewerCached:false};
+  const TJ={list:[],likes:{},disliked:{},cat:'a',sort:'time',view:'a',viewed:{},newSet:{},nav:null,readOpen:false,code:'',busy:false,syncing:false,failed:false,shown:0,files:[],cur:{},curId:'',curName:'',summary:'',savingAll:false,savePend:null,saveOk:0,saveFail:0,saveIdx:0,job:0,jobStrict:false,netDone:false,stream:false,total:0,got:0,dlPct:0,dlDone:0,dlTotal:0,barPct:0,live:{},liveRetry:{},livePoll:0,liveCur:'',liveName:'',livePlaying:false,selMode:false,selCodes:[],batchCodes:[],batchPos:0,autoNext:false,autoTimer:0,viewerPending:null,viewerCached:false,viewerWin:null};
   const TJ_PAGE=80;
   let tjOpen=false;
 
@@ -7542,6 +7548,12 @@ $('bHistSave').addEventListener('click',async()=>{
     al.textContent=(n===1)?'保存':'全部保存';
     al.title=(n===1)?'保存当前文件':'保存全部文件';
   }
+  let _tjaDelArm=0,_tjaDelTimer=0;
+  function tjaDelReset(){
+    _tjaDelArm=0; clearTimeout(_tjaDelTimer); _tjaDelTimer=0;
+    const btn=$('tjCacheBtn');
+    if(btn) btn.classList.remove('arm');
+  }
   function tjaPaintState(){
     try{ tjDislikePaint(); }catch(e){}
     try{ tjAllPaint(); }catch(e){}
@@ -7550,21 +7562,24 @@ $('bHistSave').addEventListener('click',async()=>{
     const fresh=tjaIsPending(it);
     const saved=fresh?!!it.saved:!!TJ.viewerCached;
     if(!fresh && !TJ.viewerCached){
+      tjaDelReset();
       if(btn) btn.hidden=true;
       if(hint) hint.hidden=true;
       return;
     }
     if(btn){
       btn.hidden=false;
-      btn.textContent=saved?'已缓存':'缓存';
       btn.classList.toggle('saved',saved);
+      btn.classList.toggle('del',saved);
+      if(!saved) btn.classList.remove('arm');
+      btn.textContent=saved?(_tjaDelArm?'再点确认':'删除缓存'):'缓存';
       btn.disabled=false;
       btn.setAttribute('aria-pressed',saved?'true':'false');
-      btn.title=saved?'已存入本机缓存，下次打开可秒开':'存入本机缓存，下次打开可秒开';
+      btn.title=saved?'已存入本机缓存，点此可删除本机缓存':'存入本机缓存，下次打开可秒开';
     }
     if(hint){
       hint.hidden=false;
-      if(saved) hint.textContent='已存入缓存：下次打开可秒开，可在「我的 → 图夹缓存」删除';
+      if(saved) hint.textContent='已存入缓存：下次打开可秒开，点右上角「删除缓存」可清除本机缓存';
       else {
         const pg=$('tjViewPg'); const mw=!!(it.win || (pg && pg.classList.contains('mwwin')));
         hint.textContent=mw?'临时预览：点右上角「缓存」才会保存，关闭窗口后自动清理':'临时预览：点右上角「缓存」才会保存，退出后自动清理';
@@ -7574,14 +7589,40 @@ $('bHistSave').addEventListener('click',async()=>{
   function tjaClickCache(){
     if(!window.Android||!window.Android.tjCacheDrop) return;
     const it=TJ.viewerPending;
-    if(tjaIsPending(it) && !it.saved){
-      it.saved=true;
-      try{ cachePaint(); }catch(e){}
-      tjaPaintState();
-      tip('已存入缓存，下次打开可秒开');
+    const fresh=tjaIsPending(it);
+    const saved=fresh?!!it.saved:!!TJ.viewerCached;
+    if(!saved){
+      if(fresh && !it.saved){
+        it.saved=true;
+        try{ cachePaint(); }catch(e){}
+        tjaPaintState();
+        tip('已存入缓存，下次打开可秒开');
+      }
       return;
     }
-    if(tjaSavedNow()) tip('已存入缓存，下次打开可秒开');
+    /* 已缓存：右上角按钮变为「删除缓存」，点两次确认后删除本机缓存并退出查看 */
+    const btn=$('tjCacheBtn');
+    if(!_tjaDelArm || Date.now()-_tjaDelArm>3500){
+      _tjaDelArm=Date.now();
+      if(btn){ btn.classList.add('arm'); btn.textContent='再点确认'; }
+      tip('再点一次确认删除本机缓存，删除后需重新解密');
+      clearTimeout(_tjaDelTimer);
+      _tjaDelTimer=setTimeout(()=>{ _tjaDelArm=0; if(btn&&!btn.hidden){ btn.classList.remove('arm'); btn.textContent='删除缓存'; } },3500);
+      return;
+    }
+    tjaDelReset();
+    const ck=(fresh&&it&&it.ck)?it.ck:tjaCk(TJ.files);
+    if(!ck){ tip('找不到对应缓存记录'); tjaPaintState(); return; }
+    try{ window.Android.tjCacheDrop(ck); }catch(e){ tip('删除缓存失败'); tjaPaintState(); return; }
+    const win=TJ.viewerWin;
+    if(it){ if(it.win&&it.win.cachePending===it) it.win.cachePending=null; if(win&&win.cachePending===it) win.cachePending=null; tjaForget(it); }
+    if(win) win.cachePending=null;
+    TJ.viewerPending=null; TJ.viewerCached=false;
+    try{ cachePaint(); }catch(e){}
+    try{ tjReadCloseNow(); }catch(e){}
+    if(win && MW.open){ try{ mwRemoveNow(win); }catch(e){} }
+    try{ if(MW.open&&window.mwRefresh) window.mwRefresh(); }catch(e){}
+    tip('已删除该图夹缓存');
   }
   (function(){
     const btn=$('tjCacheBtn'); if(btn) btn.addEventListener('click',tjaClickCache);
@@ -8626,7 +8667,7 @@ $('bHistSave').addEventListener('click',async()=>{
   function tjReadClear(){
     const oldPend=TJ.viewerPending;
     tjLiveStop(); TJ.livePlaying=false; TJ.liveCur=''; TJ.liveName=''; TJ.live={}; TJ.liveRetry={};
-    TJ.viewerPending=null; TJ.viewerCached=false;
+    TJ.viewerPending=null; TJ.viewerCached=false; TJ.viewerWin=null;
     const zm=$('tjZoom'); if(zm) zm.hidden=true;
     TJ.files=[]; TJ.cur={}; TJ.curId=''; TJ.curName=''; TJ.summary='';
     try{ tjaPaintState(); }catch(e){}
@@ -8887,6 +8928,7 @@ $('bHistSave').addEventListener('click',async()=>{
     const wp=(w && tjaIsPending(w.cachePending))?w.cachePending:null;
     TJ.viewerPending=wp;
     TJ.viewerCached=!wp;
+    TJ.viewerWin=w||null;
     const pg=$('tjViewPg');
     if(pg){
       pg.hidden=false; pg.classList.add('mwwin');
@@ -9184,7 +9226,7 @@ $('bHistSave').addEventListener('click',async()=>{
     if(!TJ.readOpen) return false;
     const oldPend=TJ.viewerPending;
     TJ.readOpen=false; TJ.busy=false; TJ.job=0; TJ.jobStrict=false; TJ.netDone=false; TJ.stream=false;
-    TJ.viewerPending=null; TJ.viewerCached=false;
+    TJ.viewerPending=null; TJ.viewerCached=false; TJ.viewerWin=null;
     tjLiveStop(); TJ.livePlaying=false; TJ.liveCur=''; TJ.liveName=''; TJ.live={}; TJ.liveRetry={};
     try{ if(window.Android.tjCancelDecrypt) window.Android.tjCancelDecrypt(); }catch(e){}
     TJ.files=[]; TJ.savingAll=false; TJ.savePend=null;
