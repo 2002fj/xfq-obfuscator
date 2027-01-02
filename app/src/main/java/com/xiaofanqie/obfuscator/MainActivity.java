@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
     private final Object batchLock = new Object();
     private int batchGen = 0;                         // 每次清空自增：后台导入发现代次变化立即中止
     private final ExecutorService batchExec = Executors.newSingleThreadExecutor(); // 后台串行导入，避免主线程 ANR/卡死
+    private final ExecutorService batchSaveExec = Executors.newSingleThreadExecutor(); // 批量保存串行后台执行，避免主线程卡顿/OOM
     private boolean batchAppendNext = false;          // 本次唤起选择器是否为「+ 添加」追加模式
 
     // ===== 单图原图分辨率原生处理（v5.10.15 原始像素缓存，保存/分享时再编码全尺寸 PNG） =====
@@ -855,6 +856,73 @@ public class MainActivity extends Activity {
         }
     }
 
+    // 从本地缓存文件按与 decodeUriBitmap 相同规则解码（采样上限 + EXIF 方向）
+    private Bitmap decodeFileBitmap(File file, int maxSide, int maxPixels) {
+        InputStream is = null;
+        Bitmap work = null;
+        try {
+            if (file == null || !file.exists()) return null;
+            int orient = 1;
+            try { is = new FileInputStream(file); orient = exifOrientationOf(is); }
+            catch (Throwable ignore) {}
+            finally { if (is != null) { try { is.close(); } catch (Exception ignored) {} is = null; } }
+
+            int bw = 0, bh = 0;
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                is = new FileInputStream(file);
+                BitmapFactory.decodeStream(is, null, bounds);
+                bw = bounds.outWidth; bh = bounds.outHeight;
+            } finally {
+                if (is != null) { try { is.close(); } catch (Exception ignored) {} is = null; }
+            }
+            if (bw <= 0 || bh <= 0) return null;
+
+            int sample = 1;
+            while (sample < 64 && ((bw / sample) > IMAGE_DECODE_CAP || (bh / sample) > IMAGE_DECODE_CAP)) sample *= 2;
+            for (int attempt = 0; attempt < 3 && work == null; attempt++) {
+                try {
+                    BitmapFactory.Options opt = new BitmapFactory.Options();
+                    opt.inSampleSize = sample;
+                    is = new FileInputStream(file);
+                    work = BitmapFactory.decodeStream(is, null, opt);
+                } catch (OutOfMemoryError oom) {
+                    work = null;
+                    System.gc();
+                } catch (Throwable e) {
+                    Log.e(TAG, "decodeFileBitmap decode", e);
+                    work = null;
+                } finally {
+                    if (is != null) { try { is.close(); } catch (Exception ignored) {} is = null; }
+                }
+                if (work == null && attempt < 2) sample *= 2;
+            }
+            if (work == null) return null;
+
+            int w = work.getWidth(), h = work.getHeight();
+            if (w <= 0 || h <= 0) { work.recycle(); return null; }
+            double sc = 1.0;
+            if (maxSide > 0 && Math.max(w, h) > maxSide) sc = Math.min(sc, (double) maxSide / Math.max(w, h));
+            if (maxPixels > 0 && (long) w * h > (long) maxPixels) sc = Math.min(sc, Math.sqrt((double) maxPixels / ((double) w * h)));
+            if (sc < 0.999) {
+                int nw = Math.max(1, (int) Math.round(w * sc)), nh = Math.max(1, (int) Math.round(h * sc));
+                try {
+                    Bitmap scaled = Bitmap.createScaledBitmap(work, nw, nh, true);
+                    if (scaled != null && scaled != work) { work.recycle(); work = scaled; }
+                } catch (OutOfMemoryError oom) { System.gc(); }
+            }
+            work = applyExifOrientation(work, orient);
+            return work;
+        } catch (Throwable e) {
+            Log.e(TAG, "decodeFileBitmap", e);
+            if (work != null && !work.isRecycled()) { try { work.recycle(); } catch (Throwable ignore) {} }
+            return null;
+        } finally {
+            if (is != null) { try { is.close(); } catch (Exception ignored) {} }
+        }
+    }
+
     // 生成缩放后的 dataURL 预览（png=true 强制无损 PNG；否则有透明通道用 PNG，照片用高质量 JPEG）
     private static String bitmapScaledDataUrl(Bitmap src, int maxSide, boolean forcePng, int quality) {
         Bitmap t = null;
@@ -1127,19 +1195,39 @@ public class MainActivity extends Activity {
         });
     }
 
-    // 批量选图：与单图共用原图分辨率解码（最高 5200px / 2100 万像素），无损 PNG 缓存。
-    // 采样解码防超大原图 OOM；PNG 保证像素级置换精确，不能用 JPEG。
+    private void deleteBatchOutFiles(int idx) {
+        if (batchDir == null) return;
+        String[] names = {idx + "_out.raw", idx + "_out.raw.tmp", idx + "_out.png", idx + "_out.png.tmp"};
+        for (String n : names) {
+            File f = new File(batchDir, n);
+            if (f.exists()) f.delete();
+        }
+    }
+
+    // 批量选图：v5.10.16 直接缓存原始文件字节（不整张解码 PNG/PNG 不重编码），加载更快、缓存更小；
+    // 缩略图与处理时再按同一规则（采样上限 + EXIF）从缓存文件解码，保证像素置换精确。
     private JSONObject decodeUriToCache(Uri uri, int idx, int gen) {
         Bitmap work = null;
+        File srcFile = new File(batchDir, idx + ".src");
+        File tmpFile = new File(batchDir, idx + ".src.tmp");
         try {
-            work = decodeUriBitmap(uri, IMAGE_MAX_SIDE, IMAGE_MAX_PIXELS);
-            if (work == null) return null;
+            if (batchDir == null) return null;
+            // 直接拷贝原始图片字节（不重编码），导入几乎无编码耗时
+            if (tmpFile.exists()) tmpFile.delete();
+            if (!copyUriToFile(uri, tmpFile)) { tmpFile.delete(); return null; }
             synchronized (batchLock) {
-                if (gen != batchGen) { work.recycle(); return null; }
+                if (gen != batchGen) { tmpFile.delete(); return null; }
+            }
+            if (srcFile.exists()) srcFile.delete();
+            if (!tmpFile.renameTo(srcFile)) {
+                if (!copyFile(tmpFile, srcFile)) { tmpFile.delete(); return null; }
+                tmpFile.delete();
             }
 
+            work = decodeFileBitmap(srcFile, IMAGE_MAX_SIDE, IMAGE_MAX_PIXELS);
+            if (work == null) { srcFile.delete(); return null; }
             int w = work.getWidth(), h = work.getHeight();
-            if (w <= 0 || h <= 0) { work.recycle(); return null; }
+            if (w <= 0 || h <= 0) { work.recycle(); srcFile.delete(); return null; }
 
             // 缩略图（160px）供网格显示
             Bitmap tb = null;
@@ -1156,28 +1244,14 @@ public class MainActivity extends Activity {
                 if (tb != null && !tb.isRecycled()) { try { tb.recycle(); } catch (Throwable ignored) {} }
             }
 
-            // 原图缓存 PNG 直接流式写文件，避免 ByteArrayOutputStream.toByteArray() 内存翻倍
-            File outFile = new File(batchDir, idx + ".img");
-            File tmpFile = new File(batchDir, idx + ".img.tmp");
-            FileOutputStream fos = new FileOutputStream(tmpFile);
-            boolean wrote = false;
-            try {
-                wrote = work.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                fos.flush();
-            } finally {
-                try { fos.close(); } catch (Exception ignored) {}
-            }
-            if (!wrote || tmpFile.length() < 2) {
-                tmpFile.delete();
-                return null;
-            }
-            if (outFile.exists()) outFile.delete();
-            if (!tmpFile.renameTo(outFile)) {
-                if (!copyFile(tmpFile, outFile)) { tmpFile.delete(); return null; }
-                tmpFile.delete();
-            }
+            // 清理旧版缓存与旧结果，避免混用
+            File legacy = new File(batchDir, idx + ".img");
+            if (legacy.exists()) legacy.delete();
+            File oldRaw = new File(batchDir, idx + ".raw");
+            if (oldRaw.exists()) oldRaw.delete();
+            deleteBatchOutFiles(idx);
             synchronized (batchLock) {
-                if (gen != batchGen) { outFile.delete(); return null; }
+                if (gen != batchGen) { srcFile.delete(); return null; }
             }
 
             JSONObject o = new JSONObject();
@@ -2293,6 +2367,7 @@ public class MainActivity extends Activity {
             videoExec.shutdownNow();
         } catch (Throwable ignore) {}
         try { batchExec.shutdownNow(); } catch (Throwable ignore) {}
+        try { batchSaveExec.shutdownNow(); } catch (Throwable ignore) {}
         super.onDestroy();
     }
 
@@ -2989,56 +3064,108 @@ public class MainActivity extends Activity {
             });
         }
 
-        // 按 idx 取回原图(isOut=0)或处理结果(isOut=1)的 dataURL
+        // 按 idx 取回原图(isOut=0)或处理结果(isOut=1)的预览 dataURL（按需生成 3200 长边 JPEG，不再返回超大 PNG）
         @JavascriptInterface
         public String loadBatchImage(int idx, int isOut) {
             try {
-                File f;
+                if (batchDir == null) return null;
                 if (isOut == 1) {
-                    f = new File(batchDir, idx + "_out.png");
-                    if (!f.exists()) return null;
-                } else {
-                    f = new File(batchDir, idx + ".img");
+                    File f = new File(batchDir, idx + "_out.raw");
+                    if (f.exists()) {
+                        RawPixels rp = readRawPixels(f);
+                        String url = pixelsScaledDataUrl(rp.px, rp.w, rp.h, SINGLE_PREVIEW_SIDE, false, 95);
+                        rp.px = null;
+                        return url;
+                    }
+                    File old = new File(batchDir, idx + "_out.png");
+                    if (old.exists()) return fileToDataUrl(old);
+                    return null;
                 }
-                return fileToDataUrl(f);
+                File srcFile = new File(batchDir, idx + ".src");
+                if (srcFile.exists()) {
+                    Bitmap bmp = decodeFileBitmap(srcFile, SINGLE_PREVIEW_SIDE, IMAGE_MAX_PIXELS);
+                    if (bmp == null) return null;
+                    try {
+                        return bitmapScaledDataUrl(bmp, SINGLE_PREVIEW_SIDE, false, 95);
+                    } finally {
+                        if (!bmp.isRecycled()) { try { bmp.recycle(); } catch (Throwable ignore) {} }
+                    }
+                }
+                File raw = new File(batchDir, idx + ".raw");
+                if (raw.exists()) {
+                    RawPixels rp = readRawPixels(raw);
+                    String url = pixelsScaledDataUrl(rp.px, rp.w, rp.h, SINGLE_PREVIEW_SIDE, false, 95);
+                    rp.px = null;
+                    return url;
+                }
+                File old = new File(batchDir, idx + ".img");
+                if (old.exists()) return fileToDataUrl(old);
+                return null;
             } catch (Exception e) {
                 Log.e(TAG, "loadBatchImage", e);
                 return null;
             }
         }
 
-        // 保存处理结果到缓存（PNG 无损，原图分辨率）
+        // 保存处理结果到缓存（兼容旧页面调用：写入无损原始像素）
         @JavascriptInterface
         public boolean saveBatchResult(int idx, String dataUrl) {
+            Bitmap bmp = null;
             try {
+                if (batchDir == null) return false;
                 byte[] bytes = Base64.decode(dataUrl.substring(dataUrl.indexOf(",") + 1), Base64.DEFAULT);
-                writeAll(new File(batchDir, idx + "_out.png"), bytes);
+                bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp == null) return false;
+                int w = bmp.getWidth(), h = bmp.getHeight();
+                int[] px = new int[w * h];
+                bmp.getPixels(px, 0, w, 0, 0, w, h);
+                bmp.recycle(); bmp = null;
+                File tmp = new File(batchDir, idx + "_out.raw.tmp");
+                writeRawPixels(tmp, px, w, h);
+                px = null;
+                File out = new File(batchDir, idx + "_out.raw");
+                if (!tmp.renameTo(out)) {
+                    if (out.exists()) out.delete();
+                    if (!copyFile(tmp, out)) { tmp.delete(); return false; }
+                    tmp.delete();
+                }
                 int[] m = batchMeta.get(idx);
                 if (m != null) m[2] = 1;
                 return true;
             } catch (Exception e) {
                 Log.e(TAG, "saveBatchResult", e);
                 return false;
+            } finally {
+                if (bmp != null && !bmp.isRecycled()) { try { bmp.recycle(); } catch (Throwable ignore) {} }
             }
         }
 
-        // 从缓存结果文件写入相册，输出原图分辨率
+        // 从缓存结果写相册：后台串行编码，输出原图分辨率
         @JavascriptInterface
         public void saveBatchToGallery(final int idx, final String ext, final int order) {
-            runOnUiThread(new Runnable() {
+            batchSaveExec.execute(new Runnable() {
                 @Override public void run() {
                     boolean ok = false;
+                    Bitmap bmp = null;
                     try {
-                        File f = new File(batchDir, idx + "_out.png");
-                        Bitmap bmp = BitmapFactory.decodeFile(f.getPath());
+                        if (batchDir == null) throw new Exception("缓存未初始化");
+                        File f = new File(batchDir, idx + "_out.raw");
+                        if (!f.exists()) throw new Exception("结果图不存在");
+                        bmp = rawFileToBitmap(f);
                         if (bmp == null) throw new Exception("结果图不存在");
                         writeBitmapToGallery(bmp, ext, "小番茄批量_" + (order + 1));
-                        bmp.recycle();
                         ok = true;
                     } catch (Exception e) {
                         Log.e(TAG, "saveBatchToGallery", e);
+                    } finally {
+                        if (bmp != null && !bmp.isRecycled()) { try { bmp.recycle(); } catch (Throwable ignore) {} }
                     }
-                    web.evaluateJavascript("window.onBatchSaved && window.onBatchSaved(" + order + "," + ok + ")", null);
+                    final boolean fOk = ok;
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (web != null) web.evaluateJavascript("window.onBatchSaved && window.onBatchSaved(" + order + "," + fOk + ")", null);
+                        }
+                    });
                 }
             });
         }
@@ -3253,58 +3380,85 @@ public class MainActivity extends Activity {
             }, "xfq-single-share").start();
         }
 
-        /* 原生批量处理：大图全程留在原生内存，不经过 JS 桥。
-           读原图(isOut=0)或已有结果(isOut=1) → 置乱 → 结果PNG存文件 → 回传小缩略图/预览图的 JSON。
+        /* 原生批量处理：v5.10.16 原始像素缓存，处理时不再整张 PNG 编解码。
+           读原图/已有结果像素 → 置乱 → 写结果像素 → 回传小缩略图/预览图的 JSON。
            返回 JSON 字符串：{ok:bool, tb, full, w, h} 或 {ok:false, msg}。 */
         @JavascriptInterface
         public String processBatchNative(int idx,int isOut,int decFlag,String algo,String seed){
+            return processBatchNativeInternal(idx,isOut,decFlag,algo,seed,true);
+        }
+
+        /* v5.10.16 新页面：needFull=0 时不生成 1800 历史快照，手动存入历史时再按需生成 */
+        @JavascriptInterface
+        public String processBatchNativeV2(int idx,int isOut,int decFlag,String algo,String seed,int needFull){
+            return processBatchNativeInternal(idx,isOut,decFlag,algo,seed,needFull!=0);
+        }
+
+        private String processBatchNativeInternal(int idx,int isOut,int decFlag,String algo,String seed,boolean needFull){
             String args="[idx="+idx+",out="+isOut+",dec="+decFlag+",algo="+algo+",seed="+seed+"]";
-            Bitmap src=null;
             try{
                 if(batchDir==null) return errJson("缓存未初始化"+args);
-                File in = isOut==1 ? new File(batchDir,idx+"_out.png") : new File(batchDir,idx+".img");
-                if(!in.exists()) return errJson("图片缓存丢失("+in.getName()+")"+args);
-                // inMutable 直接得到可变位图，省掉 copy 的一次大内存分配
-                BitmapFactory.Options opt=new BitmapFactory.Options();
-                opt.inMutable=true;
-                opt.inPreferredConfig=Bitmap.Config.ARGB_8888;
-                src = BitmapFactory.decodeFile(in.getPath(),opt);
-                if(src==null) return errJson("图片解码失败"+args);
-                boolean dec = decFlag==1;
-                int w=src.getWidth(),h=src.getHeight();
-                int[] px=new int[w*h];
-                src.getPixels(px,0,w,0,0,w,h);
+                int w,h;
+                int[] px=null;
+                if(isOut==1){
+                    File outRaw=new File(batchDir,idx+"_out.raw");
+                    if(outRaw.exists()){
+                        RawPixels rp=readRawPixels(outRaw);
+                        w=rp.w;h=rp.h;px=rp.px;rp.px=null;
+                    }else{
+                        File oldPng=new File(batchDir,idx+"_out.png");
+                        if(!oldPng.exists()) return errJson("图片缓存丢失("+outRaw.getName()+")"+args);
+                        Bitmap ob=BitmapFactory.decodeFile(oldPng.getPath());
+                        if(ob==null) return errJson("图片解码失败"+args);
+                        w=ob.getWidth();h=ob.getHeight();px=new int[w*h];
+                        ob.getPixels(px,0,w,0,0,w,h);ob.recycle();
+                    }
+                }else{
+                    File raw=new File(batchDir,idx+".raw");
+                    File src=new File(batchDir,idx+".src");
+                    if(src.exists()){
+                        Bitmap bmp=decodeFileBitmap(src,IMAGE_MAX_SIDE,IMAGE_MAX_PIXELS);
+                        if(bmp==null) return errJson("图片解码失败"+args);
+                        w=bmp.getWidth();h=bmp.getHeight();px=new int[w*h];
+                        bmp.getPixels(px,0,w,0,0,w,h);bmp.recycle();
+                    }else if(raw.exists()){
+                        RawPixels rp=readRawPixels(raw);
+                        w=rp.w;h=rp.h;px=rp.px;rp.px=null;
+                    }else{
+                        File oldImg=new File(batchDir,idx+".img");
+                        if(!oldImg.exists()) return errJson("图片缓存丢失("+src.getName()+")"+args);
+                        Bitmap ob=BitmapFactory.decodeFile(oldImg.getPath());
+                        if(ob==null) return errJson("图片解码失败"+args);
+                        w=ob.getWidth();h=ob.getHeight();px=new int[w*h];
+                        ob.getPixels(px,0,w,0,0,w,h);ob.recycle();
+                    }
+                }
                 String useAlgo=(algo==null?"hilbert":algo);
                 String useSeed=(seed==null?"0":seed);
-                scrambleInPlace(px,w,h,dec,useAlgo,useSeed);
-                src.setPixels(px,0,w,0,0,w,h);
-                // 大数组用完即弃，后续生成缩略图时内存更宽裕
+                scrambleInPlace(px,w,h,decFlag==1,useAlgo,useSeed);
+
+                File outFile=new File(batchDir,idx+"_out.raw");
+                File tmpOut=new File(batchDir,idx+"_out.raw.tmp");
+                writeRawPixels(tmpOut,px,w,h);
+                if(tmpOut.length()<12){ tmpOut.delete(); return errJson("结果写入失败"+args); }
+                if(!tmpOut.renameTo(outFile)){
+                    if(outFile.exists()) outFile.delete();
+                    if(!copyFile(tmpOut,outFile)){ tmpOut.delete(); return errJson("结果写入失败"+args); }
+                    tmpOut.delete();
+                }
+                synchronized(batchLock){ int[] meta=batchMeta.get(idx); if(meta!=null) meta[2]=1; }
+
+                String tb=pixelsScaledDataUrl(px,w,h,200,false,55);
+                String full=needFull?pixelsScaledDataUrl(px,w,h,BATCH_HIST_PNG_SIDE,true,100):"";
                 px=null;
-                int[] meta=batchMeta.get(idx);if(meta!=null)meta[2]=1;
-
-                // 结果 PNG 直接写文件，避免 bos + toByteArray 在内存里同时驻留两份大字节
-                File outFile=new File(batchDir,idx+"_out.png");
-                File tmpOut=new File(batchDir,idx+"_out.png.tmp");
-                FileOutputStream fos=new FileOutputStream(tmpOut);
-                boolean wrote;
-                try { wrote=src.compress(Bitmap.CompressFormat.PNG,100,fos); fos.flush(); }
-                finally { try{fos.close();}catch(Exception ignore){} }
-                if(!wrote||tmpOut.length()<2){ tmpOut.delete(); return errJson("结果写入失败"+args); }
-                if(!tmpOut.renameTo(outFile)){ if(outFile.exists()) outFile.delete(); if(!copyFile(tmpOut,outFile)){ tmpOut.delete(); return errJson("结果写入失败"+args); } tmpOut.delete(); }
-
-                String tb=bitmapDataUrlScaled(src,200,55);
-                String full=bitmapDataUrlPngScaled(src,BATCH_HIST_PNG_SIDE); // 无损 PNG，供历史记录还原
-                src.recycle();src=null;
                 JSONObject o=new JSONObject();
-                o.put("ok",true);o.put("tb",tb);o.put("full",full);o.put("w",w);o.put("h",h);
+                o.put("ok",true);o.put("tb",tb);o.put("full",full==null?"":full);o.put("w",w);o.put("h",h);
                 return o.toString();
             }catch(Throwable e){
                 Log.e(TAG,"processBatchNative",e);
-                if(src!=null){try{src.recycle();}catch(Throwable ignore){}}
                 String m=e.getMessage();
                 if(e instanceof OutOfMemoryError || (m!=null&&m.toLowerCase().contains("out of memory")))
                     return errJson("内存不足"+args);
-                // 回显异常类名+参数+堆栈前几行，message 为 null 时也能精确定位
                 StringBuilder sb=new StringBuilder();
                 sb.append(e.getClass().getSimpleName()).append(m!=null?(": "+safe(m)):"").append(args);
                 StackTraceElement[] st=e.getStackTrace();
@@ -3315,6 +3469,28 @@ public class MainActivity extends Activity {
                 return errJson(sb.toString());
             }
         }
+
+        /* 手动存历史时按需生成 1800px 无损 PNG 快照 */
+        @JavascriptInterface
+        public String batchHistorySnapshot(int idx) {
+            try {
+                if (batchDir == null) return errJson("缓存未初始化");
+                File in = new File(batchDir, idx + "_out.raw");
+                if (!in.exists()) return errJson("结果图不存在");
+                RawPixels rp = readRawPixels(in);
+                String full = pixelsScaledDataUrl(rp.px, rp.w, rp.h, BATCH_HIST_PNG_SIDE, true, 100);
+                rp.px = null;
+                if (full == null || full.isEmpty()) return errJson("历史快照生成失败");
+                JSONObject o = new JSONObject();
+                o.put("ok", true);
+                o.put("full", full);
+                return o.toString();
+            } catch (Throwable e) {
+                Log.e(TAG, "batchHistorySnapshot", e);
+                return errJson(e.getMessage() != null ? safe(e.getMessage()) : "历史快照生成失败");
+            }
+        }
+
         private String errJson(String msg){
             try{JSONObject o=new JSONObject();o.put("ok",false);o.put("msg",msg);return o.toString();}
             catch(Exception ignore){return "{\"ok\":false,\"msg\":\"处理失败\"}";}
