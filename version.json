@@ -5,7 +5,7 @@
   "changelog": "1. 优化单图处理速度：原图与结果改用原生像素缓存，不再每次读写整张 PNG，处理更快、内存占用更低。\n2. 全尺寸无损 PNG 改为保存/分享时生成，历史记录快照按需生成；画质与分辨率仍保持原图级无损。\n3. 加载提示改为顶部轻量悬浮胶囊，不再整屏遮白。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.15.apk",
   "size": 622575,
-  "apkSha256": "4d4fd7672e51bd3329e119f4f2a063ef6fef07f30db24708530570cc8813d053",
+  "apkSha256": "dfa3e83cab705c033a8ea914ffbf0fbcc470bb10c99fc6f5ea67ab60167ac8da",
   "pageVersion": 121,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
   "pageMd5": "fb1f840cc4c3bcd181dd974601715af5"
