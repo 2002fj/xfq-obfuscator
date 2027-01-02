@@ -4,8 +4,8 @@
   "versionName": "5.10.14",
   "changelog": "1. 修复单图/批量还原后画质变糊：取消 3200px + JPEG 95 有损中转，改为原生按原图分辨率无损处理、保存与分享（最高支持 5200px / 2100 万像素）。\n2. 原生像素置换改为原地算法并开启大内存模式，降低大图处理内存占用；批量导入同步提升到原图级分辨率，历史记录无损快照清晰度提升。\n3. 兼容旧缓存页面与旧版 APK，页面热更新后自动启用新的原图画质通道。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.14.apk",
-  "size": 614383,
-  "apkSha256": "0a2a518d4dc226022c06db9aaa2fe74325aa562b0bb11ccc705a5b4cd23b1e05",
+  "size": 622575,
+  "apkSha256": "4d4fd7672e51bd3329e119f4f2a063ef6fef07f30db24708530570cc8813d053",
   "pageVersion": 119,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
   "pageMd5": "d0b60e00ad162c8f3e465d5c37156b38"
