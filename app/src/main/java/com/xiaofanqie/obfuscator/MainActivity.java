@@ -112,12 +112,12 @@ public class MainActivity extends Activity {
     private final ExecutorService batchExec = Executors.newSingleThreadExecutor(); // 后台串行导入，避免主线程 ANR/卡死
     private boolean batchAppendNext = false;          // 本次唤起选择器是否为「+ 添加」追加模式
 
-    // ===== 单图原图分辨率原生处理（全尺寸 PNG 缓存，保存/分享不再经过 WebView 大字符串） =====
+    // ===== 单图原图分辨率原生处理（v5.10.15 原始像素缓存，保存/分享时再编码全尺寸 PNG） =====
     private File singleDir;
     private final Object singleLock = new Object();
     private final ExecutorService singleExec = Executors.newSingleThreadExecutor();
     private int singleGen = 0;                        // 每次重新选图/清空自增，旧任务作废
-    private boolean singleHasOut = false;             // 当前是否有处理结果（0_out.png）
+    private boolean singleHasOut = false;             // 当前是否有处理结果（0_out.raw）
     private int singleW = 0, singleH = 0;
     private String singleName = "相册图片";
 
@@ -686,6 +686,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void deleteSingleOutFiles() {
+        if (singleDir == null) return;
+        String[] names = {"0_out.raw", "0_out.raw.tmp", "0_out.png", "0_out.png.tmp"};
+        for (String n : names) {
+            File f = new File(singleDir, n);
+            if (f.exists()) f.delete();
+        }
+    }
+
     private void pickSingleNative(final Uri picked) {
         if (singleDir == null) singleDir = new File(getCacheDir(), "single");
         singleDir.mkdirs();
@@ -695,6 +704,7 @@ public class MainActivity extends Activity {
         singleExec.execute(new Runnable() {
             @Override public void run() {
                 Bitmap bmp = null;
+                int[] px = null;
                 try {
                     bmp = decodeUriBitmap(picked, IMAGE_MAX_SIDE, IMAGE_MAX_PIXELS);
                     if (bmp == null) throw new Exception("图片解码失败");
@@ -702,24 +712,24 @@ public class MainActivity extends Activity {
                     if (w <= 0 || h <= 0) throw new Exception("图片尺寸异常");
                     final String name = displayNameOf(picked, "相册图片");
 
-                    File dst = new File(singleDir, "0.img");
-                    File tmp = new File(singleDir, "0.img.tmp");
-                    FileOutputStream fos = new FileOutputStream(tmp);
-                    boolean wrote;
-                    try {
-                        wrote = bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                        fos.flush();
-                    } finally {
-                        try { fos.close(); } catch (Exception ignore) {}
-                    }
-                    if (!wrote || tmp.length() < 2) {
-                        tmp.delete();
-                        throw new Exception("写入原图缓存失败");
-                    }
+                    // 只保留一份像素缓存：写入原始 ARGB，不再整张压 PNG
+                    px = new int[w * h];
+                    bmp.getPixels(px, 0, w, 0, 0, w, h);
+                    bmp.recycle(); bmp = null;
+
+                    File tmp = new File(singleDir, "0.raw.tmp");
+                    writeRawPixels(tmp, px, w, h);
+                    if (tmp.length() < 12) { tmp.delete(); throw new Exception("写入原图缓存失败"); }
+                    String prev = pixelsScaledDataUrl(px, w, h, SINGLE_PREVIEW_SIDE, false, 95);
+                    px = null;
+                    if (prev == null || prev.isEmpty()) { tmp.delete(); throw new Exception("预览生成失败"); }
+
+                    File dst = new File(singleDir, "0.raw");
                     synchronized (singleLock) {
                         if (gen != singleGen) { tmp.delete(); return; }
-                        File oldOut = new File(singleDir, "0_out.png");
-                        if (oldOut.exists()) oldOut.delete();
+                        deleteSingleOutFiles();
+                        File oldLegacy = new File(singleDir, "0.img");
+                        if (oldLegacy.exists()) oldLegacy.delete();
                         if (!tmp.renameTo(dst)) {
                             if (dst.exists()) dst.delete();
                             if (!copyFile(tmp, dst)) { tmp.delete(); throw new Exception("写入原图缓存失败"); }
@@ -730,9 +740,6 @@ public class MainActivity extends Activity {
                         singleH = h;
                         singleName = name;
                     }
-                    String prev = bitmapScaledDataUrl(bmp, SINGLE_PREVIEW_SIDE, false, 95);
-                    bmp.recycle();
-                    bmp = null;
                     JSONObject o = new JSONObject();
                     o.put("ok", true);
                     o.put("prev", prev);
@@ -763,6 +770,7 @@ public class MainActivity extends Activity {
                     } catch (Exception ignore) {}
                 } finally {
                     if (bmp != null && !bmp.isRecycled()) { try { bmp.recycle(); } catch (Throwable ignore) {} }
+                    px = null;
                 }
             }
         });
@@ -873,6 +881,141 @@ public class MainActivity extends Activity {
             if (t != null && t != src && !t.isRecycled()) { try { t.recycle(); } catch (Throwable ignore) {} }
             return "";
         }
+    }
+
+    // ===== 单图原始像素缓存（v5.10.15）：避免整张 PNG 反复编解码拖慢处理 =====
+    private static final class RawPixels {
+        int w, h;
+        int[] px;
+    }
+
+    private static void writeRawPixels(File dst, int[] px, int w, int h) throws Exception {
+        BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(dst), 128 * 1024);
+        try {
+            byte[] head = new byte[]{
+                    (byte) w, (byte) (w >>> 8), (byte) (w >>> 16), (byte) (w >>> 24),
+                    (byte) h, (byte) (h >>> 8), (byte) (h >>> 16), (byte) (h >>> 24)
+            };
+            bos.write(head);
+            int n = w * h;
+            byte[] buf = new byte[128 * 1024];
+            int bi = 0;
+            for (int i = 0; i < n; i++) {
+                int v = px[i];
+                buf[bi++] = (byte) v;
+                buf[bi++] = (byte) (v >>> 8);
+                buf[bi++] = (byte) (v >>> 16);
+                buf[bi++] = (byte) (v >>> 24);
+                if (bi == buf.length) { bos.write(buf, 0, bi); bi = 0; }
+            }
+            if (bi > 0) bos.write(buf, 0, bi);
+            bos.flush();
+        } finally {
+            try { bos.close(); } catch (Exception ignore) {}
+        }
+    }
+
+    private static RawPixels readRawPixels(File f) throws Exception {
+        long len = f.length();
+        if (len < 8) throw new Exception("图片缓存损坏");
+        BufferedInputStream bis = new BufferedInputStream(new FileInputStream(f), 128 * 1024);
+        try {
+            byte[] head = new byte[8];
+            int got = 0;
+            while (got < 8) {
+                int r = bis.read(head, got, 8 - got);
+                if (r < 0) throw new Exception("图片缓存损坏");
+                got += r;
+            }
+            int w = (head[0] & 0xff) | ((head[1] & 0xff) << 8) | ((head[2] & 0xff) << 16) | ((head[3] & 0xff) << 24);
+            int h = (head[4] & 0xff) | ((head[5] & 0xff) << 8) | ((head[6] & 0xff) << 16) | ((head[7] & 0xff) << 24);
+            long nLong = (long) w * h;
+            if (w <= 0 || h <= 0 || nLong <= 0 || nLong > 50000000L || nLong * 4L + 8L != len) {
+                throw new Exception("图片缓存损坏");
+            }
+            int n = (int) nLong;
+            int[] px = new int[n];
+            byte[] buf = new byte[128 * 1024];
+            int idx = 0;
+            while (idx < n) {
+                int bytesWant = (int) Math.min((long) buf.length, (long) (n - idx) * 4L);
+                int bytesGot = 0;
+                while (bytesGot < bytesWant) {
+                    int r = bis.read(buf, bytesGot, bytesWant - bytesGot);
+                    if (r < 0) throw new Exception("图片缓存损坏");
+                    bytesGot += r;
+                }
+                int cnt = bytesGot / 4;
+                for (int i = 0, b = 0; i < cnt; i++, b += 4) {
+                    px[idx + i] = (buf[b] & 0xff) | ((buf[b + 1] & 0xff) << 8)
+                            | ((buf[b + 2] & 0xff) << 16) | ((buf[b + 3] & 0xff) << 24);
+                }
+                idx += cnt;
+            }
+            RawPixels rp = new RawPixels();
+            rp.w = w; rp.h = h; rp.px = px;
+            return rp;
+        } finally {
+            try { bis.close(); } catch (Exception ignore) {}
+        }
+    }
+
+    // 直接从像素数组生成缩放预览/历史快照：只建小图，不建全尺寸 Bitmap，也不写大 PNG
+    private static String pixelsScaledDataUrl(int[] px, int w, int h, int maxSide, boolean forcePng, int quality) {
+        Bitmap t = null;
+        try {
+            if (px == null || w <= 0 || h <= 0) return "";
+            double sc = 1.0;
+            if (maxSide > 0 && Math.max(w, h) > maxSide) sc = (double) maxSide / Math.max(w, h);
+            int nw = Math.max(1, (int) Math.round(w * sc)), nh = Math.max(1, (int) Math.round(h * sc));
+            boolean hasAlpha = false;
+            int[] dst;
+            if (nw == w && nh == h) {
+                for (int i = 0, n = w * h; i < n; i++) {
+                    if ((px[i] >>> 24) != 255) { hasAlpha = true; break; }
+                }
+                dst = px;
+            } else {
+                dst = new int[nw * nh];
+                int[] colMap = new int[nw];
+                for (int x = 0; x < nw; x++) {
+                    int sx = (int) ((x + 0.5d) * w / nw);
+                    if (sx >= w) sx = w - 1;
+                    colMap[x] = sx;
+                }
+                int row = 0;
+                for (int y = 0; y < nh; y++) {
+                    int sy = (int) ((y + 0.5d) * h / nh);
+                    if (sy >= h) sy = h - 1;
+                    int base = sy * w;
+                    for (int x = 0; x < nw; x++) {
+                        int v = px[base + colMap[x]];
+                        if ((v >>> 24) != 255) hasAlpha = true;
+                        dst[row++] = v;
+                    }
+                }
+            }
+            t = Bitmap.createBitmap(dst, nw, nh, Bitmap.Config.ARGB_8888);
+            dst = null;
+            t.setHasAlpha(hasAlpha);
+            boolean png = forcePng || hasAlpha;
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            if (png) t.compress(Bitmap.CompressFormat.PNG, 100, bos);
+            else t.compress(Bitmap.CompressFormat.JPEG, Math.max(1, Math.min(100, quality)), bos);
+            t.recycle(); t = null;
+            return "data:image/" + (png ? "png" : "jpeg") + ";base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+        } catch (Throwable e) {
+            Log.e(TAG, "pixelsScaledDataUrl", e);
+            if (t != null && !t.isRecycled()) { try { t.recycle(); } catch (Throwable ignore) {} }
+            return "";
+        }
+    }
+
+    private static Bitmap rawFileToBitmap(File f) throws Exception {
+        RawPixels rp = readRawPixels(f);
+        Bitmap bmp = Bitmap.createBitmap(rp.px, rp.w, rp.h, Bitmap.Config.ARGB_8888);
+        rp.px = null;
+        return bmp;
     }
 
     private static boolean copyFile(File src, File dst) {
@@ -2905,41 +3048,35 @@ public class MainActivity extends Activity {
 
         // ==================== 单图原图分辨率通道 ====================
 
-        /* 对当前单图（原图或已有结果）做置换，结果写全尺寸 0_out.png；
-           返回 {ok, prev(页面显示用), full(历史记录无损快照), w, h}，全程不经过大 dataURL 保存。 */
+        /* 兼容旧缓存页面 v119/v120：返回预览 + 历史快照（始终生成 full） */
         @JavascriptInterface
         public String processSingleNative(int decFlag, String algo, String seed) {
-            Bitmap src = null;
+            return processSingleNativeInternal(decFlag, algo, seed, true);
+        }
+
+        /* v5.10.15 新页面：needFull=0 时不生成 2400 历史快照，手动保存历史时再按需生成 */
+        @JavascriptInterface
+        public String processSingleNativeV2(int decFlag, String algo, String seed, int needFull) {
+            return processSingleNativeInternal(decFlag, algo, seed, needFull != 0);
+        }
+
+        private String processSingleNativeInternal(int decFlag, String algo, String seed, boolean needFull) {
             try {
-                if (singleDir == null) return errJson("未选择图片");
                 synchronized (singleLock) {
-                    File srcFile = new File(singleDir, "0.img");
+                    if (singleDir == null) return errJson("未选择图片");
+                    File srcFile = new File(singleDir, "0.raw");
                     if (!srcFile.exists()) return errJson("原图缓存已失效，请重新选择图片");
-                    File outFile = new File(singleDir, "0_out.png");
+                    File outFile = new File(singleDir, "0_out.raw");
                     File in = (singleHasOut && outFile.exists()) ? outFile : srcFile;
-                    BitmapFactory.Options opt = new BitmapFactory.Options();
-                    opt.inMutable = true;
-                    opt.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                    src = BitmapFactory.decodeFile(in.getPath(), opt);
-                    if (src == null) return errJson("图片解码失败");
-                    int w = src.getWidth(), h = src.getHeight();
-                    if (w <= 0 || h <= 0) return errJson("图片尺寸异常");
-                    int[] px = new int[w * h];
-                    src.getPixels(px, 0, w, 0, 0, w, h);
+                    RawPixels rp = readRawPixels(in);
+                    int w = rp.w, h = rp.h;
+                    int[] px = rp.px;
+                    rp.px = null;
                     scrambleInPlace(px, w, h, decFlag == 1,
                             algo == null ? "hilbert" : algo, seed == null ? "0" : seed);
-                    src.setPixels(px, 0, w, 0, 0, w, h);
-                    px = null;
-                    File tmp = new File(singleDir, "0_out.png.tmp");
-                    FileOutputStream fos = new FileOutputStream(tmp);
-                    boolean wrote;
-                    try {
-                        wrote = src.compress(Bitmap.CompressFormat.PNG, 100, fos);
-                        fos.flush();
-                    } finally {
-                        try { fos.close(); } catch (Exception ignore) {}
-                    }
-                    if (!wrote || tmp.length() < 2) { tmp.delete(); return errJson("结果写入失败"); }
+                    File tmp = new File(singleDir, "0_out.raw.tmp");
+                    writeRawPixels(tmp, px, w, h);
+                    if (tmp.length() < 12) { tmp.delete(); return errJson("结果写入失败"); }
                     if (!tmp.renameTo(outFile)) {
                         if (outFile.exists()) outFile.delete();
                         if (!copyFile(tmp, outFile)) { tmp.delete(); return errJson("结果写入失败"); }
@@ -2947,14 +3084,14 @@ public class MainActivity extends Activity {
                     }
                     singleHasOut = true;
                     singleW = w; singleH = h;
-                    String prev = bitmapScaledDataUrl(src, SINGLE_PREVIEW_SIDE, false, 95);
-                    String full = bitmapScaledDataUrl(src, SINGLE_HIST_PNG_SIDE, true, 100);
-                    src.recycle();
-                    src = null;
+                    String prev = pixelsScaledDataUrl(px, w, h, SINGLE_PREVIEW_SIDE, false, 95);
+                    String full = needFull ? pixelsScaledDataUrl(px, w, h, SINGLE_HIST_PNG_SIDE, true, 100) : "";
+                    px = null;
+                    if (prev == null || prev.isEmpty()) return errJson("结果预览生成失败");
                     JSONObject o = new JSONObject();
                     o.put("ok", true);
                     o.put("prev", prev);
-                    o.put("full", full);
+                    o.put("full", full == null ? "" : full);
                     o.put("w", w);
                     o.put("h", h);
                     return o.toString();
@@ -2966,8 +3103,31 @@ public class MainActivity extends Activity {
                     return errJson("内存不足，图片过大");
                 }
                 return errJson(m != null ? safe(m) : "处理失败");
-            } finally {
-                if (src != null && !src.isRecycled()) { try { src.recycle(); } catch (Throwable ignore) {} }
+            }
+        }
+
+        /* 手动存历史时按需生成 2400px 无损 PNG 快照（平时不拖慢处理） */
+        @JavascriptInterface
+        public String singleHistorySnapshot() {
+            try {
+                synchronized (singleLock) {
+                    if (singleDir == null) return errJson("未选择图片");
+                    File srcFile = new File(singleDir, "0.raw");
+                    File outFile = new File(singleDir, "0_out.raw");
+                    File in = (singleHasOut && outFile.exists()) ? outFile : srcFile;
+                    if (!in.exists()) return errJson("原图缓存已失效，请重新选择图片");
+                    RawPixels rp = readRawPixels(in);
+                    String full = pixelsScaledDataUrl(rp.px, rp.w, rp.h, SINGLE_HIST_PNG_SIDE, true, 100);
+                    rp.px = null;
+                    if (full == null || full.isEmpty()) return errJson("历史快照生成失败");
+                    JSONObject o = new JSONObject();
+                    o.put("ok", true);
+                    o.put("full", full);
+                    return o.toString();
+                }
+            } catch (Throwable e) {
+                Log.e(TAG, "singleHistorySnapshot", e);
+                return errJson(e.getMessage() != null ? safe(e.getMessage()) : "历史快照生成失败");
             }
         }
 
@@ -2975,10 +3135,7 @@ public class MainActivity extends Activity {
         public boolean resetSingleNative() {
             synchronized (singleLock) {
                 if (singleDir == null) return false;
-                File out = new File(singleDir, "0_out.png");
-                if (out.exists()) out.delete();
-                File tmp = new File(singleDir, "0_out.png.tmp");
-                if (tmp.exists()) tmp.delete();
+                deleteSingleOutFiles();
                 singleHasOut = false;
                 return true;
             }
@@ -3007,11 +3164,11 @@ public class MainActivity extends Activity {
                         File in;
                         synchronized (singleLock) {
                             if (singleDir == null) throw new Exception("未选择图片");
-                            File out = new File(singleDir, "0_out.png");
-                            in = (singleHasOut && out.exists()) ? out : new File(singleDir, "0.img");
+                            File out = new File(singleDir, "0_out.raw");
+                            in = (singleHasOut && out.exists()) ? out : new File(singleDir, "0.raw");
                             if (!in.exists()) throw new Exception("图片缓存已失效，请重新选择图片");
                         }
-                        Bitmap bmp = BitmapFactory.decodeFile(in.getPath());
+                        Bitmap bmp = rawFileToBitmap(in);
                         if (bmp == null) throw new Exception("图片解码失败");
                         try {
                             name = writeBitmapToGallery(bmp, ext, "小番茄");
@@ -3049,8 +3206,8 @@ public class MainActivity extends Activity {
                         File in;
                         synchronized (singleLock) {
                             if (singleDir == null) throw new Exception("未选择图片");
-                            File out = new File(singleDir, "0_out.png");
-                            in = (singleHasOut && out.exists()) ? out : new File(singleDir, "0.img");
+                            File out = new File(singleDir, "0_out.raw");
+                            in = (singleHasOut && out.exists()) ? out : new File(singleDir, "0.raw");
                             if (!in.exists()) throw new Exception("图片缓存已失效，请重新选择图片");
                         }
                         File dir = new File(getCacheDir(), "share");
@@ -3058,19 +3215,15 @@ public class MainActivity extends Activity {
                         File[] old = dir.listFiles();
                         if (old != null) for (File f : old) { try { f.delete(); } catch (Throwable ignore) {} }
                         File out = new File(dir, "小番茄_" + System.currentTimeMillis() + "." + ext);
-                        if ("png".equals(ext)) {
-                            if (!copyFile(in, out)) throw new Exception("写入分享文件失败");
-                        } else {
-                            Bitmap bmp = BitmapFactory.decodeFile(in.getPath());
-                            if (bmp == null) throw new Exception("图片解码失败");
-                            FileOutputStream fos = new FileOutputStream(out);
-                            try {
-                                bmp.compress(Bitmap.CompressFormat.JPEG, 100, fos);
-                                fos.flush();
-                            } finally {
-                                try { fos.close(); } catch (Exception ignore) {}
-                                try { bmp.recycle(); } catch (Throwable ignore) {}
-                            }
+                        Bitmap bmp = rawFileToBitmap(in);
+                        if (bmp == null) throw new Exception("图片解码失败");
+                        FileOutputStream fos = new FileOutputStream(out);
+                        try {
+                            bmp.compress("png".equals(ext) ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 100, fos);
+                            fos.flush();
+                        } finally {
+                            try { fos.close(); } catch (Exception ignore) {}
+                            try { bmp.recycle(); } catch (Throwable ignore) {}
                         }
                         uri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", out);
                     } catch (Throwable e) {

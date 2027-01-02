@@ -2810,6 +2810,19 @@
   html.glass #tjMultiPg .mwdb.pri{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
   html.glass #tjMultiPg .mwaddcell{background:rgba(255,255,255,.52)}
 
+  /* v121：轻量加载提示，只显示悬浮小胶囊，不再整屏遮白 */
+  .loading,.loading.on,html.glass .loading,html.dark .loading,html.dark .loading.on,html.glass .loading.on{
+    background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    place-items:start center!important;padding-top:calc(env(safe-area-inset-top,0px) + 78px);
+  }
+  .loading.on{display:grid!important}
+  .loading>div{display:flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;border-radius:999px;
+    background:var(--surface,#fff);border:1px solid var(--line,rgba(130,142,180,.22));
+    box-shadow:0 10px 28px rgba(28,36,62,.16);}
+  html.dark .loading>div{background:var(--surface,#1a2133);border-color:rgba(255,255,255,.12);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .loading .spin{width:20px;height:20px;border:2.5px solid #dfe4ff;border-top-color:var(--b1);margin:0;flex:0 0 20px}
+  .loading p{margin:0;font-size:12.5px;font-weight:600;color:var(--ink,#5a6070);white-space:nowrap}
+
 </style>
 <script>
 (function(){
@@ -4373,8 +4386,10 @@ function process(dec){
   $('loading').classList.add('on');actions(false);
   setTimeout(()=>{
     try{
-      if(nativeSingle && window.Android && window.Android.processSingleNative){
-        const raw=window.Android.processSingleNative(dec?1:0,algo,seed);
+      if(nativeSingle && window.Android && (window.Android.processSingleNativeV2 || window.Android.processSingleNative)){
+        const raw=window.Android.processSingleNativeV2
+          ? window.Android.processSingleNativeV2(dec?1:0,algo,seed,histAutoSave?1:0)
+          : window.Android.processSingleNative(dec?1:0,algo,seed);
         const o=JSON.parse(raw||'{}');
         if(!o || !o.ok) throw new Error((o&&o.msg)||'处理失败');
         if(!o.prev) throw new Error('结果预览生成失败');
@@ -4514,8 +4529,16 @@ $('histSave').addEventListener('click',async()=>{
   if(btn) btn.disabled=true;
   let ok=false;
   if(nativeSingle){
-    if(!nativeLastBlob){ status('保存记录失败：缺少结果数据'); if(btn) btn.disabled=false; return; }
-    ok=await addRecord(meta.algo,meta.seed,meta.dec,nativeLastBlob,thumbFromCanvas(resCv,150));
+    let blob=nativeLastBlob;
+    if(!blob && window.Android && window.Android.singleHistorySnapshot){
+      status('正在生成历史快照…',true);
+      try{
+        const sr=JSON.parse(window.Android.singleHistorySnapshot()||'{}');
+        if(sr && sr.ok && sr.full){ blob=dataURLtoBlob(sr.full); nativeLastBlob=blob; }
+      }catch(e){}
+    }
+    if(!blob){ status('保存记录失败：缺少结果数据'); if(btn) btn.disabled=false; return; }
+    ok=await addRecord(meta.algo,meta.seed,meta.dec,blob,thumbFromCanvas(resCv,150));
   }else{
     ok=await addRecordCanvas(meta.algo,meta.seed,meta.dec,resCv);
   }
