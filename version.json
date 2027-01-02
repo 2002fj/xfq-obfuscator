@@ -2,11 +2,11 @@
   "appId": "com.xiaofanqie.obfuscator",
   "versionCode": 85,
   "versionName": "5.10.13",
-  "changelog": "1. 处理页删除多余说明文字，预览区域进一步放大。\n2. 混淆、解混淆、还原与预览整合为单排四键胶囊操作栏，排列更紧凑顺手。\n3. 同步更新帮助说明中的按钮名称。",
+  "changelog": "1. 处理页操作栏改回原有蓝紫渐变主题，并上移到算法选择之前；预览、混淆、解混淆、还原保持单排紧凑布局。\n2. 批量页、视频页同步精简标题与说明文字，操作按钮统一为同一套主题单排样式，预览区域同步放大。\n3. 帮助说明与页面标题文案同步更新。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.13.apk",
   "size": 614383,
   "apkSha256": "0a2a518d4dc226022c06db9aaa2fe74325aa562b0bb11ccc705a5b4cd23b1e05",
-  "pageVersion": 115,
+  "pageVersion": 116,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
-  "pageMd5": "57e508b8d4da427fe038cedb0c88ec4d"
+  "pageMd5": "52062080e473af9e68ddea55669da1fc"
 }
