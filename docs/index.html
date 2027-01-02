@@ -1656,7 +1656,7 @@
   html.glass .modal{background:rgba(45,35,70,.36);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   html.glass .loading{background:rgba(245,244,250,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
   /* ===== v69：顶部重做（玻璃品牌栏）+ 固定舞台槽位（选图前后不跳动） ===== */
-  :root{--slotH:clamp(198px,27vh,232px)}
+  :root{--slotH:clamp(220px,34vh,296px)}
   .slot{position:relative;height:var(--slotH)}
   #vSlot{height:clamp(250px,34vh,292px)}
   #bSlot{height:clamp(210px,28vh,238px)}
@@ -2002,6 +2002,28 @@
   .btn.sm{min-height:42px;padding:10px 8px;font-size:13px;border-radius:13px;margin-top:10px}
   .grid{gap:10px;margin-top:14px}
   .seedrow{margin-top:12px}
+  /* 主处理页：单排四键胶囊操作栏 */
+  .algocard{padding-top:13px}
+  .procbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:5px;margin-top:14px;border-radius:24px;
+    background:linear-gradient(180deg,#f2f4fb,#ebeff9);border:1px solid #e2e7f4;
+    box-shadow:inset 0 1px 0 #fff,0 12px 26px -20px rgba(31,41,80,.4)}
+  .procb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:56px;padding:6px 2px;border:0;border-radius:19px;background:transparent;
+    color:#69718a;font-size:11.5px;font-weight:800;line-height:1.15;letter-spacing:.1px;white-space:nowrap;cursor:pointer;transition:background .16s ease,transform .12s ease,opacity .16s ease}
+  .procb .icx{width:21px;height:21px;stroke-width:1.9;flex:none}
+  .procb:active{background:rgba(255,255,255,.82);transform:scale(.97)}
+  .procb:disabled{opacity:.34;pointer-events:none}
+  .procb.is-enc,.procb.is-dec{color:var(--ink)}
+  .procb.is-enc .icx{color:var(--b1)}
+  .procb.is-dec .icx{color:#c026d3}
+  .procb.is-prev .icx,.procb.is-reset .icx{color:#7a839a}
+  html.glass .procbar{background:linear-gradient(180deg,rgba(255,255,255,.64),rgba(255,255,255,.32));border-color:rgba(255,255,255,.78);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),0 12px 24px -18px rgba(70,50,120,.3)}
+  html.glass .procb:active{background:rgba(255,255,255,.62)}
+  html.dark .procbar{background:linear-gradient(180deg,#161d30,#111829);border-color:#27334e;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  html.dark .procb{color:#94a0b8}
+  html.dark .procb.is-enc,html.dark .procb.is-dec{color:#e6ebf7}
+  html.dark .procb:active{background:rgba(255,255,255,.08)}
+  html.dark .procb.is-prev .icx,html.dark .procb.is-reset .icx{color:#8c98b4}
 
   /* ---------- 结果区 / 分段 / 格式 ---------- */
   .tabs{background:#eceff7;border-radius:14px;padding:4px;gap:2px}
@@ -2842,6 +2864,8 @@
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></symbol>
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 10a8 8 0 1 1 1.9 6.4"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M16 5l3 3-3 3"/><path d="M20 16H5M8 13l-3 3 3 3"/></symbol>
 <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.5 2"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.75 5.6 6.15.9-4.45 4.3 1.05 6.1L12 17.05 6.5 19.9l1.05-6.1L3.1 9.5l6.15-.9L12 3z"/></symbol>
 <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.8"/></symbol>
@@ -2882,12 +2906,12 @@
 <!-- ===== 处理页 ===== -->
 <div class="page on" id="pageMain">
   <div class="pageHead">
-    <div><div class="phTitle"><span class="phMark"><svg class="icx ic-tomato" aria-hidden="true"><use href="#i-tomato" xlink:href="#i-tomato"/></svg></span><h2>图片混淆</h2></div><p>选一张图，本地打乱像素或还原原图</p></div>
+    <div><div class="phTitle"><span class="phMark"><svg class="icx ic-tomato" aria-hidden="true"><use href="#i-tomato" xlink:href="#i-tomato"/></svg></span><h2>图片混淆</h2></div></div>
     <span class="phTag"><svg class="icx" aria-hidden="true"><use href="#i-check" xlink:href="#i-check"/></svg>本地处理</span>
   </div>
   <div class="wrap">
     <div class="card cardPreview">
-      <div class="title"><span id="mainTitle">① 选择图片</span><span class="tsub" id="meta" style="display:none"><span class="n" id="fname">—</span><span id="finf">—</span></span><button class="chgimg clrbtn" id="clearImg" type="button" hidden>清空</button><button class="chgimg" id="chgImg" type="button" hidden>换图</button></div>
+      <div class="title"><span id="mainTitle">选择图片</span><span class="tsub" id="meta" style="display:none"><span class="n" id="fname">—</span><span id="finf">—</span></span><button class="chgimg clrbtn" id="clearImg" type="button" hidden>清空</button><button class="chgimg" id="chgImg" type="button" hidden>换图</button></div>
       <div class="slot" id="mainSlot">
         <div class="drop" id="drop">
           <input type="file" id="file" accept="image/*" hidden>
@@ -2917,24 +2941,20 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="title">② 算法与参数</div>
-      <label class="fld">混淆算法</label>
+    <div class="card algocard">
       <input type="hidden" id="algo" value="hilbert">
       <button type="button" class="algpick" id="algoPick" aria-haspopup="listbox" aria-expanded="false" aria-label="选择混淆算法"></button>
       <div class="seedrow" id="seedrow">
-        <label class="fld">种子密钥（还原需输入相同值）</label>
+        <label class="fld">种子密钥</label>
         <input type="text" id="seed" value="2024" inputmode="numeric">
       </div>
-      <div class="grid">
-        <button class="btn orange" id="enc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg> 混淆图片</button>
-        <button class="btn pink" id="dec" disabled><svg class="icx" aria-hidden="true"><use href="#i-search" xlink:href="#i-search"/></svg> 还原混淆</button>
+      <div class="procbar" role="group" aria-label="图片处理操作">
+        <button type="button" class="procb is-prev" id="btnPreview" disabled><svg class="icx" aria-hidden="true"><use href="#i-scan" xlink:href="#i-scan"/></svg><span>预览</span></button>
+        <button type="button" class="procb is-enc" id="enc" disabled><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg><span>混淆</span></button>
+        <button type="button" class="procb is-dec" id="dec" disabled><svg class="icx" aria-hidden="true"><use href="#i-swap" xlink:href="#i-swap"/></svg><span>解混淆</span></button>
+        <button type="button" class="procb is-reset" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg><span>还原</span></button>
       </div>
-      <button class="btn ghost full sm" id="reset" disabled><svg class="icx" aria-hidden="true"><use href="#i-reset" xlink:href="#i-reset"/></svg> 重置为原图</button>
     </div>
-
-    <p class="tip"><b>提示：</b>还原请保存 PNG；随机置乱需相同种子。<button type="button" class="tipMoreBtn" id="mainTipBtn" aria-expanded="false">查看完整说明</button></p>
-    <p class="tip" id="mainTipMore" hidden>Hilbert / Arnold 还原无需种子；记录默认自动存入「历史记录」，可在历史记录页点「筛选」关闭自动保存或手动存入。</p>
   </div>
 </div>
 
@@ -3610,7 +3630,7 @@
       <p class="tip helpHint" style="padding:0 4px 4px">点分类展开查看详细说明</p>
       <button class="helpTitle helpToggle" type="button" aria-expanded="false"><span>图片</span><i class="helpChev">▾</i></button>
       <div class="helpCard" hidden>
-        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点「混淆图片」打乱像素，点「还原混淆」恢复原图。<b>还原请保存为 PNG</b>；随机置乱还原时须填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
+        <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-shuffle" xlink:href="#i-shuffle"/></svg></div><div><b>混淆与还原</b><p>处理页选图后选择算法，点底部「混淆」打乱像素，点「解混淆」恢复原图，点「还原」回到刚载入的原图，点「预览」全屏查看。<b>解混淆请保存为 PNG</b>；随机置乱需填写与混淆时相同的种子密钥，其余算法无需种子。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-layers" xlink:href="#i-layers"/></svg></div><div><b>批量处理</b><p>批量页可一次多选图片，逐张混淆或还原，也可以按多种算法分别处理并一次性保存到相册。</p></div></div>
         <div class="helpItem"><div class="hic"><svg class="icx" aria-hidden="true"><use href="#i-history" xlink:href="#i-history"/></svg></div><div><b>历史记录</b><p>图片处理结果默认自动保存在本机历史中，可在历史记录页点右上角「筛选」，在面板中关闭「自动保存处理结果」，关闭后需在结果页手动点「存入历史记录」；视频混淆/还原完成后可在视频页手动点「存入历史记录」，不受该开关影响。记录可点铅笔自定义名称、收藏或归入自定义分类，并按名称、分类、收藏、日期或算法筛选；点图片记录可恢复继续处理，点图片可放大，放大后左右滑动或点两侧箭头可切换上一张 / 下一张（按当前列表顺序）；点视频记录可全屏播放。收藏的图片也会出现在「我的 → 我的收藏」中。</p></div></div>
       </div>
@@ -3871,7 +3891,7 @@ function status(t,ok){
   const persist=/失败|错误|无法|请先|请重新|请输入|不支持|未找到/.test(String(t));
   if(!persist) _statusHideT=setTimeout(function(){ el.classList.remove('show'); }, /^就绪$/.test(t)?1800:4600);
 }
-function actions(on){['enc','dec','reset','save','shareRes'].forEach(id=>{const el=$(id);if(el)el.disabled=!on;});try{updateHistSaveBtn();}catch(e){}}
+function actions(on){['btnPreview','enc','dec','reset','save','shareRes'].forEach(id=>{const el=$(id);if(el)el.disabled=!on;});try{updateHistSaveBtn();}catch(e){}}
 function topSmooth(){ try{ window.scrollTo({top:0,behavior:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth'}); }catch(e){ window.scrollTo(0,0); } }
 function show(){$('empty').style.display='none';cv.classList.add('show');}
 function draw(img){cv.width=img.width;cv.height=img.height;ctx.drawImage(img,0,0);show();}
@@ -3902,7 +3922,7 @@ function showTabImage(t){
 }
 function load(data,name,size,cb){
   const im=new Image();
-  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='① 图片与预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
+  im.onload=()=>{orig=im;$('fname').textContent=name||'图片';$('finf').textContent=im.width+' × '+im.height+(size?' · '+(size/1024).toFixed(0)+'KB':'');$('meta').style.display='flex';const dr=$('drop');if(dr)dr.hidden=true;const cg=$('chgImg');if(cg)cg.hidden=false;const clr=$('clearImg');if(clr)clr.hidden=false;const pv=$('preview');if(pv)pv.hidden=false;const ro=$('resOps');if(ro)ro.hidden=false;const mt=$('mainTitle');if(mt)mt.textContent='图片预览';freeResult();lastRec=null;lastRecSaved=false;updateHistSaveBtn();draw(im);actions(true);status('图片已载入',true);setTab('r');if(cb)cb();};
   im.src=data;
 }
 function loadFile(f){if(!f||!f.type.startsWith('image/')){status('请选择图片文件');return;}const r=new FileReader();r.onload=e=>load(e.target.result,f.name,f.size);r.readAsDataURL(f);}
@@ -4338,11 +4358,13 @@ $('appearanceBack').addEventListener('click',closeAppearancePage);
 
 $('drop').addEventListener('click',()=>{if(window.Android&&window.Android.pickFromGallery)window.Android.pickFromGallery();else $('file').click();});
 $('chgImg').addEventListener('click',()=>$('drop').click());
-$('cv').addEventListener('click',()=>{
-  const c=$('cv'); if(!c.classList.contains('show')||!c.width||!c.height||!window.lbOpen) return;
+function openMainPreview(){
+  const c=$('cv'); if(!c||!c.classList.contains('show')||!c.width||!c.height||!window.lbOpen) return;
   const big=c.width*c.height>4000000;
   window.lbOpen(c.toDataURL(big?'image/jpeg':'image/png',big?0.92:undefined),curTab==='o'?'原图预览':'处理结果预览');
-});
+}
+$('cv').addEventListener('click',openMainPreview);
+$('btnPreview').addEventListener('click',openMainPreview);
 window.onNativePick=d=>load(d,'相册图片',null);
 $('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
 $('drop').addEventListener('dragover',e=>e.preventDefault());
@@ -4378,7 +4400,7 @@ function process(dec){
 }
 $('enc').addEventListener('click',()=>process(false));
 $('dec').addEventListener('click',()=>process(true));
-$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');lastRec=null;lastRecSaved=false;updateHistSaveBtn();status('已重置为原图',true);}});
+$('reset').addEventListener('click',()=>{if(orig){draw(orig);snapResult();setTab('r');lastRec=null;lastRecSaved=false;updateHistSaveBtn();status('已还原为原图',true);}});
 /* v85：清空当前图片，回到初始「点击选择图片」空态（与「重置为原图」不同） */
 function clearImage(){
   if($('loading')&&$('loading').classList.contains('on')) return;
@@ -4391,7 +4413,7 @@ function clearImage(){
   const dr=$('drop'); if(dr) dr.hidden=false;
   const cg=$('chgImg'); if(cg) cg.hidden=true;
   const clr=$('clearImg'); if(clr) clr.hidden=true;
-  const mt=$('mainTitle'); if(mt) mt.textContent='① 选择图片';
+  const mt=$('mainTitle'); if(mt) mt.textContent='选择图片';
   const meta=$('meta'); if(meta) meta.style.display='none';
   const fn=$('fname'); if(fn) fn.textContent='—';
   const fi=$('finf'); if(fi) fi.textContent='—';
@@ -5022,8 +5044,8 @@ async function restoreRec(id){
   load(src,'历史记录',null,()=>{
     if(isBlob){try{URL.revokeObjectURL(src);}catch(e){}} // 图片已解码到画布，及时释放 objectURL
     // 记录保存的是「混淆后」的图：提示点还原；是「还原后」的图：提示点混淆
-    if(r.dec){ status('已恢复：这是还原后的图，点「混淆图片」可再混淆',true); hintBtn('enc'); }
-    else{ status('已恢复：这是混淆图，点「还原混淆」可恢复原图',true); hintBtn('dec'); }
+    if(r.dec){ status('已恢复：这是还原后的图，点「混淆」可再混淆',true); hintBtn('enc'); }
+    else{ status('已恢复：这是混淆图，点「解混淆」可恢复原图',true); hintBtn('dec'); }
   });
 }
 let _histClearArm=0,_histClearTimer=0,_histQTimer=0;
