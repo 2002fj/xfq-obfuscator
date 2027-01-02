@@ -742,7 +742,7 @@ public class MainActivity extends Activity {
                     final String json = o.toString();
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
-                            if (web != null) web.evaluateJavascript("window.onNativeSinglePick && window.onNativeSinglePick(" + jsString(json) + ")", null);
+                            if (web != null) web.evaluateJavascript("window.onNativeSinglePick && window.onNativeSinglePick(" + json + ")", null);
                         }
                     });
                 } catch (Throwable e) {
@@ -757,7 +757,7 @@ public class MainActivity extends Activity {
                         final String json = o.toString();
                         runOnUiThread(new Runnable() {
                             @Override public void run() {
-                                if (web != null) web.evaluateJavascript("window.onNativeSinglePick && window.onNativeSinglePick(" + jsString(json) + ")", null);
+                                if (web != null) web.evaluateJavascript("window.onNativeSinglePick && window.onNativeSinglePick(" + json + ")", null);
                             }
                         });
                     } catch (Exception ignore) {}

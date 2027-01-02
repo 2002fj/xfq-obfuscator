@@ -4354,6 +4354,8 @@ window.onNativePick=d=>load(d,'相册图片',null);
 window.onNativeSinglePickStart=()=>{ $('loading').classList.add('on'); status('正在按原图分辨率读取…'); };
 window.onNativeSinglePick=o=>{
   $('loading').classList.remove('on');
+  // v120：兼容原生桥以 JSON 字符串回传（v5.10.14）与直接对象两种形式
+  if(typeof o==='string'){ try{ o=JSON.parse(o); }catch(e){ o=null; } }
   if(!o || !o.ok){ status('读取图片失败'+(o&&o.msg?'：'+o.msg:'')); return; }
   if(!o.prev){ status('读取图片失败'); return; }
   load(o.prev, o.name||'相册图片', null, null, {w:o.w, h:o.h});
