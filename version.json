@@ -4,8 +4,8 @@
   "versionName": "5.10.16",
   "changelog": "1. 优化批量导入与批量混淆/还原速度：批量原图直接缓存文件字节，处理结果改用原生像素缓存，不再逐张编解码整张 PNG，加载和还原明显更快。\n2. 批量预览按需生成，批量保存改为后台串行执行；画质仍保持原图级无损。\n3. 历史记录快照按需生成，减少处理时等待。",
   "apkUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-v5.10.16.apk",
-  "size": 622575,
-  "apkSha256": "dfa3e83cab705c033a8ea914ffbf0fbcc470bb10c99fc6f5ea67ab60167ac8da",
+  "size": 626671,
+  "apkSha256": "cde5a212ae680971f2a45b35cdc67fa6a368b5b5102b1f63c613556f56a4837b",
   "pageVersion": 122,
   "pageUrl": "https://cdn.jsdelivr.net/gh/2002fj/xfq-obfuscator@main/xfq-page.html",
   "pageMd5": "0c76c77e7fa689029a55b4a194ae5783"
